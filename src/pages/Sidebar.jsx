@@ -3,10 +3,14 @@ import SidebarButton from '../components/elements/SidebarButton'
 import darkFern from '../assets/img/darkFern.jpg'
 import logo from '../assets/img/Logo_Wren.png'
 import { version } from '../../package.json'
+import useSettingsContext from '../hooks/useSettingsContext'
+import { labPages } from './lab/labPages'
 
 const footerLink = "text-center text-xs text-white/60 hover:text-white/90 py-1 transition-colors duration-200"
 
 export default function Sidebar({ className }) {
+   const { settings } = useSettingsContext()
+
    return (
       <div className={`${className} sidebar flex flex-col gap-1 p-4`}
          style={{
@@ -39,6 +43,12 @@ export default function Sidebar({ className }) {
          <br />
          <SidebarButton to="/trello">Trello</SidebarButton>
          <br />
+         {settings.labEnabled && <>
+            <p className="text-xs text-white/60 px-1">🚧 Lab</p>
+            {labPages.map(({ path, label }) => (
+               <SidebarButton key={path} to={`/lab/${path}`}>{label}</SidebarButton>
+            ))}
+         </>}
          <div className="mt-auto flex flex-col">
             <NavLink to="/settings" className={footerLink}>Settings</NavLink>
             <NavLink to="/changelog" className={footerLink}>Changelog</NavLink>

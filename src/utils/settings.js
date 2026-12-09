@@ -24,7 +24,9 @@ export const DEFAULT_SETTINGS = {
       { id: 'gaming', name: 'gaming', emoji: '🎮', color: 'red', enabled: false },
       { id: 'social', name: 'social', emoji: '🫂', color: 'yellow', enabled: false },
    ],
-   breakTimes: [5, 10, 15, 20]
+   breakTimes: [5, 10, 15, 20],
+   // shows the 🚧 lab (unstable mini-apps) in the sidebar
+   labEnabled: false,
 }
 
 // merges over defaults so a new setting added later still gets a sane value

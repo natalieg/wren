@@ -9,6 +9,7 @@ import History from './pages/history/History'
 import Trello from './pages/trello/Trello'
 import Settings from './pages/settings/Settings'
 import Changelog from './pages/Changelog'
+import { labPages } from './pages/lab/labPages'
 import TasksProvider from './context/TasksProvider'
 import SettingsProvider from './context/SettingsProvider'
 import HistoryProvider from './context/HistoryProvider'
@@ -37,6 +38,9 @@ function App() {
                               <Route path='/project/:id' element={<SingleProject />} />
                               <Route path='/settings' element={<Settings />} />
                               <Route path='/changelog' element={<Changelog />} />
+                              {labPages.map(({ path, Component }) => (
+                                 <Route key={path} path={`/lab/${path}`} element={<Component />} />
+                              ))}
                            </Routes>
                         </div>
                         <FloatingTaskPanel />

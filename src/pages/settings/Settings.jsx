@@ -139,6 +139,11 @@ export default function Settings() {
                   onChange={(value) => updateSetting('soundVolume', value)} />
             </div>
 
+            <Divider label='Lab' />
+            <CheckboxRow id='labEnabled' checked={settings.labEnabled}
+               onToggle={() => updateSetting('labEnabled', !settings.labEnabled)}
+               label="🚧 Show the lab (unstable work-in-progress pages)" />
+
             <ExportImport />
             {/* DEBUG */}
             <div className='mt-1 pt-4 border-t border-border-soft'>
