@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { isRecurring, nextOccurrence, hasOtherOccurrence, hasOpenOccurrence, reviveOrphanedHabits } from './recurring'
+import { isRecurring, nextOccurrence, hasOtherOccurrence, hasOpenOccurrence, reviveOrphanedHabits, groupHabits, nextDueDay, rhythmOf, rhythmLabel, setHabitRhythm, patchHabit } from './recurring'
 import { ACTIVE, BACKLOG, DONE, NEXTUP, SOMEDAY } from './constants'
 
 const habitTask = (overrides = {}) => ({
@@ -110,5 +110,97 @@ describe('reviveOrphanedHabits', () => {
       const paused = habitTask({ id: 2, recurring: { active: false, id: 'habit-2' } })
       const plain = habitTask({ id: 3, recurring: undefined })
       expect(reviveOrphanedHabits([], [paused, plain], parked)).toEqual([])
+   })
+})
+
+describe('groupHabits', () => {
+   it('gives one entry per habit, the open task standing for it', () => {
+      const done = habitTask({ id: 1, recurring: { active: true, id: 'habit-1', count: 3 } })
+      const open = habitTask({ id: 2, list: ACTIVE, recurring: { active: true, id: 'habit-1', count: 3 } })
+      const habits = groupHabits([done, open])
+      expect(habits).toHaveLength(1)
+      expect(habits[0]).toEqual({ id: 'habit-1', task: open, count: 3 })
+   })
+
+   it('falls back to the finished task when no open one exists', () => {
+      const done = habitTask()
+      expect(groupHabits([done])[0]).toMatchObject({ task: done })
+   })
+
+   it('leaves out plain tasks and paused habits', () => {
+      const plain = habitTask({ id: 2, recurring: undefined })
+      const paused = habitTask({ id: 3, recurring: { active: false, id: 'habit-2' } })
+      expect(groupHabits([plain, paused])).toEqual([])
+   })
+
+   it('counts 0 for legacy habits without a count', () => {
+      const legacy = habitTask({ list: ACTIVE, recurring: { active: true, id: 'habit-1' } })
+      expect(groupHabits([legacy])[0]).toMatchObject({ count: 0 })
+   })
+})
+
+// 2026-08-10 is a Monday
+describe('nextDueDay', () => {
+   it('is the next day for daily and for legacy habits without a rhythm', () => {
+      expect(nextDueDay({ type: 'daily' }, '2026-08-10')).toBe('2026-08-11')
+      expect(nextDueDay(rhythmOf({ active: true, id: 'h' }), '2026-08-10')).toBe('2026-08-11')
+   })
+
+   it('counts every x days from the day it was done', () => {
+      expect(nextDueDay({ type: 'everyN', n: 3 }, '2026-08-10')).toBe('2026-08-13')
+   })
+
+   it('crosses month ends', () => {
+      expect(nextDueDay({ type: 'everyN', n: 2 }, '2026-08-31')).toBe('2026-09-02')
+   })
+
+   it('finds the next chosen weekday, never the same day', () => {
+      const monWedFri = { type: 'weekdays', days: [1, 3, 5] }
+      expect(nextDueDay(monWedFri, '2026-08-10')).toBe('2026-08-12')
+      expect(nextDueDay(monWedFri, '2026-08-14')).toBe('2026-08-17')
+      expect(nextDueDay({ type: 'weekdays', days: [1] }, '2026-08-10')).toBe('2026-08-17')
+   })
+})
+
+describe('rhythmLabel', () => {
+   it('reads each rhythm in short form, weekdays Monday first', () => {
+      expect(rhythmLabel({ type: 'daily' })).toBe('daily')
+      expect(rhythmLabel({ type: 'everyN', n: 3 })).toBe('every 3 days')
+      expect(rhythmLabel({ type: 'weekdays', days: [0, 1, 3] })).toBe('Mo We Su')
+   })
+})
+
+describe('setHabitRhythm', () => {
+   it('sets the rhythm on every task of the habit and keeps an existing start date', () => {
+      const a = habitTask({ id: 1, recurring: { active: true, id: 'habit-1', startDate: '2026-01-01' } })
+      const b = habitTask({ id: 2, list: ACTIVE, recurring: { active: true, id: 'habit-1' } })
+      const other = habitTask({ id: 3, recurring: { active: true, id: 'habit-2' } })
+      const rhythm = { type: 'everyN', n: 2 }
+      const [na, nb, no] = setHabitRhythm([a, b, other], 'habit-1', rhythm, '2026-08-10')
+      expect(na.recurring).toMatchObject({ rhythm, startDate: '2026-01-01' })
+      expect(nb.recurring).toMatchObject({ rhythm, startDate: '2026-08-10' })
+      expect(no).toBe(other)
+   })
+})
+
+describe('habit notes on the next occurrence', () => {
+   const notes = '✅ dishes\n🟦 laundry'
+
+   it('carries notes by default with the checklist reset', () => {
+      const next = nextOccurrence(habitTask({ notes }))
+      expect(next.notes).toBe('🟦 dishes\n🟦 laundry')
+   })
+
+   it('leaves notes behind once the habit switched carrying off', () => {
+      const next = nextOccurrence(habitTask({ notes, recurring: { active: true, id: 'habit-1', carryNotes: false } }))
+      expect(next.notes).toBeUndefined()
+   })
+
+   it('patchHabit switches it for every task of the habit only', () => {
+      const a = habitTask({ id: 1 })
+      const other = habitTask({ id: 2, recurring: { active: true, id: 'habit-2' } })
+      const [na, no] = patchHabit([a, other], 'habit-1', { carryNotes: false })
+      expect(na.recurring.carryNotes).toBe(false)
+      expect(no).toBe(other)
    })
 })

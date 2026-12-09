@@ -6,8 +6,26 @@
 -  'real' update every 5min or something so i can see a real representation of todays plan, right now i do that through starting/ending a break or a task so it 'resets' the current timeframe, but this cannot be the only solution xD
 	- 🤖 built: Settings → "Live estimates" (`feat/live-estimates`, PR via link)
 
+### 🤖 Habits (v0.9.0, `feat/habits-page`) — 2026-12-09
+Habits page above Projects lists every recurring task. Rhythm picker (daily / every x days / weekdays) works on rollover: not-due copies wait in the backlog with an `activationDate` and come back on their day. "Every x days" counts from the last done day; an undone habit stays. Habits carry their notes (checklist reset to 🟦), "Sync Notes" in the modal switches it per habit.
+- [ ] 🤖 test live over the next days: rhythms, `next: Th` on the habits page, notes carried / not carried
+- [ ] 🤖 known gap: changing the rhythm while a copy already waits keeps that copy's old date
+- [ ] 🤖 rhythms still to come: x days per week, x days per month (shown every day until the quota is met), then week view (like Pixeltag, incl. vague rhythms), then balancing
+- [ ] 🤖 Figma ideas for the row: habit icon, "strength" score instead of streak (success rate of the last x weeks, only counted from `startDate` on), dots for the last days
+- [ ] 🤖 idea, later: a day simulator in dev settings to jump days back/forward, rollover things are hard to test
+
+Backlog buckets should be plain places, no logic of their own. Wording + sorting by activation date:
+- **Next Up** = due tomorrow, incl. habits whose activation date is tomorrow
+- **This Week** = due within the next 7 days OR until Sunday (setting)
+- **Next Week** = same system as This Week, one week later
+- **Someday** = everything later
+- [ ] 🤖 rename buckets + sort tasks into them by `activationDate` (right now waiting habits land in "Next Week" even when due tomorrow, because Next Up gets promoted wholesale at rollover)
+- [ ] 🤖 show the activation date on backlog tasks and/or a small badge "in 3 days"
+- [ ] 🤖 the activation date needs a place in the UI (add row? edit modal?), decide by looking at the screen first
+
 ### 2026-11-06 notes
 - 🟦 take subnotes to recurring tasks (wrote this before, but it keeps being important)
+	- ✅ 🤖 2026-12-09: habits carry notes, checklist resets, "Sync Notes" off = notes only for the day
 - 🟦 marker for "uncheck checked" per recurring: some recurrings carry a todolist that can just be finished, others have subtasks that are recurrings themselves
 	- e.g. recurring "day planning": I take Wren notes in it, they must not get lost if I forget to copy them out → "carry over, don't reset"
 	- e.g. "lesen" with subgoals 5 pages, 10 pages → reset every day

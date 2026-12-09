@@ -7,7 +7,8 @@ import reorderTasks, { groupKey, isGroupKey } from '../utils/reorderTasks'
 import { applyListChange, entersAtEnd } from '../utils/taskTransitions'
 import calculateEstimates from '../utils/taskEstimates'
 import { newTaskId } from '../utils/taskId'
-import { reviveOrphanedHabits } from '../utils/recurring'
+import { reviveOrphanedHabits, setHabitRhythm, patchHabit, carriesNotes } from '../utils/recurring'
+import { logicalDayKey } from '../utils/rollover'
 import { getNextCopyTitle, getPrevCopyIndex, getOpenCopies } from './useTaskCopy'
 import useTimeAlert from './useTimeAlert'
 import useStorageSync from './useStorageSync'
@@ -208,6 +209,18 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0 } = {}) 
       updateActionTime()
    }, [taskList, updateActionTime])
 
+   const changeHabitRhythm = (habitId, rhythm) => {
+      const today = logicalDayKey(new Date(), loadSettings().rolloverHour)
+      setTaskList(prev => setHabitRhythm(prev, habitId, rhythm, today))
+   }
+
+   const toggleHabitNotes = (habitId) => {
+      setTaskList(prev => {
+         const task = prev.find(t => t.recurring?.id === habitId)
+         return patchHabit(prev, habitId, { carryNotes: !carriesNotes(task?.recurring) })
+      })
+   }
+
    const handleFieldChange = (id, field, value) => {
       const { rolloverHour } = loadSettings()
       // a hand-edited trackedTime books the difference on today, so weekly numbers stay in sync
@@ -334,6 +347,8 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0 } = {}) 
       handleCopyTask,
       onDelete: handleDeleteTask,
       handleFieldChange,
+      changeHabitRhythm,
+      toggleHabitNotes,
       moveAllTasksToNextUp,
       deleteAllFinishedTasks,
       deleteProjectTasks,

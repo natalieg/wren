@@ -1,8 +1,9 @@
 import useDayActions from './useDayActions'
 import { loadSettings } from '../utils/settings'
-import { ACTIVE, BACKLOG, DONE, NEXTUP } from '../utils/constants'
+import { ACTIVE, BACKLOG, DONE, NEXTUP, NEXTWEEK } from '../utils/constants'
 import { applyListChange } from '../utils/taskTransitions'
-import { isRecurring, nextOccurrence, hasOpenOccurrence, reviveOrphanedHabits } from '../utils/recurring'
+import { isRecurring, nextOccurrence, hasOpenOccurrence, reviveOrphanedHabits, nextDueDay, rhythmOf } from '../utils/recurring'
+import { logicalDayKey, addDays } from '../utils/rollover'
 import { clearStalePins } from '../utils/pins'
 
 // Applies day rollover effects to tasks, gated by their own settings
@@ -19,22 +20,43 @@ function useTaskRollover(setTaskList) {
       return [...rest, ...promoted]
     })
   }
-  // Copy finished recurring tasks to new active tasks (gated by recurring.active)
+  // Copy finished habits: due ones go active, the rest wait in the backlog for their day
   const copyRecurringTasks = () => {
+    const { rolloverHour } = loadSettings()
+    const today = logicalDayKey(new Date(), rolloverHour)
     setTaskList(currentTaskList => {
-      const claimed = new Set()
-      const copies = []
+      // latest finished task per habit, its day decides when the next one is due
+      const latest = new Map()
       for (const task of currentTaskList) {
         if (task.list !== DONE || !isRecurring(task)) continue
         const habitId = task.recurring.id
-        // Skip if habit has unfinished task or already copied this day
-        if (claimed.has(habitId) || hasOpenOccurrence(currentTaskList, habitId)) continue
-        claimed.add(habitId)
-        copies.push(nextOccurrence(task, { list: ACTIVE }))
+        if (hasOpenOccurrence(currentTaskList, habitId)) continue
+        const prev = latest.get(habitId)
+        if (!prev || new Date(task.finishedTimestamp) > new Date(prev.finishedTimestamp)) latest.set(habitId, task)
       }
+
+      const copies = [...latest.values()].map(task => {
+        const doneDay = task.finishedTimestamp ? logicalDayKey(new Date(task.finishedTimestamp), rolloverHour) : addDays(today, -1)
+        const due = nextDueDay(rhythmOf(task.recurring), doneDay)
+        return due <= today
+          ? nextOccurrence(task, { list: ACTIVE })
+          : nextOccurrence(task, { list: BACKLOG, bucket: NEXTWEEK, activationDate: due })
+      })
 
       if (copies.length === 0) return currentTaskList
       return [...currentTaskList, ...copies]
+    })
+  }
+
+  // Backlog tasks whose activation day has come move to the day list
+  const activateDueTasks = () => {
+    const today = logicalDayKey(new Date(), loadSettings().rolloverHour)
+    setTaskList(currentTaskList => {
+      const isDue = t => t.list === BACKLOG && t.backlog?.activationDate && t.backlog.activationDate <= today
+      const due = currentTaskList.filter(isDue)
+      if (due.length === 0) return currentTaskList
+      const rest = currentTaskList.filter(t => !isDue(t))
+      return [...rest, ...due.map(t => applyListChange(t, ACTIVE))]
     })
   }
 
@@ -55,7 +77,7 @@ function useTaskRollover(setTaskList) {
 
   return useDayActions({
     // Order matters: copy before delete so source tasks exist for copying
-    onRollover: () => { promoteNextUpTasks(); copyRecurringTasks(); deleteFinishedTasksOnRollover(); clearExpiredPins(); }
+    onRollover: () => { promoteNextUpTasks(); activateDueTasks(); copyRecurringTasks(); deleteFinishedTasksOnRollover(); clearExpiredPins(); }
   })
 }
 
