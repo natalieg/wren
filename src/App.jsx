@@ -9,6 +9,7 @@ import History from './pages/history/History'
 import Trello from './pages/trello/Trello'
 import Settings from './pages/settings/Settings'
 import Changelog from './pages/Changelog'
+import Habits from './pages/habits/Habits'
 import TasksProvider from './context/TasksProvider'
 import SettingsProvider from './context/SettingsProvider'
 import HistoryProvider from './context/HistoryProvider'
@@ -33,6 +34,7 @@ function App() {
                               <Route path='/backlog' element={<Backlog />} />
                               <Route path='/history' element={<History />} />
                               <Route path='/trello' element={<Trello />} />
+                              <Route path='/habits' element={<Habits />} />
                               <Route path='/project' element={<Project />} />
                               <Route path='/project/:id' element={<SingleProject />} />
                               <Route path='/settings' element={<Settings />} />

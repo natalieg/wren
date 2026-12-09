@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import useTasks from './useTasks'
 import HistoryProvider from '../context/HistoryProvider'
-import { ACTIVE, DONE } from '../utils/constants'
+import { ACTIVE, BACKLOG, DONE, NEXTWEEK } from '../utils/constants'
 
 // The rollover runs once on mount, when the stored startedAt belongs to an earlier
 // logical day — so seeding that plus the task list is the whole harness.
@@ -116,6 +116,58 @@ describe('recurring tasks on rollover', () => {
 
       expect(result.current.taskList).toHaveLength(3)
       expect(result.current.taskList.filter(t => t.list === ACTIVE)).toHaveLength(1)
+   })
+
+   // finished Mon 2026-08-10, rollover lands on Tue 2026-08-11
+   it('lets a habit that is not due yet wait in the backlog until its day', () => {
+      seedTasks([finishedHabit({ recurring: { active: true, id: 'habit-1', rhythm: { type: 'everyN', n: 3 } } })])
+      const copy = openTaskFor(rollOver().result, 'habit-1')
+
+      expect(copy).toMatchObject({ list: BACKLOG, backlog: { bucket: NEXTWEEK, activationDate: '2026-08-13' } })
+   })
+
+   it('copies a weekday habit straight to the day list when today is one of its days', () => {
+      seedTasks([finishedHabit({ recurring: { active: true, id: 'habit-1', rhythm: { type: 'weekdays', days: [2] } } })])
+      expect(openTaskFor(rollOver().result, 'habit-1')).toMatchObject({ list: ACTIVE })
+   })
+
+   it('counts from the latest finished day when several exist', () => {
+      seedTasks([
+         finishedHabit({ id: 1, finishedTimestamp: '2026-08-10T18:00:00.000Z', recurring: { active: true, id: 'habit-1', rhythm: { type: 'everyN', n: 2 } } }),
+         finishedHabit({ id: 2, finishedTimestamp: '2026-08-08T18:00:00.000Z', recurring: { active: true, id: 'habit-1', rhythm: { type: 'everyN', n: 2 } } }),
+      ])
+      expect(openTaskFor(rollOver().result, 'habit-1').backlog.activationDate).toBe('2026-08-12')
+   })
+
+   it('makes no second copy while one is already waiting in the backlog', () => {
+      seedTasks([
+         finishedHabit(),
+         { id: 2, label: 'Yoga', time: 15, list: BACKLOG, backlog: { bucket: NEXTWEEK, activationDate: '2026-08-13' }, recurring: { active: true, id: 'habit-1' } },
+      ])
+      expect(rollOver().result.current.taskList).toHaveLength(2)
+   })
+
+   it('moves backlog tasks to the day list once their activation day has come', () => {
+      seedTasks([
+         { id: 1, label: 'Due', time: 15, list: BACKLOG, backlog: { bucket: NEXTWEEK, activationDate: '2026-08-11' } },
+         { id: 2, label: 'Later', time: 15, list: BACKLOG, backlog: { bucket: NEXTWEEK, activationDate: '2026-08-12' } },
+      ])
+      const { taskList } = rollOver().result.current
+
+      expect(taskList.find(t => t.id === 1)).toMatchObject({ list: ACTIVE, backlog: undefined })
+      expect(taskList.find(t => t.id === 2)).toMatchObject({ list: BACKLOG })
+   })
+
+   // the settings "simulate rollover" button: startedAt 25h back, task finished today
+   it('simulated rollover: a habit finished today waits for tomorrow', () => {
+      vi.setSystemTime(new Date('2026-08-11T20:00:00'))
+      localStorage.setItem('startedAt', new Date('2026-08-10T19:00:00').toISOString())
+      seedTasks([finishedHabit({ finishedTimestamp: '2026-08-11T17:00:00.000Z', notes: '✅ a' })])
+      const { result } = renderHook(() => useTasks(), { wrapper: HistoryProvider })
+
+      expect(openTaskFor(result, 'habit-1')).toMatchObject({
+         list: BACKLOG, notes: '🟦 a', backlog: { bucket: NEXTWEEK, activationDate: '2026-08-12' },
+      })
    })
 
    it('copies before the finished tasks are deleted', () => {

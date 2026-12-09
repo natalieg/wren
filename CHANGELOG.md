@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0 — 2026-12-09
+- ⚠️ **Work in progress** — rollover behavior is hard to test, expect rough edges
+- New **Habits** page in the sidebar (above Projects): every recurring task as one row. Tick it off right there, click the row to edit it
+- **Rhythms**: click `↻ daily` on a habit to pick daily, every x days (counted from the last time it was done) or certain weekdays
+- A habit that isn't due yet waits in the Backlog (Next Week for now) and comes back to the day list on its day. The habits page shows when (`next: Th`)
+- Habits keep their notes for the next day, checklists start fresh (✅ → 🟦). Switch it off per habit with **Sync Notes** in the task modal, then notes only belong to that day
+
 ## 0.8.12 — 2026-10-21
 - **Projects**: new setting **⌛ Time Block Only** on the project card. When it's on, the project's today tasks only show in the day list inside a time block. Tasks outside a block wait in the project's Today and don't count in the day's planned time. A line under the day list shows how many are waiting ("3 Solverint tasks wait for a block")
 - A new block for the project picks the waiting tasks up right away, and **✦ fill** pulls them in too. A running task always stays visible

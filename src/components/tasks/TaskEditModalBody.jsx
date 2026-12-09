@@ -3,8 +3,10 @@ import Checkbox from '../elements/Checkbox'
 import SwitchTag from '../elements/SwitchTag'
 import MultiSwitchFlag from '../elements/MultiSwitchFlag'
 import { bucketOptions } from '../../utils/buckets'
-import { isRecurring } from '../../utils/recurring'
+import { isRecurring, carriesNotes } from '../../utils/recurring'
 import { pinStartToday } from '../../utils/pins'
+import { logicalDayKey } from '../../utils/rollover'
+import { loadSettings } from '../../utils/settings'
 import { DONE, ACTIVE, BACKLOG } from '../../utils/constants'
 import PlayBtn from '../elements/PlayBtn'
 import { secondsToMinutes, minutesToSeconds, formatTimeWithSeconds, formatClockTime, timeValueToToday } from '../../utils/formatTime'
@@ -16,7 +18,7 @@ import CheckboxWithLabel from '../elements/CheckboxWithLabel'
 //todo refine 'focus mode' styling
 export default function TaskEditModalBody({ task, closeModal, isRunning, trackedSeconds, taskActions, className, focusMode, notesOutOfSync }) {
    const { id, label, notes, noteSynch, time, trackedTime = 0 } = task
-   const { handleFieldChange, toggleDone, toggleActive, toggleNoteSynch, startTracking, stopTracking } = taskActions
+   const { handleFieldChange, toggleDone, toggleActive, toggleNoteSynch, toggleHabitNotes, startTracking, stopTracking } = taskActions
    const done = task.list === DONE
    const isBacklog = task.list === BACKLOG
    const isActive = task.list === ACTIVE
@@ -43,7 +45,8 @@ export default function TaskEditModalBody({ task, closeModal, isRunning, tracked
       const fixedTime = task.recurring?.fixedTime ?? (task.fixedStart ? formatClockTime(task.fixedStart) : undefined)
       const newRecurring = task.recurring?.active
          ? { ...task.recurring, active: false }
-         : { active: true, interval: 1, unit: 'day', id: task.recurring?.id || crypto.randomUUID(), fixedTime }
+         : { active: true, interval: 1, unit: 'day', id: task.recurring?.id || crypto.randomUUID(), fixedTime,
+            startDate: task.recurring?.startDate ?? logicalDayKey(new Date(), loadSettings().rolloverHour) }
       handleFieldChange(id, 'recurring', newRecurring)
    }
 
@@ -168,7 +171,10 @@ export default function TaskEditModalBody({ task, closeModal, isRunning, tracked
                         <span className='text-[12px] text-gold' title="Other copies of this task are still synching notes — this one isn't">
                            ⚠ out of sync
                         </span>}
-                     <CheckboxWithLabel onChange={() => toggleNoteSynch(id)} checked={noteSynch} label="Sync Notes" />
+                     {/* habits: carries notes into the next day, a habit-wide switch */}
+                     {isRecurring(task)
+                        ? <CheckboxWithLabel onChange={() => toggleHabitNotes(task.recurring.id)} checked={carriesNotes(task.recurring)} label="Sync Notes" />
+                        : <CheckboxWithLabel onChange={() => toggleNoteSynch(id)} checked={noteSynch} label="Sync Notes" />}
                   </div>
                </div>
                <Textarea

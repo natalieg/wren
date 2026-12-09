@@ -31,6 +31,7 @@ export default function Sidebar({ className }) {
          </div>
          <SidebarButton to="/">Home</SidebarButton>
          <br />
+         <SidebarButton to="/habits">Habits</SidebarButton>
          {/* WIP */}
          <SidebarButton to="/project">Projects</SidebarButton>
          {/* //TODO */}

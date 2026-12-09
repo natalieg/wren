@@ -5,6 +5,30 @@ export function logicalDayString(date, rolloverHour) {
     return shifted.toDateString()
 }
 
+// logical day as sortable 'YYYY-MM-DD' (local), comparable with < and <=
+export function logicalDayKey(date, rolloverHour) {
+    const d = new Date(date.getTime() - rolloverHour * 60 * 60 * 1000)
+    return toDayKey(d)
+}
+
+const toDayKey = (d) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+const fromDayKey = (key) => {
+    const [y, m, d] = key.split('-').map(Number)
+    return new Date(y, m - 1, d)
+}
+
+// calendar math on day keys, setDate keeps it DST-safe
+export function addDays(key, n) {
+    const d = fromDayKey(key)
+    d.setDate(d.getDate() + n)
+    return toDayKey(d)
+}
+
+// 0 = Sunday … 6 = Saturday, like Date.getDay
+export const weekdayOf = (key) => fromDayKey(key).getDay()
+
 /** rolloverHour stays a plain int everywhere it's used — these two only exist so the
  * settings page can show it in an <input type='time'> next to defaultStartTime without
  * doing any time math itself. Minutes are dropped on the way back in, which is what
