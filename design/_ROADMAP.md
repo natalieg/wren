@@ -62,6 +62,7 @@ Split out from Phase 2 (2026-08-06) so it stops being a perpetually-deferred "st
 ### 🔷 Next big step — Unified Activity Refactor (tasks + breaks)
 Plan in `design/unified-activity-model.md`, phases tracked in `_Today.md`. Needs a block of 3h+ to get immersed, not something to start in a short session. Pinned tasks (`fixedStart`) should become the `appointment` type here.
 - 🔷 After this: move from localStorage to a real database, ideally still in 2026 (v2). Clean data shape first, then migrate. Also unlocks Claude reading/pushing day plans.
+  - Habits become their own store (`{ id, label, time, rhythm, carryNotes, count, startDate }`), tasks only keep a `habitId`. Today every daily copy carries the full `recurring` block, so `patchHabit` syncs all copies and `groupHabits` rebuilds a `{ id, task, count }` wrapper.
 
 ### 🟡 Phase 4 - Break Tracking
 - ✅ 2026-08-13: floating Pause Panel (`PausePanel.jsx`, mirrors `FloatingTaskPanel`) — start/stop a break by type (🍵 break, 🎮 gaming, 🫂 social by default), each with its own running total for the day; break time rolls into History alongside task time.
@@ -129,6 +130,7 @@ Inbetween Broswerstorage and real Database, there is a need to save the json and
 ### 🟡 Phase x — Recurring Tasks / Habits & Reflection
 - ✅ 2026-08-10: daily recurring tasks. A finished recurring task is *copied* into a new one on rollover rather than resurrected, so yesterday's completion keeps its tracked time and its history entry. `recurring.id` is the habit, the task id is one occurrence; `recurring.count` is incremented by `listRules[DONE]`, so it counts completions and un-ticking takes one back. Deleting can't end a habit by accident — every delete path replaces a habit whose last task is in the batch, and deleting an *unfinished* one asks first (with "park for tomorrow" as the third option).
 - ✅ 2026-08-10: task ids are `crypto.randomUUID()`. `Math.max + 1` reused the ids of deleted tasks while history keeps them forever, so a new task could inherit an old one's archive — which daily habit copies would have made routine.
+- ✅ 2026-12-13 (0.9.1): 7-day glyph strip per habit on the habits page (✦ done, ✧ missed, · rest day), read from history. Clicking a past day ticks it afterwards as a `backfilled` history entry; today's glyph works like the checkbox.
 - 🟥 Open: two ways to pause a habit now exist (`recurring.active: false`, or parking it in a bucket). Both are correct; the recurring page needs to show both or a stalled habit is unexplainable.
 - Only `frame: 'day'` is handled — `week`/`month` drop into the same field when this phase proper gets built.
 - 🔷 MVP 2 of the day-planning trio (2026-11-03): recurrence patterns (weekdays, every x days/weeks) plus an optional fixed time via `fixedStart`, so appointments are just recurrings marked as such, no new data type. Test set: Bootcamp Mon/Sat/Sun 23:00, Tue 12:30, Roland Wed 16:00, Benni bi-weekly 20:00 (flexible), client Fri 11:00.

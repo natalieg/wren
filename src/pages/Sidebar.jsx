@@ -1,8 +1,10 @@
 import { NavLink } from 'react-router-dom'
-import SidebarButton from '../components/elements/SidebarButton'
+import { SidebarArea, SidebarButton, SmallSidebarButton } from '../components/elements/SidebarElements'
 import darkFern from '../assets/img/darkFern.jpg'
 import logo from '../assets/img/Logo_Wren.png'
 import { version } from '../../package.json'
+import VerticalBar from '../components/elements/VerticalBar'
+import { Divider } from '../components/elements/Divider'
 
 const footerLink = "text-center text-xs text-white/60 hover:text-white/90 py-1 transition-colors duration-200"
 
@@ -31,12 +33,14 @@ export default function Sidebar({ className }) {
          </div>
          <SidebarButton to="/">Home</SidebarButton>
          <br />
-         <SidebarButton to="/habits">Habits</SidebarButton>
-         {/* WIP */}
-         <SidebarButton to="/project">Projects</SidebarButton>
-         {/* //TODO */}
-         <SidebarButton to="/backlog">Backlog</SidebarButton>
-         <SidebarButton to="/history">History</SidebarButton>
+         <SidebarArea>
+            <SmallSidebarButton to="/habits">Habits</SmallSidebarButton>
+            {/* WIP */}
+            <SmallSidebarButton to="/project">Projects</SmallSidebarButton>
+            <SmallSidebarButton to="/backlog">Backlog</SmallSidebarButton>
+            <span className="border-b border-gold/20 h-px -my-1" />
+            <SmallSidebarButton to="/history">History</SmallSidebarButton>
+         </SidebarArea>
          <br />
          <SidebarButton to="/trello">Trello</SidebarButton>
          <br />

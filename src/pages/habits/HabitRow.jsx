@@ -4,8 +4,9 @@ import { BACKLOG, DONE } from '../../utils/constants'
 import { rhythmOf, rhythmLabel, WEEKDAYS } from '../../utils/recurring'
 import { weekdayOf } from '../../utils/rollover'
 import RhythmPicker from './RhythmPicker'
+import HabitStrip from './HabitStrip'
 
-export default function HabitRow({ habit, onEdit, toggleDone, changeHabitRhythm }) {
+export default function HabitRow({ habit, doneDays, today, onEdit, toggleDone, toggleHabitDay, changeHabitRhythm }) {
    const { id, task, count } = habit
    const [pickerOpen, setPickerOpen] = useState(false)
    const rhythm = rhythmOf(task.recurring)
@@ -15,18 +16,29 @@ export default function HabitRow({ habit, onEdit, toggleDone, changeHabitRhythm 
 
    return (
       <div className='w-full rounded-md border border-border-soft hover:border-accent-muted transition-colors'>
-         <div onClick={onEdit} title='Edit habit' className='flex items-center gap-3 px-4 py-2 cursor-pointer'>
-            <Checkbox id={task.id} onToggle={toggleDone} checked={task.list === DONE} />
-            <span className='flex-1 font-medium'>{task.label}</span>
-            {waitingName && <span className='text-xs text-text-muted' title={waitingDay}>next: {waitingName}</span>}
-            <button type='button' title='Change rhythm'
-               onClick={e => { e.stopPropagation(); setPickerOpen(open => !open) }}
-               className='text-xs text-text-muted px-2 py-0.5 rounded-md border border-dashed border-border-soft hover:border-accent-muted'>
-               ↻ {rhythmLabel(rhythm)}
-            </button>
-            {task.recurring.fixedTime && <span className='text-xs text-text-muted'>📌 {task.recurring.fixedTime}</span>}
-            <span className='text-xs text-text-muted w-12 text-right'>{task.time} min</span>
-            <span className='text-xs text-text-muted w-10 text-right' title='Completions'>✓ {count}</span>
+         <div onClick={onEdit} title='Edit habit' className='flex items-center justify-between gap-2 px-2 py-2 cursor-pointer'>
+            <div className='flex items-center'>
+               <Checkbox id={task.id} onToggle={toggleDone} checked={task.list === DONE} />
+               <div className='flex flex-col pl-2'>
+                  <span className='flex-1 pl-1 font-medium'>{task.label}</span>
+                  <div>
+                     <button type='button' title='Change rhythm'
+                        onClick={e => { e.stopPropagation(); setPickerOpen(open => !open) }}
+                        className='text-xs text-text-muted px-2 py-0.5 rounded-md border border-dashed border-border-soft hover:border-accent-muted'>
+                        ↻ {rhythmLabel(rhythm)}
+                     </button>
+                     {task.recurring.fixedTime && <span className='text-xs text-text-muted'>📌 {task.recurring.fixedTime}</span>}
+                     <span className='text-xs text-text-muted w-12 text-right'>{task.time} min</span>
+                  </div>
+               </div>
+            </div>
+            {/* code below > check for implementation state */}
+            {/* {waitingName && <span className='text-xs text-text-muted' title={waitingDay}>next: {waitingName}</span>} */}
+            <div className='flex items-center gap-2'>
+               <HabitStrip doneDays={doneDays} rhythm={rhythm} today={today} startDate={task.recurring.startDate}
+                  onToggleToday={() => toggleDone(task.id)} onToggleDay={day => toggleHabitDay(id, day)} />
+               <span className='text-xs text-text-muted w-6 text-right' title='Completions'>✓ {count}</span>
+            </div>
          </div>
          {pickerOpen && <RhythmPicker rhythm={rhythm} onChange={r => changeHabitRhythm(id, r)} />}
       </div>

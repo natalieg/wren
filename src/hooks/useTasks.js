@@ -7,7 +7,8 @@ import reorderTasks, { groupKey, isGroupKey } from '../utils/reorderTasks'
 import { applyListChange, entersAtEnd } from '../utils/taskTransitions'
 import calculateEstimates from '../utils/taskEstimates'
 import { newTaskId } from '../utils/taskId'
-import { reviveOrphanedHabits, setHabitRhythm, patchHabit, carriesNotes } from '../utils/recurring'
+import { reviveOrphanedHabits, setHabitRhythm, patchHabit, carriesNotes, shiftHabitCount } from '../utils/recurring'
+import { backfillEntry, habitEntriesOn } from '../utils/habitDays'
 import { logicalDayKey } from '../utils/rollover'
 import { getNextCopyTitle, getPrevCopyIndex, getOpenCopies } from './useTaskCopy'
 import useTimeAlert from './useTimeAlert'
@@ -43,7 +44,7 @@ const parseTasks = (raw) => JSON.parse(raw).map(normalizeTask)
  * What stays here is the task list itself, CRUD, and the wiring between them. */
 // blocksOnlyProjects: ids of projects whose day tasks only show inside a block
 function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0 } = {}) {
-   const { addToHistory, removeFromHistory } = useHistoryContext()
+   const { history, addToHistory, removeFromHistory } = useHistoryContext()
    const [editingTaskId, setEditingTaskId] = useState(null)
    const [taskList, setTaskList] = useState(() => {
       try {
@@ -221,6 +222,20 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0 } = {}) 
       })
    }
 
+   // ticks a past day afterwards, or unticks it again (only days ticked this way)
+   const toggleHabitDay = (habitId, day) => {
+      const existing = habitEntriesOn(history, habitId, day, loadSettings().rolloverHour)
+      if (existing.some(t => !t.backfilled)) return // real finishes stay
+      if (existing.length > 0) {
+         existing.forEach(t => removeFromHistory(t.id))
+      } else {
+         const task = taskList.find(t => t.recurring?.id === habitId)
+         if (!task) return
+         addToHistory(backfillEntry(task, day, newTaskId()))
+      }
+      setTaskList(prev => shiftHabitCount(prev, habitId, existing.length > 0 ? -1 : 1))
+   }
+
    const handleFieldChange = (id, field, value) => {
       const { rolloverHour } = loadSettings()
       // a hand-edited trackedTime books the difference on today, so weekly numbers stay in sync
@@ -349,6 +364,7 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0 } = {}) 
       handleFieldChange,
       changeHabitRhythm,
       toggleHabitNotes,
+      toggleHabitDay,
       moveAllTasksToNextUp,
       deleteAllFinishedTasks,
       deleteProjectTasks,

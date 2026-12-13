@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.1 — 2026-12-13
+- **Habits**: every habit shows its last 7 days as glyphs: ✦ done, ✧ missed, · rest day (the rhythm didn't ask for it). Hover for the date
+- Forgot to tick a habit? Click that day's glyph to tick it afterwards, click again to take it back. Today's glyph works like the checkbox
+- Habits waiting in the backlog are grouped below the others
+- Sidebar: Habits, Projects, Backlog and History sit together in a slimmer group
+
 ## 0.9.0 — 2026-12-09
 - ⚠️ **Work in progress** — rollover behavior is hard to test, expect rough edges
 - New **Habits** page in the sidebar (above Projects): every recurring task as one row. Tick it off right there, click the row to edit it

@@ -58,6 +58,13 @@ export function patchHabit(taskList, habitId, patch) {
    return taskList.map(t => t.recurring?.id === habitId ? { ...t, recurring: { ...t.recurring, ...patch } } : t)
 }
 
+// count lives on every copy, copies can disagree, so shift from the highest
+export function shiftHabitCount(taskList, habitId, delta) {
+   const counts = taskList.filter(t => t.recurring?.id === habitId).map(t => t.recurring.count ?? 0)
+   if (counts.length === 0) return taskList
+   return patchHabit(taskList, habitId, { count: Math.max(0, Math.max(...counts) + delta) })
+}
+
 export function setHabitRhythm(taskList, habitId, rhythm, today) {
    return taskList.map(t => t.recurring?.id === habitId
       ? { ...t, recurring: { ...t.recurring, rhythm, startDate: t.recurring.startDate ?? today } }

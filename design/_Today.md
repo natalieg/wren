@@ -1,4 +1,8 @@
 
+**09.12.26**
+Habits:
+differ between active/inactive habits, maybe put those inactives to the bottom would make more sense
+
 -  we need to fix wren so i can open it in two tabs and it doesn't overwrite itself
 	- ✅ 🤖 merged (`useStorageSync`)
 - ✅ 🤖 shortcut `↑` pushes an active task to the top (counterpart to `↓`), merged
@@ -14,6 +18,31 @@ Habits page above Projects lists every recurring task. Rhythm picker (daily / ev
 - [ ] 🤖 Figma ideas for the row: habit icon, "strength" score instead of streak (success rate of the last x weeks, only counted from `startDate` on), dots for the last days
 - [ ] 🤖 idea, later: a day simulator in dev settings to jump days back/forward, rollover things are hard to test
 
+### 🤖 Habit ideas, sorted — 2026-12-13
+Small but visible as often as possible, so nothing gets lost. Per-day habit data already exists: every finish lands in `history` with its full `recurring` block, even when finished tasks get auto-deleted.
+
+Now (no data-model change):
+- [ ] 🤖 last 7 days strip per habit, read from history. Glyphs instead of bubbles: ✦ done, ✧ due but missed, · rest day (rhythm), today highlighted. Hover shows the date
+	- 🤖 built, test in browser: `utils/habitDays.js` (+8 tests), `pages/habits/HabitStrip.jsx`. Days before the first record count as rest; rhythm changes apply backwards
+- [ ] 🤖 step 2: tick a missed day afterwards (writes a history entry for that day + bumps `count`)
+	- 🤖 built, test in browser: click a glyph = tick/untick that day, today's glyph = checkbox. Backfills are `backfilled: true` history entries (0 min, noon); real finishes can't be unticked from the strip
+	- [ ] think about the "0 min" on backfilled history entries, might not be what we want later (planned time? ask on tick?)
+- [ ] 🤖 mark habits with a full strip special (7/7 successful days, or however many the rhythm asked for)
+- [ ] 🤖 add habits right on the habits page, not only through the task list
+- [ ] 🤖 later: a real "paused" state for habits (on break in general, not just unplanned for today)
+- [ ] 🤖 emoji per habit (`recurring.emoji` via `patchHabit`), clicking it ticks the habit, replaces the checkbox
+
+Soon (design first, then build):
+- [ ] 🤖 end goals ("draw a tree 100 times"): `target` next to `count`. Decide what happens at 100/100
+- [ ] 🤖 growing habits: start time → target time with a growth step (e.g. ballet 5 → 40 min), "reset" to a softer start. Settings like growth speed. Variants first
+- [ ] 🤖 statistics + weekly balance: as much info at once as possible, not hidden per habit. Sketch: planned vs finished curve ("evaluate current rhythm"), area grid with % ("consider rebalance"). Artifact with variants before building
+- [ ] 🤖 activity heatmap (GitHub style) for history/statistics
+- [ ] 🤖 pixel images (https://claude.ai/artifact/CqztFqumYtEuCykCB3gEdp), after statistics
+
+Later (needs a real week overview, or the DB):
+- [ ] 🤖 time-budget goals ("2h a week", split into days by itself)
+- [ ] 🤖 rules for pulling habits into the day (priority, longest gap, least done) + weekly/monthly challenges with special goals and projects
+- [ ] 🤖 monthly/quarterly reviews: how habits perform, change scheduling. Until then: Obsidian Rückblick
 Backlog buckets should be plain places, no logic of their own. Wording + sorting by activation date:
 - **Next Up** = due tomorrow, incl. habits whose activation date is tomorrow
 - **This Week** = due within the next 7 days OR until Sunday (setting)
