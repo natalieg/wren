@@ -52,14 +52,14 @@ export default function TimeBlock({ block, members, taskActionBundle }) {
 
    return (
       <div style={{ transform: CSS.Translate.toString(transform), transition }}
-         className={`relative my-2 py-1 ${isDragging ? 'opacity-40' : ''}`}>
-         <div className={`absolute inset-y-0 left-0 w-[calc(80%+4px)] rounded-lg border-2 pointer-events-none
+         className={`taskBlock relative my-2 py-1 ${isDragging ? 'opacity-40' : ''}`}>
+         <div className={`absolute inset-0 rounded-lg border-2 pointer-events-none
             transition-colors duration-(--dur-fast) ${frameStyle}`} />
          {refused &&
             <div className='absolute -top-2 left-4 z-10 px-2 rounded-pill bg-failure text-surface text-xs select-none'>
                only {projectName} tasks
             </div>}
-         <div className='relative flex flex-col gap-1 pt-1'>
+         <div className='relative flex flex-col gap-1 pt-1 px-1.5'>
             <BlockHeader block={block} stats={stats}
                nodeRef={setNodeRef} handleProps={{ ...attributes, ...listeners, style: { touchAction: 'none' } }}
                open={open} onToggleOpen={() => handleFieldChange(block.id, 'collapsed', open)}
@@ -68,7 +68,7 @@ export default function TimeBlock({ block, members, taskActionBundle }) {
             {open && <>
                <TaskDropZone groupId={groupId} tasks={members} frame={false}>
                   {members.length === 0 &&
-                     <p className='text-xs text-text-muted text-center py-3 mr-[20%] select-none'>drop tasks here</p>}
+                     <p className='text-xs text-text-muted text-center py-3 mr-20 select-none'>drop tasks here</p>}
                   <TaskGroup tasks={members} groupId={groupId} {...taskActionBundle} showEstimate={true} showProjectName={!block.project}
                      accepts={(task) => canJoinBlock(task, block)} />
                </TaskDropZone>
@@ -84,7 +84,8 @@ export default function TimeBlock({ block, members, taskActionBundle }) {
                         onSubmit={(label, time) => handleAddTask(label, time, { project: block.project, blockId: block.id })} />
                   </div>}
                {/* the block's end sits at its bottom, in the estimate column like any row */}
-               <div className={blockLane}>
+               {/* no side padding: the end time has to sit under the rows' clocks */}
+               <div className={`${blockLane} !px-0`}>
                   <div className='flex justify-end gap-1 pb-1'>
                      <button type='button' className={smallBtn} onClick={() => setAdding(!adding)}
                         title={adding ? 'Hide task input' : 'Add a task to this block'}>
@@ -99,7 +100,7 @@ export default function TimeBlock({ block, members, taskActionBundle }) {
                      </button>
                   </div>
                   {block.estimate &&
-                     <div className='w-20 flex items-end justify-center text-center text-text-secondary' title='Block ends around'>
+                     <div className='ml-2 w-20 flex items-end justify-center text-center text-text-secondary' title='Block ends around'>
                         {formatClockTime(block.estimate)}
                      </div>}
                </div>

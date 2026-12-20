@@ -25,8 +25,8 @@ export default function BlockHeader({ block, stats, nodeRef, handleProps, open, 
    const overDuration = trackedMinutes > stats.durationMinutes
 
    return (
-      <div ref={nodeRef} className={`${blockLane} select-none`}>
-         <div className='bg-accent-soft/60 rounded-md px-2 py-2 flex flex-col gap-1.5 min-w-0'>
+      <div ref={nodeRef} className={`blockHeader ${blockLane} select-none`}>
+         <div className='col-span-2 bg-accent-soft/60 rounded-md px-2 py-2 flex flex-col gap-1.5 min-w-0'>
             <div className='flex items-center gap-2'>
                <span {...handleProps}
                   className={`text-text-muted px-1 ${stats.isBusy ? 'opacity-30' : 'cursor-grab'}`}
@@ -44,7 +44,7 @@ export default function BlockHeader({ block, stats, nodeRef, handleProps, open, 
                   {formatTime(trackedMinutes)} <span className='text-text-muted'>/ {formatTime(stats.durationMinutes)}</span>
                </span>
                <button type='button' className={iconBtn} onClick={onFinish} title='Finish block — open tasks stay on the day'>✓</button>
-               <button type='button' className={iconBtn} onClick={onDelete} title='Delete block — its tasks stay'>✕</button>
+               <button type='button' className={`blockDelete ${iconBtn}`} onClick={onDelete} title='Delete block — its tasks stay'>✕</button>
             </div>
             <BlockBar durationMinutes={stats.durationMinutes} plannedMinutes={stats.plannedMinutes} trackedMinutes={trackedMinutes} />
             <div className='flex gap-2 items-center flex-wrap text-xs text-text-secondary'>

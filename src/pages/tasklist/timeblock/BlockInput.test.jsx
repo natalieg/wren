@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { render, cleanup, fireEvent } from '@testing-library/react'
+import { render, cleanup, fireEvent, act } from '@testing-library/react'
 import BlockInput from './BlockInput'
 import ProjectsContext from '../../../context/ProjectsContext'
 
@@ -48,10 +48,25 @@ describe('BlockInput — hours field', () => {
       expect(second.onSubmit).toHaveBeenLastCalledWith(undefined, 'Drawing', 120, { atTop: false })
    })
 
-   it('steps in half hours with the arrow keys, never below half an hour', () => {
+   it('steps with the scroll wheel only while the field is focused', () => {
+      const { hours } = setup()
+      fireEvent.wheel(hours, { deltaY: -100 })
+      expect(hours.value).toBe('2')
+      // focus() only works on attached nodes, render() attaches to document.body
+      act(() => hours.focus())
+      fireEvent.wheel(hours, { deltaY: -100 })
+      expect(hours.value).toBe('2.1')
+      fireEvent.wheel(hours, { deltaY: -100 })
+      fireEvent.wheel(hours, { deltaY: -100 })
+      expect(hours.value).toBe('2.3')
+      fireEvent.wheel(hours, { deltaY: 100 })
+      expect(hours.value).toBe('2.2')
+   })
+
+   it('steps in tenths of an hour with the arrow keys, never below half an hour', () => {
       const { hours } = setup()
       fireEvent.keyDown(hours, { key: 'ArrowUp' })
-      expect(hours.value).toBe('2.5')
+      expect(hours.value).toBe('2.1')
       fireEvent.change(hours, { target: { value: '0,5' } })
       fireEvent.keyDown(hours, { key: 'ArrowDown' })
       expect(hours.value).toBe('0.5')

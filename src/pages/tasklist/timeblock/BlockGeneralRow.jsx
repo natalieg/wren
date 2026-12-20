@@ -21,8 +21,6 @@ export default function BlockGeneralRow({ blockId, seconds, isTracking, startTra
             General <span className='text-xs text-text-muted'>· block time without a task</span>
          </span>
          <div className='flex gap-2 items-center'>
-            <PlayBtn id={'toggleTracking_' + blockId} showAlways active={isTracking}
-               onClick={() => isTracking ? stopTracking() : startTracking(blockId)} />
             {draft !== null
                ? <Input type='number' width='w-24' slim value={draft}
                   onChange={(e) => setDraft(e.target.value)}
@@ -33,6 +31,8 @@ export default function BlockGeneralRow({ blockId, seconds, isTracking, startTra
                   onClick={() => !isTracking && setDraft(String(secondsToMinutes(seconds)))}>
                   <TimeFlag tracked={seconds} isTracking={isTracking} />
                </div>}
+            <PlayBtn id={'toggleTracking_' + blockId} showAlways active={isTracking}
+               onClick={() => isTracking ? stopTracking() : startTracking(blockId)} />
          </div>
       </div>
    )

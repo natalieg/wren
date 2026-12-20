@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import ConfirmModal from '../elements/ConfirmModal'
-import { isRecurring } from '../../utils/recurring'
+import { isRecurring, toggledRecurring } from '../../utils/recurring'
 import Checkbox from '../elements/Checkbox'
 import SimpleTag from '../elements/SimpleTag'
 import { formatClockTime } from '../../utils/formatTime'
@@ -33,7 +33,7 @@ export function SortableTaskItem({ task, ...props }) {
 
 // TODO add right click menu for actions, including keyboard shortcut information
 // TODO add context menu for backlog actions
-export default function TaskItem({ index, task, toggleDone, onDelete, moveTaskToList, startTracking, stopTracking, runningTaskId, trackedSeconds, showEstimate, showProjectName = true, setEditingTaskId, dragProps, isDragging }) {
+export default function TaskItem({ index, task, toggleDone, onDelete, moveTaskToList, startTracking, stopTracking, runningTaskId, trackedSeconds, showEstimate, showProjectName = true, setEditingTaskId, handleFieldChange, dragProps, isDragging }) {
    const { id, notes, trackedTime, estimate, finishedTimestamp, possibleEstimate } = task
    // a finished time block shows its general time only, its duration was never work done
    const label = isBlock(task) ? `▦ ${task.label}` : task.label
@@ -65,17 +65,25 @@ export default function TaskItem({ index, task, toggleDone, onDelete, moveTaskTo
 
    return (
       <div {...dragProps}
-         className={`${showEstimate && 'grid-cols-[80%_20%]'} group task-wrapper hover:bg-accent-soft/30 rounded-md py-1 px-2 grid  gap-2 items-center
+         className={`group task-wrapper task-row hover:bg-accent-soft/30 rounded-md py-1 px-2 flex items-center
         ${isDragging ? 'bg-gradient-mutewarm' : ''}
-        ${isTracking ? 'bg-gradient-softer' : ''}`}>
-         <div className='group task-item task-border task-hover flex justify-between'
+        ${isTracking ? 'bg-gradient-softer is-tracking' : ''}`}>
+         {/* only the day page shows this, in the card's left margin (tasklist.css) */}
+         {handleFieldChange && !isBlock(task) &&
+            <button type='button' aria-label='Recurring' aria-pressed={isRecurring(task)}
+               title={isRecurring(task) ? 'Recurring — click to switch off' : 'Make recurring'}
+               className='rowRecur hidden'
+               onClick={(e) => { e.stopPropagation(); handleFieldChange(id, 'recurring', toggledRecurring(task)) }}>
+               ↻
+            </button>}
+         <div className='group task-item task-border task-hover flex flex-1 min-w-0 justify-between'
             data-task-id={id}
             data-task-context='tasks'
             onClick={() => setEditingTaskId(id)}>
             <Checkbox id={id} onToggle={toggleDone} checked={done} />
             {notes && notes?.length > 0 && <CompactCheckboxCount text={notes} />}
             {/* Recurring */}
-            {task.recurring?.active && <SimpleTag value="↻" />}
+            {task.recurring?.active && <span className='recurringTag'><SimpleTag value="↻" /></span>}
             {/* Pinned start time, pink when the task before overruns into it */}
             {task.pinned &&
                <span className={`text-sm whitespace-nowrap select-none mr-2 ${task.pinConflict ? 'text-failure' : 'text-text-secondary'}`}
@@ -95,28 +103,31 @@ export default function TaskItem({ index, task, toggleDone, onDelete, moveTaskTo
             </div>
             <div className='flex gap-2 items-center'>
                {/* Time */}
-               {!finishedTimestamp &&
-                  <PlayBtn id={'toggleTracking_' + id}
-                     onClick={handleTimeTracking}
-                     showAlways={isActive && index === 0}
-                     active={isTracking} />}
                <TimeFlag tracked={(trackedTime || 0) + (isTracking ? trackedSeconds : 0)}
                   time={time} isTracking={isTracking}
                   isFinished={!!finishedTimestamp} />
-               {/* Delete */}
-               <span className='opacity-0 group-hover:opacity-100 transition-opacity duration-(--dur-fast) ease-bounce text-text-muted
-                                    hover:text-text-primary'
-                  onClick={handleDelete}>
-                  ✕
-               </span>
+               {/* finished rows keep the play slot, so the time chips stay in one column */}
+               {finishedTimestamp
+                  ? <span className='w-8' />
+                  : <PlayBtn id={'toggleTracking_' + id}
+                     onClick={handleTimeTracking}
+                     showAlways={isActive && index === 0}
+                     active={isTracking} />}
             </div>
          </div>
          {possibleEstimate &&
-            <div className='w-20 flex items-center justify-center text-center'>{formatClockTime(possibleEstimate)}</div>}
+            <div className='task-clock w-20 shrink-0 ml-2 flex items-center justify-center text-center'>{formatClockTime(possibleEstimate)}</div>}
          {estimate &&
-            <div className='w-20 flex items-center justify-center text-center'>{formatClockTime(estimate)}</div>}
+            <div className='task-clock w-20 shrink-0 ml-2 flex items-center justify-center text-center'>{formatClockTime(estimate)}</div>}
          {finishedTimestamp &&
-            <div className='w-20 text-text-muted/70 group-hover:text-text-secondary flex items-center justify-center text-center'>{formatClockTime(finishedTimestamp)}</div>}
+            <div className='task-clock w-20 shrink-0 ml-2 text-text-muted/70 group-hover:text-text-secondary flex items-center justify-center text-center'>{formatClockTime(finishedTimestamp)}</div>}
+         {/* always takes its slot at the end of the row, so nothing shifts on hover.
+             The day page moves it into the card's margin and shows it on hover (tasklist.css) */}
+         <button type='button' aria-label='Delete task' title='Delete task'
+            className='rowDelete ml-1 size-7 shrink-0 rounded-full cursor-pointer text-text-muted hover:text-text-primary hover:bg-border-soft'
+            onClick={handleDelete}>
+            ✕
+         </button>
          {confirmingDelete &&
             <ConfirmModal
                title='delete a habit?'

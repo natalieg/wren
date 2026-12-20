@@ -15,6 +15,19 @@ import ContextMenu from '../components/elements/ContextMenu'
 import Breather from './tasklist/Breather'
 import useSettingsContext from '../hooks/useSettingsContext'
 import { activeBufferMinutes, breatherEndsAt } from '../utils/buffer'
+import './tasklist/tasklist.css'
+
+// column heading of the whole card, so it stays even when nothing is running
+function ListHeading({ children }) {
+   return (
+      <div className='listHeading'>
+         <span>{children}</span>
+         {/* mr-13 ends 'Time' where the time chips end: past the row padding and the play button */}
+         <span className='ml-auto mr-13'>Time</span>
+         <span className='w-20 text-center'>Estimate</span>
+      </div>
+   )
+}
 
 export default function Tasklist() {
    const {
@@ -72,7 +85,7 @@ export default function Tasklist() {
    }
 
    return (
-      <div id='taskList' className='w-full lg:w-1/2 xl:w-[60%] xl:px-10 min-w-150 bg-accent-primary/2 rounded-md'
+      <div id='taskList' className='taskPage w-full lg:w-1/2 xl:w-[60%] xl:px-10 min-w-150'
          onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY }) }}
       >
          {menu && <ContextMenu x={menu.x} y={menu.y}
@@ -80,43 +93,43 @@ export default function Tasklist() {
             onClose={() => setMenu(null)} />}
 
          <p className='headerDark'>Tasks</p>
-         <div className='flex flex-col gap-2 max-w-[95%] mx-auto'>
-            <div className='w-[80%] mx-auto'>
-               <DayInput onAddTask={handleAddTask} onAddBlock={handleAddBlock} />
-            </div>
+         <div className='flex flex-col gap-6 max-w-[95%] mx-auto'>
+            <DayInput onAddTask={handleAddTask} onAddBlock={handleAddBlock} />
             {/* Time display + Bar */}
             <TimeProgress openTasks={openTasks} finishedTasks={finishedTasks} startedAt={startedAt} resetStartedAt={resetStartedAt} />
-            {/* Running Task Only */}
-            {runningTask && (
-               <TaskGroup tasks={[runningTask]} {...taskActionBundle} showEstimate={true} />
-            )}
-            {!runningTaskId && breatherEnd && nextTask && (
-               <Breather key={breatherEnd} endsAt={breatherEnd} nextTask={nextTask}
-                  onStart={() => taskActions.startTracking(nextTask.id)} />
-            )}
-
             {/* every group on the page shares one DndContext — a drag can only cross
             lists inside the same context, which is what buckets/habits will need */}
             {/* TEST  onMoveAcrossLists={moveTaskAcrossLists} comment out to test visual preference*/}
             <TaskDndArea onReorder={reorderTaskList}
                renderDragOverlay={renderDragOverlay}
-               className='flex flex-col gap-6'>
+               className='taskCard flex flex-col gap-2'>
+               {/* Running Task Only */}
+               <ListHeading>Schedule</ListHeading>
+               {runningTask &&
+                  <TaskGroup tasks={[runningTask]} {...taskActionBundle} showEstimate={true} />}
+               {!runningTaskId && breatherEnd && nextTask && (
+                  <Breather key={breatherEnd} endsAt={breatherEnd} nextTask={nextTask}
+                     onStart={() => taskActions.startTracking(nextTask.id)} />
+               )}
+               {/* ⚡ Active Tasks */}
                {/* 💤 Next up (backlog, 'nextUp' bucket) */}
                {/* Todo move to side component when implemented */}
-               <TaskSection label='Next up'
+               <TaskSection label='Next up' icon='✧'
                   tasks={nextUpTasks}
                   groupId={`${BACKLOG}:${NEXTUP}`}
                   collapseAction={updateActionTime}
                   taskActions={taskActionBundle}
-                  showEstimate={true} />
-               {/* ⚡ Active Tasks */}
+                  showEstimate={true}
+                  ruled>
+                  {nextUpTasks.length > 0 && <div className='listSeparator' />}
+               </TaskSection>
                <TaskDropZone groupId={ACTIVE} tasks={openTasksWithoutRunning}>
                   <TaskGroup tasks={openTasksWithoutRunning} groupId={ACTIVE} {...taskActionBundle} showEstimate={true} renderBlock={renderBlock}
                      bufferMinutes={bufferMinutes} bufferBeforeFirst={!!runningTask} />
                </TaskDropZone>
                <WaitingHint tasks={waitingTasks} />
                {/* ✅ Finished Tasks */}
-               <TaskSection label='Finished tasks'
+               <TaskSection label='Finished tasks' icon='✓'
                   tasks={finishedTasks}
                   groupId={DONE}
                   taskActions={taskActionBundle}

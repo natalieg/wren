@@ -3,10 +3,8 @@ import Checkbox from '../elements/Checkbox'
 import SwitchTag from '../elements/SwitchTag'
 import MultiSwitchFlag from '../elements/MultiSwitchFlag'
 import { bucketOptions } from '../../utils/buckets'
-import { isRecurring, carriesNotes } from '../../utils/recurring'
+import { isRecurring, carriesNotes, toggledRecurring } from '../../utils/recurring'
 import { pinStartToday } from '../../utils/pins'
-import { logicalDayKey } from '../../utils/rollover'
-import { loadSettings } from '../../utils/settings'
 import { DONE, ACTIVE, BACKLOG } from '../../utils/constants'
 import PlayBtn from '../elements/PlayBtn'
 import { secondsToMinutes, minutesToSeconds, formatTimeWithSeconds, formatClockTime, timeValueToToday } from '../../utils/formatTime'
@@ -40,15 +38,7 @@ export default function TaskEditModalBody({ task, closeModal, isRunning, tracked
    }
 
    // TODO check if this method should be put in taskActions, since it is a field change
-   const handleToggleRecurring = () => {
-      // a pin set before turning recurring on becomes the habit's daily time
-      const fixedTime = task.recurring?.fixedTime ?? (task.fixedStart ? formatClockTime(task.fixedStart) : undefined)
-      const newRecurring = task.recurring?.active
-         ? { ...task.recurring, active: false }
-         : { active: true, interval: 1, unit: 'day', id: task.recurring?.id || crypto.randomUUID(), fixedTime,
-            startDate: task.recurring?.startDate ?? logicalDayKey(new Date(), loadSettings().rolloverHour) }
-      handleFieldChange(id, 'recurring', newRecurring)
-   }
+   const handleToggleRecurring = () => handleFieldChange(id, 'recurring', toggledRecurring(task))
 
    // '' unpins. Shows the pin only while it counts, same rule as the scheduler
    // eslint-disable-next-line react-hooks/purity -- display-only, never written to state

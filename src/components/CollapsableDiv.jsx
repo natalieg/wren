@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Divider } from './elements/Divider'
 
-export default function CollapsableDiv({ label, children, collapseAction, defaultOpen = false }) {
+export default function CollapsableDiv({ label, children, collapseAction, defaultOpen = false, renderHeader }) {
    const [collapsed, setCollapsed] = useState(!defaultOpen)
 
    const handleClick = () => {
@@ -12,9 +12,11 @@ export default function CollapsableDiv({ label, children, collapseAction, defaul
    }
 
    return (
-      <div className='flex flex-col gap-2 mt-4 select-none'>
+      <div className={`flex flex-col select-none ${renderHeader ? '' : 'gap-2 mt-4'}`}>
          <div className='cursor-pointer' onClick={handleClick}>
-            <Divider label={label} glyph={collapsed ? '✧' : '✦'} />
+            {renderHeader
+               ? renderHeader(!collapsed)
+               : <Divider label={label} glyph={collapsed ? '✧' : '✦'} />}
          </div>
          <div
             className='grid transition-[grid-template-rows] duration-(--dur-base) ease-out'
@@ -22,7 +24,7 @@ export default function CollapsableDiv({ label, children, collapseAction, defaul
          >
             <div className='min-h-0'>
                {children}
-               <Divider />
+               {!renderHeader && <Divider />}
             </div>
          </div>
       </div>

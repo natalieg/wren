@@ -1,11 +1,22 @@
 import { ACTIVE, BACKLOG, DONE, NEXTUP, CHECKED, UNCHECKED } from './constants'
 import { newTaskId } from './taskId'
-import { addDays, weekdayOf } from './rollover'
+import { addDays, weekdayOf, logicalDayKey } from './rollover'
+import { formatClockTime } from './formatTime'
+import { loadSettings } from './settings'
 
 /** Habit exists only as its tasks. `recurring.id` is the habit id; losing the last task loses recurrence settings. */
 
 export function isRecurring(task) {
    return !!task?.recurring?.active
+}
+
+/** The `recurring` value after flipping it. Switching off keeps id, rhythm and count. */
+export function toggledRecurring(task) {
+   if (task.recurring?.active) return { ...task.recurring, active: false }
+   // a pin set before turning recurring on becomes the habit's daily time
+   const fixedTime = task.recurring?.fixedTime ?? (task.fixedStart ? formatClockTime(task.fixedStart) : undefined)
+   return { active: true, interval: 1, unit: 'day', id: task.recurring?.id || crypto.randomUUID(), fixedTime,
+      startDate: task.recurring?.startDate ?? logicalDayKey(new Date(), loadSettings().rolloverHour) }
 }
 
 /** Next occurrence of a habit: new task with only the habit's core properties, excluding time tracking and previous state. */
