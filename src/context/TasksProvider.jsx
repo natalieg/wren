@@ -13,6 +13,7 @@ import useSettingsContext from '../hooks/useSettingsContext'
 import { buildActivityActions } from '../utils/activityTracking'
 import { activeBufferMinutes } from '../utils/buffer'
 import Modal from '../components/elements/Modal'
+import TaskContextMenu from '../components/tasks/TaskContextMenu'
 import TaskEditModalBody from '../components/tasks/TaskEditModalBody'
 
 function TasksProvider({ children }) {
@@ -36,10 +37,9 @@ function TasksProvider({ children }) {
    // a running task already drives its own estimates
    useLiveEstimates(settings.liveEstimates && !runningTaskId, setNewActionTime)
 
-   useTaskKeyboardShortcuts(taskList, {
-      ...taskActions,
-      runningTaskId,
-   })
+   // shared by the hover shortcuts and the right click menu
+   const shortcutActions = { ...taskActions, runningTaskId }
+   useTaskKeyboardShortcuts(taskList, shortcutActions)
 
    const runningTask = taskList.find(t => t.id === runningTaskId)
    useTabTitle((runningTask?.trackedTime || 0) + trackedSeconds, runningTask?.label || '',)
@@ -60,6 +60,7 @@ function TasksProvider({ children }) {
    return <TasksContext.Provider value={TasksContextValue}>
       <TrackingContext.Provider value={{ startTracking, stopTracking, startBreak, stopBreak }}>
          {children}
+         <TaskContextMenu taskList={taskList} actions={shortcutActions} />
          {editingTask &&
             <Modal title={editingTask.label} width={modalBig ? 'w-[90%] h-[80%]' : 'w-144'}
                onMaximize={modalBig ? undefined : () => setModalBig(true)}

@@ -30,7 +30,7 @@ export default function useTaskKeyboardShortcuts(taskList, actions) {
             if (!task) return
 
             const shortcut = taskShortcuts.find(s =>
-                s.context === hovered.dataset.taskContext && s.key === e.key && (!s.condition || s.condition(task)))
+                s.context === hovered.dataset.taskContext && s.key === e.key && (!s.condition || s.condition(task, actions)))
             if (!shortcut) return
             e.preventDefault() // e.g. stops space from scrolling the page
             shortcut.action(task, actions)

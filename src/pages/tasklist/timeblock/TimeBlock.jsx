@@ -53,7 +53,8 @@ export default function TimeBlock({ block, members, taskActionBundle }) {
    return (
       <div style={{ transform: CSS.Translate.toString(transform), transition }}
          className={`relative my-2 py-1 ${isDragging ? 'opacity-40' : ''}`}>
-         <div className={`absolute inset-y-0 left-0 w-[calc(80%+4px)] rounded-lg border-2 pointer-events-none
+         {/* right-20 leaves the clock column outside the frame */}
+         <div className={`absolute inset-y-0 left-0 right-20 rounded-lg border-2 pointer-events-none
             transition-colors duration-(--dur-fast) ${frameStyle}`} />
          {refused &&
             <div className='absolute -top-2 left-4 z-10 px-2 rounded-pill bg-failure text-surface text-xs select-none'>
@@ -68,7 +69,7 @@ export default function TimeBlock({ block, members, taskActionBundle }) {
             {open && <>
                <TaskDropZone groupId={groupId} tasks={members} frame={false}>
                   {members.length === 0 &&
-                     <p className='text-xs text-text-muted text-center py-3 mr-[20%] select-none'>drop tasks here</p>}
+                     <p className='text-xs text-text-muted text-center py-3 mr-20 select-none'>drop tasks here</p>}
                   <TaskGroup tasks={members} groupId={groupId} {...taskActionBundle} showEstimate={true} showProjectName={!block.project}
                      accepts={(task) => canJoinBlock(task, block)} />
                </TaskDropZone>
@@ -99,7 +100,7 @@ export default function TimeBlock({ block, members, taskActionBundle }) {
                      </button>
                   </div>
                   {block.estimate &&
-                     <div className='w-20 flex items-end justify-center text-center text-text-secondary' title='Block ends around'>
+                     <div className='w-18 flex items-end justify-center text-center text-text-secondary' title='Block ends around'>
                         {formatClockTime(block.estimate)}
                      </div>}
                </div>

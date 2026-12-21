@@ -4,12 +4,17 @@ Take the sidebar and the input row, keep my own list. One mini step at a time: s
 
 - [x] 🤖 1. new branch from `main`, bring over only the sidebar commit (`41aad07`)
 - [x] 🤖 2. task input: arrow inside the name field, "min" inside the time field (`TaskInput.jsx`)
-- [ ] 🤖 3. block input: same look (`BlockInput.jsx`). Arrow keys keep their 0.5h steps, no 0.1h. Mouse wheel works too (0.5h steps), same as on the task's time field
-- [ ] 🤖 4. task/block switch as two buttons + the taller row, in Tailwind, no `tasklist.css` (`DayInput.jsx`)
-- [ ] 🤖 5. the add top/bottom arrow keeps its position when switching task ↔ block (state moves up into `DayInput.jsx`)
-- [ ] 🤖 6. click on the unit in the time field switches min ↔ h (120 min = 2 h). Tasks always start in min, blocks in h. Only the display changes, minutes stay what gets saved
-- [ ] 🤖 7. real hover info: shows immediately and styled, instead of the browser's slow `title`. Small generic component, first used on the input row
-- [ ] 🤖 8. context menu for tasks: everything the shortcuts can do, each entry says what it does and shows its shortcut (`ContextMenu.jsx` exists already)
+- [x] 🤖 3. block input: same look (`BlockInput.jsx`). Arrow keys keep their 0.5h steps, no 0.1h. Mouse wheel works too (0.5h steps), same as on the task's time field
+- [x] 🤖 4. task/block switch as two buttons + the taller row, in Tailwind, no `tasklist.css` (`DayInput.jsx`)
+- [x] 🤖 5. the add top/bottom arrow keeps its position when switching task ↔ block (state moves up into `DayInput.jsx`)
+	- [x] 🤖 input row and list end at the same edge, clock times got a narrow column (`taskLayout.js`)
+	- [x] 🤖 block input: project dropdown, projects show as a flag, free topics stay text, new projects can be created from there (`ProjectPicker.jsx`)
+- [x] 🤖 6. click on the unit in the time field switches min ↔ h (120 min = 2 h). Tasks always start in min, blocks in h. Only the display changes, minutes stay what gets saved (`DurationInput.jsx`)
+- [x] 🤖 7. real hover info: shows immediately and styled, with the shortcut, instead of the browser's slow `title`. Any element with `data-tip` gets it (`TooltipLayer.jsx`), used on the input row, task rows and block headers
+	- [ ] 🤖 the other pages still use `title`
+- [x] 🤖 8. context menu for tasks: everything the shortcuts can do right now, with the key next to it. Fed by `taskShortcuts.js`, so new shortcuts show up by themselves (`TaskContextMenu.jsx`). Habits: "Not today" and "Delete habit" (asks first)
+	- [ ] later: ask before deleting a task that already has tracked time ("x min tracked, really delete?")
+- [ ] shortcuts do nothing while the cursor is still in the add field, also right after adding. `Escape` could leave the field
 
 Open, needs thinking first:
 - [ ] "today" area: small panel as it is, the wide bar, or something in between
@@ -18,7 +23,9 @@ Stays as it is: list with single cards, Next up outside the list, `⫸`, ↻ onl
 
 Later, maybe:
 - [ ] list settings (e.g. show column header), hours step for blocks via context menu
+- [ ] setting to switch the hover info off, stays on by default. First see if it bothers at all
 - [ ] bring back the occult vibe, the page feels too cold. Own symbols instead of generic icons
+- [ ] two themes: the pastel one and a witchy one (dark, leaves, gold, Cinzel). Reference: first project view, commit `87c2557`
 
 **09.12.26**
 Habits:

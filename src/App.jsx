@@ -17,6 +17,7 @@ import BreaksProvider from './context/BreaksProvider'
 import ProjectsProvider from './context/ProjectsProvider'
 import FloatingTaskPanel from './components/FloatingTaskPanel'
 import PausePanel from './components/PausePanel'
+import TooltipLayer from './components/TooltipLayer'
 
 function App() {
 
@@ -43,6 +44,7 @@ function App() {
                         </div>
                         <FloatingTaskPanel />
                         <PausePanel />
+                        <TooltipLayer />
                      </div>
                   </TasksProvider>
                </ProjectsProvider>
