@@ -43,6 +43,30 @@ export function saveCredentials(credentials) {
     localStorage.setItem(TRELLO_STORAGE_KEY, JSON.stringify(credentials))
 }
 
+// ids of the lists folded shut, anything not in here starts open
+const COLLAPSED_KEY = 'trelloCollapsedLists'
+
+function loadCollapsedLists() {
+    try {
+        return JSON.parse(localStorage.getItem(COLLAPSED_KEY)) ?? []
+    } catch {
+        return []
+    }
+}
+
+export function isListCollapsed(listId) {
+    return loadCollapsedLists().includes(listId)
+}
+
+export function saveListCollapsed(listId, collapsed) {
+    const others = loadCollapsedLists().filter(id => id !== listId)
+    localStorage.setItem(COLLAPSED_KEY, JSON.stringify(collapsed ? [...others, listId] : others))
+}
+
+export function clearCollapsedLists() {
+    localStorage.removeItem(COLLAPSED_KEY)
+}
+
 export function hasCredentials({ token, boardId }) {
     return Boolean(token && boardId)
 }

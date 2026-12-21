@@ -3,7 +3,7 @@ import DocWrapper from '../../components/DocWrapper'
 import TrelloSetup from './TrelloSetup'
 import TrelloList from './TrelloList'
 import useTrelloBoard from '../../hooks/useTrelloBoard'
-import { loadCredentials, saveCredentials, createCard } from '../../utils/trello'
+import { loadCredentials, saveCredentials, createCard, clearCollapsedLists } from '../../utils/trello'
 
 export default function Trello() {
   const [credentials, setCredentials] = useState(loadCredentials)
@@ -19,6 +19,12 @@ export default function Trello() {
   // write, then reload — the board stays the single source of truth
   const handleCreateCard = async (listId, name) => {
     await createCard(credentials, { listId, name })
+    reload()
+  }
+
+  // opens every list: they remount after loading and find nothing saved as folded
+  const handleRefresh = () => {
+    clearCollapsedLists()
     reload()
   }
 
@@ -41,7 +47,7 @@ export default function Trello() {
         </p>}
 
       {status === 'ready' && <>
-        <button type='button' onClick={reload}
+        <button type='button' onClick={handleRefresh}
           className='text-text-muted text-sm underline cursor-pointer mb-4'>
           Aktualisieren
         </button>
