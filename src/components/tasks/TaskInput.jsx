@@ -34,29 +34,36 @@ const TaskInput = forwardRef(function TaskInput({
 
     return (
         <div id={`inputArea_${id}`} className='flex gap-2 w-full items-center'>
-            {showPlacement &&
-                <button type='button'
-                    className='text-text-muted hover:text-text-primary w-6 shrink-0 select-none'
-                    title={atTop ? 'Adding to top' : 'Adding to bottom'}
-                    onClick={() => { setAtTop(!atTop); taskNameInputRef.current?.focus() }}>
-                    {atTop ? '↑' : '↓'}
-                </button>}
-            <Input
-                ref={taskNameInputRef}
-                placeholder="Add a new task..."
-                width={width}
-                value={taskName}
-                onChange={(e) => setTaskName(e.target.value)}
-                onKeyDown={handleKeyDown}
-            />
-            <Input
-                placeholder="Time"
-                type='number'
-                width='w-20'
-                value={taskTime}
-                onChange={handleTaskTimeChange}
-                onKeyDown={handleKeyDown}
-            />
+            <div className={`relative ${width ?? 'w-full'}`}>
+                <Input
+                    ref={taskNameInputRef}
+                    placeholder="Add a new task..."
+                    className={showPlacement ? 'pr-11' : ''}
+                    value={taskName}
+                    onChange={(e) => setTaskName(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                />
+                {showPlacement &&
+                    <button type='button'
+                        className='absolute right-1.5 top-1/2 -translate-y-1/2 size-7 rounded-sm bg-border-soft text-text-primary hover:bg-accent-muted cursor-pointer select-none'
+                        title={atTop ? 'Adding to top' : 'Adding to bottom'}
+                        onClick={() => { setAtTop(!atTop); taskNameInputRef.current?.focus() }}>
+                        {atTop ? '↑' : '↓'}
+                    </button>}
+            </div>
+            <div className='relative shrink-0'>
+                <Input
+                    placeholder="Time"
+                    type='number'
+                    width='w-20'
+                    // no spinner: it reserves room and pushes the number away from its unit (arrow keys still step)
+                    className='pr-10 text-right font-semibold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none'
+                    value={taskTime}
+                    onChange={handleTaskTimeChange}
+                    onKeyDown={handleKeyDown}
+                />
+                <span className='absolute right-3 top-1/2 -translate-y-1/2 text-text-muted text-sm pointer-events-none'>min</span>
+            </div>
         </div>
     )
 })
