@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import ConfirmModal from '../elements/ConfirmModal'
+import DeleteHabitModal from './DeleteHabitModal'
 import { isRecurring } from '../../utils/recurring'
 import Checkbox from '../elements/Checkbox'
+import { estimateColumns } from './taskLayout'
 import SimpleTag from '../elements/SimpleTag'
 import { formatClockTime } from '../../utils/formatTime'
 import PlayBtn from '../elements/PlayBtn'
 import TimeFlag from '../elements/TimeFlag'
-import { BACKLOG, DONE, NEXTUP } from '../../utils/constants'
+import { DONE } from '../../utils/constants'
 import { CompactCheckboxCount } from '../CheckboxCount'
 import useProjectsContext from '../../hooks/useProjectsContext'
 import { isBlock } from '../../utils/blocks'
@@ -31,8 +32,7 @@ export function SortableTaskItem({ task, ...props }) {
    return <TaskItem task={task} dragProps={dragProps} isDragging={isDragging} {...props} />
 }
 
-// TODO add right click menu for actions, including keyboard shortcut information
-// TODO add context menu for backlog actions
+// right click menu: TaskContextMenu, it finds the row through data-task-id
 export default function TaskItem({ index, task, toggleDone, onDelete, moveTaskToList, startTracking, stopTracking, runningTaskId, trackedSeconds, showEstimate, showProjectName = true, setEditingTaskId, dragProps, isDragging }) {
    const { id, notes, trackedTime, estimate, finishedTimestamp, possibleEstimate } = task
    // a finished time block shows its general time only, its duration was never work done
@@ -65,21 +65,23 @@ export default function TaskItem({ index, task, toggleDone, onDelete, moveTaskTo
 
    return (
       <div {...dragProps}
-         className={`${showEstimate && 'grid-cols-[80%_20%]'} group task-wrapper hover:bg-accent-soft/30 rounded-md py-1 px-2 grid  gap-2 items-center
+         className={`${showEstimate ? estimateColumns : ''} group task-wrapper hover:bg-accent-soft/30 rounded-md py-1 px-2 grid  gap-2 items-center
         ${isDragging ? 'bg-gradient-mutewarm' : ''}
         ${isTracking ? 'bg-gradient-softer' : ''}`}>
          <div className='group task-item task-border task-hover flex justify-between'
             data-task-id={id}
             data-task-context='tasks'
             onClick={() => setEditingTaskId(id)}>
-            <Checkbox id={id} onToggle={toggleDone} checked={done} />
+            {/* data-key has to match config/taskShortcuts */}
+            <Checkbox id={id} onToggle={toggleDone} checked={done}
+               data-tip={done ? 'Not done after all' : 'Mark as done'} data-key={done ? undefined : 'C'} />
             {notes && notes?.length > 0 && <CompactCheckboxCount text={notes} />}
             {/* Recurring */}
             {task.recurring?.active && <SimpleTag value="↻" />}
             {/* Pinned start time, pink when the task before overruns into it */}
             {task.pinned &&
                <span className={`text-sm whitespace-nowrap select-none mr-2 ${task.pinConflict ? 'text-failure' : 'text-text-secondary'}`}
-                  title={task.pinConflict ? 'Previous task runs into this one' : 'Fixed start time'}>
+                  data-tip={task.pinConflict ? 'Previous task runs into this one' : 'Fixed start time'}>
                   📌 {formatClockTime(task.pinnedAt)}
                </span>}
             {/* label */}
@@ -99,33 +101,30 @@ export default function TaskItem({ index, task, toggleDone, onDelete, moveTaskTo
                   <PlayBtn id={'toggleTracking_' + id}
                      onClick={handleTimeTracking}
                      showAlways={isActive && index === 0}
-                     active={isTracking} />}
+                     active={isTracking}
+                     data-tip={isTracking ? 'Stop tracking' : 'Start tracking'} data-key='Space' />}
                <TimeFlag tracked={(trackedTime || 0) + (isTracking ? trackedSeconds : 0)}
                   time={time} isTracking={isTracking}
                   isFinished={!!finishedTimestamp} />
                {/* Delete */}
                <span className='opacity-0 group-hover:opacity-100 transition-opacity duration-(--dur-fast) ease-bounce text-text-muted
                                     hover:text-text-primary'
+                  // habits can't be deleted by shortcut
+                  data-tip='Delete' data-key={isRecurring(task) ? undefined : 'X'}
                   onClick={handleDelete}>
                   ✕
                </span>
             </div>
          </div>
          {possibleEstimate &&
-            <div className='w-20 flex items-center justify-center text-center'>{formatClockTime(possibleEstimate)}</div>}
+            <div className='w-18 flex items-center justify-center text-center'>{formatClockTime(possibleEstimate)}</div>}
          {estimate &&
-            <div className='w-20 flex items-center justify-center text-center'>{formatClockTime(estimate)}</div>}
+            <div className='w-18 flex items-center justify-center text-center'>{formatClockTime(estimate)}</div>}
          {finishedTimestamp &&
-            <div className='w-20 text-text-muted/70 group-hover:text-text-secondary flex items-center justify-center text-center'>{formatClockTime(finishedTimestamp)}</div>}
+            <div className='w-18 text-text-muted/70 group-hover:text-text-secondary flex items-center justify-center text-center'>{formatClockTime(finishedTimestamp)}</div>}
          {confirmingDelete &&
-            <ConfirmModal
-               title='delete a habit?'
-               message={`"${label}" is recurring. Deleting it here ends the recurrence — its settings and its ${task.recurring?.count ?? 0} completions go with it.`}
-               confirmLabel='Delete habit'
-               altLabel='Park for tomorrow'
-               onConfirm={() => { setConfirmingDelete(false); onDelete(id) }}
-               onAlt={() => { setConfirmingDelete(false); moveTaskToList(id, BACKLOG, { bucket: NEXTUP }) }}
-               onCancel={() => setConfirmingDelete(false)} />}
+            <DeleteHabitModal task={task} onDelete={onDelete} moveTaskToList={moveTaskToList}
+               onClose={() => setConfirmingDelete(false)} />}
       </div>
    )
 }

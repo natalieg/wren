@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { Divider } from './elements/Divider'
 
-export default function CollapsableDiv({ label, children, collapseAction, defaultOpen = false }) {
+// collapseAction runs only when opening, onToggle(isOpen) on every click
+export default function CollapsableDiv({ label, children, collapseAction, onToggle, defaultOpen = false }) {
    const [collapsed, setCollapsed] = useState(!defaultOpen)
 
    const handleClick = () => {
       setCollapsed(!collapsed)
+      onToggle?.(collapsed)
       if (collapseAction && collapsed) {
          collapseAction()
       }

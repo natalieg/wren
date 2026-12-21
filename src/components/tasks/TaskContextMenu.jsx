@@ -1,0 +1,56 @@
+import { useEffect, useState } from 'react'
+import taskShortcuts from '../../config/taskShortcuts'
+import { DONE } from '../../utils/constants'
+import { isRecurring } from '../../utils/recurring'
+import { matchesTaskId } from '../../utils/taskId'
+import ContextMenu from '../elements/ContextMenu'
+import DeleteHabitModal from './DeleteHabitModal'
+
+// everything the shortcuts can do with this task right now
+function buildItems(task, actions, askDeleteHabit) {
+   const possible = taskShortcuts.filter(s =>
+      s.context === 'tasks' && s.condition(task, actions) && !s.hideInMenu?.(task, actions))
+   const items = possible.map((s, i) => ({
+      label: typeof s.label === 'function' ? s.label(task) : s.label,
+      shortcut: s.key,
+      divider: i > 0 && s.group !== possible[i - 1].group,
+      danger: s.group === 'delete',
+      onClick: () => s.action(task, actions),
+   }))
+   // no shortcut for habits, an open one asks first
+   if (isRecurring(task)) items.push({
+      label: 'Delete habit', divider: true, danger: true,
+      onClick: () => task.list === DONE ? actions.onDelete(task.id) : askDeleteHabit(task.id),
+   })
+   return items
+}
+
+/** Right click menu for every task row in the app, mounted once in TasksProvider. */
+export default function TaskContextMenu({ taskList, actions }) {
+   const [menu, setMenu] = useState(null)
+   const [deletingId, setDeletingId] = useState(null)
+
+   // capture on window: runs before the day list's own menu and keeps that one closed
+   useEffect(() => {
+      const handleContextMenu = (e) => {
+         const row = e.target.closest?.('[data-task-context="tasks"]')
+         if (!row) return
+         e.preventDefault()
+         e.stopPropagation()
+         setMenu({ x: e.clientX, y: e.clientY, taskId: row.dataset.taskId })
+      }
+      window.addEventListener('contextmenu', handleContextMenu, true)
+      return () => window.removeEventListener('contextmenu', handleContextMenu, true)
+   }, [])
+
+   const task = menu && taskList.find(t => matchesTaskId(t, menu.taskId))
+   const deleting = deletingId && taskList.find(t => t.id === deletingId)
+
+   return <>
+      {task &&
+         <ContextMenu x={menu.x} y={menu.y} items={buildItems(task, actions, setDeletingId)} onClose={() => setMenu(null)} />}
+      {deleting &&
+         <DeleteHabitModal task={deleting} onDelete={actions.onDelete} moveTaskToList={actions.moveTaskToList}
+            onClose={() => setDeletingId(null)} />}
+   </>
+}

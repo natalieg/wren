@@ -2,6 +2,7 @@ import PropTypes from 'prop-types'
 import TrelloCardInput from './TrelloCardInput'
 import { formatDate } from '../../utils/formatTime'
 import CollapsableDiv from '../../components/CollapsableDiv'
+import { isListCollapsed, saveListCollapsed } from '../../utils/trello'
 
 export default function TrelloList({ list, onCreateCard }) {
    const cards = list.cards ?? []
@@ -11,7 +12,9 @@ export default function TrelloList({ list, onCreateCard }) {
          <h3 className='text-text-primary font-semibold'>
             {list.name} <span className='text-text-muted font-normal'></span>
          </h3>
-         <CollapsableDiv label={cards.length}>
+         <CollapsableDiv label={cards.length}
+            defaultOpen={!isListCollapsed(list.id)}
+            onToggle={(isOpen) => saveListCollapsed(list.id, !isOpen)}>
             {cards.length === 0
                ? <p className='text-text-muted text-sm pl-4'>—</p>
                : <ul className=''>

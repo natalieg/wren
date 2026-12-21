@@ -1,86 +1,93 @@
 import {DONE, ACTIVE, BACKLOG, NEXTUP, NEXTWEEK, SOMEDAY} from '../utils/constants'
 
+const isHabit = (task) => task.recurring?.active === true
+const isRunning = (task, actions) => task.id === actions.runningTaskId
+// the running task is pinned to the top, so moving it does nothing
+const canReorder = (task, actions) => task.list === ACTIVE && !isRunning(task, actions)
+
 // Single source of truth for hover-driven task shortcuts, matched against
 // data-task-context on the hovered element (see useTaskKeyboardShortcuts).
+// The right click menu shows the same entries (see TaskContextMenu):
+// label is a text or (task) => text, a new group starts with a line above it,
+// hideInMenu keeps the key working but leaves the entry out.
 // Mirrored in design/_Shortcuts.md — update both when changing this table.
 const taskShortcuts = [
     {
         context: 'tasks',
+        group: 'do',
+        key: ' ',
+        label: 'Start tracking',
+        // the key also stops a running task, the menu has no entry for that
+        hideInMenu: isRunning,
+        // works from the backlog too — starting tracking pulls the task into 'active' (see useTasks.startTracking)
+        condition: (task) => task.list !== DONE,
+        action: (task, actions) => isRunning(task, actions) ? actions.stopTracking() : actions.startTracking(task.id),
+    },
+    {
+        context: 'tasks',
+        group: 'do',
         key: 'c',
-        label: 'Mark task done',
+        label: 'Mark as done',
         condition: (task) => task.list !== DONE,
         action: (task, actions) => actions.toggleDone(task.id),
     },
     {
         context: 'tasks',
+        group: 'do',
+        key: 'd',
+        label: 'Duplicate',
+        condition: (task) => task.list === ACTIVE && !isHabit(task), // don't allow copying a recurring task
+        action: (task, actions) => actions.handleCopyTask(task.id),
+    },
+    {
+        context: 'tasks',
+        group: 'move',
         key: 'a',
-        label: 'Mark task active',
+        label: (task) => task.list === DONE ? 'Back to today' : 'Move to today',
         condition: (task) => task.list !== ACTIVE,
         action: (task, actions) => actions.toggleActive(task.id),
     },
     {
         context: 'tasks',
-        key: 'd',
-        label: 'Duplicate Task',
-        condition: (task) => task.list === ACTIVE && task.recurring?.active !== true, // don't allow copying a recurring task
-        action: (task, actions) => actions.handleCopyTask(task.id),
-    },
-   {
-      context: 'tasks',
-      key: 'x',
-      label: 'Remove Task (delete)',
-      condition: (task) => task.recurring?.active !== true, // don't allow deleting recurring tasks via shortcut
-      action: (task, actions) => actions.onDelete(task.id),
-   },
-    {
-        context: 'tasks',
+        group: 'move',
         key: 'b',
-        label: 'Task into backlog (mark inactive)',
+        // an active task always lands in Next up and comes back at the next rollover
+        label: (task) => isHabit(task) ? 'Not today' : 'Park in Next up',
         condition: (task) => task.list === ACTIVE,
         action: (task, actions) => actions.toggleActive(task.id),
     },
     {
         context: 'tasks',
-        key: '1',
-        label: 'Move backlog task to bucket: Next up',
-        condition: (task) => task.list === BACKLOG,
-        action: (task, actions) => actions.handleFieldChange(task.id, BACKLOG, { ...task.backlog, bucket: NEXTUP }),
-    },
-    {
-        context: 'tasks',
-        key: '2',
-        label: 'Move backlog task to bucket: Next week',
-        condition: (task) => task.list === BACKLOG,
-        action: (task, actions) => actions.handleFieldChange(task.id, BACKLOG, { ...task.backlog, bucket: NEXTWEEK }),
-    },
-    {
-        context: 'tasks',
-        key: '3',
-        label: 'Move backlog task to bucket: Someday',
-        condition: (task) => task.list === BACKLOG,
-        action: (task, actions) => actions.handleFieldChange(task.id, BACKLOG, { ...task.backlog, bucket: SOMEDAY }),
-    },
-    {
-        context: 'tasks',
-        key: 'ArrowDown',
-        label: 'Push task to bottom of the active list',
-        condition: (task) => task.list === ACTIVE,
-        action: (task, actions) => actions.pushToBottom(task.id),
-    },
-    {
-        context: 'tasks',
+        group: 'move',
         key: 'ArrowUp',
-        label: 'Push task to top of the active list',
-        condition: (task) => task.list === ACTIVE,
+        label: 'Move to top',
+        condition: canReorder,
         action: (task, actions) => actions.pushToTop(task.id),
     },
     {
         context: 'tasks',
-        key: ' ',
-        label: 'Start/stop time tracking',
-        // works from the backlog too — starting tracking pulls the task into 'active' (see useTasks.startTracking)
-        condition: (task) => task.list !== DONE,
-        action: (task, actions) => task.id === actions.runningTaskId ? actions.stopTracking() : actions.startTracking(task.id),
+        group: 'move',
+        key: 'ArrowDown',
+        label: 'Move to bottom',
+        condition: canReorder,
+        action: (task, actions) => actions.pushToBottom(task.id),
+    },
+    // backlog buckets, without the one the task is already in
+    ...[['1', NEXTUP, 'Next up'], ['2', NEXTWEEK, 'Next week'], ['3', SOMEDAY, 'Someday']].map(([key, bucket, name]) => ({
+        context: 'tasks',
+        group: 'move',
+        key,
+        label: `Move to ${name}`,
+        condition: (task) => task.list === BACKLOG && (task.backlog?.bucket ?? NEXTUP) !== bucket,
+        action: (task, actions) => actions.handleFieldChange(task.id, BACKLOG, { ...task.backlog, bucket }),
+    })),
+    {
+        context: 'tasks',
+        group: 'delete',
+        key: 'x',
+        label: 'Delete',
+        condition: (task) => !isHabit(task), // don't allow deleting recurring tasks via shortcut
+        action: (task, actions) => actions.onDelete(task.id),
     },
 ]
 

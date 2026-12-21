@@ -10,7 +10,7 @@ export default function WaitingHint({ tasks }) {
    if (waiting.length === 0) return null
 
    return (
-      <div className='w-[80%] flex flex-col gap-0.5 text-xs text-text-muted select-none'>
+      <div className='mr-20 flex flex-col gap-0.5 text-xs text-text-muted select-none'>
          {waiting.map(({ project, tasks }) => (
             <p key={project.id} title='Add a time block for this project and they move in'>
                ▦ {tasks.length} {project.name} {tasks.length === 1 ? 'task waits' : 'tasks wait'} for a block

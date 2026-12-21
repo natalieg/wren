@@ -7,9 +7,9 @@
 
 ## 🪜 Danach, der Reihe nach
 - [ ] **2. Challenge, einfachste Version:** Auswahl von Habits + Zeitraum, Details unten bei 🌊. Ersetzt einen Neustart in Bloom. **Sobald das steht, startet die Challenge.**
-- [ ] **3. Neue Ansicht:** kleine Karten gegen Liste, inspiriert vom Bloom Dashboard. Erst Varianten anschauen, dann bauen.
-- [ ] **4. Gruppen:** Yoga, Ballett und Walking in einem Block „Bewegung“ statt tausend Einzeldingen. Name offen (Gruppe, Cluster, Kategorie).
-- [ ] **5. Growth Habits:** klein starten, Minuten wachsen mit. Idee für später: Contracts, siehe [[Was mich an Idle Games packt]].
+- [ ] **3. Growing Habits:** klein starten, Minuten wachsen mit. Zusammen mit der Challenge der Kern, der Wren besonders machen soll. Offen: wann ein Habit wächst und was in einer schlechten Woche passiert. Idee für später: Contracts, siehe [[Was mich an Idle Games packt]].
+- [ ] **4. Neue Ansicht:** kleine Karten gegen Liste, inspiriert vom Bloom Dashboard. Erst Varianten anschauen, dann bauen.
+- [ ] **5. Gruppen:** Yoga, Ballett und Walking in einem Block „Bewegung“ statt tausend Einzeldingen. Name offen (Gruppe, Cluster, Kategorie).
 
 ## 🧺 Eigene Themen, nach Schritt 5
 ### 🧹 Haushalt

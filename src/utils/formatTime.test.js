@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatTime, formatClockTime, formatTimeWithSeconds, effectiveMinutes, parseHours } from './formatTime'
+import { formatTime, formatClockTime, formatTimeWithSeconds, effectiveMinutes, parseHours, parseDuration, formatDuration } from './formatTime'
 
 describe('parseHours', () => {
     it('reads a dot and a comma the same', () => {
@@ -17,6 +17,21 @@ describe('parseHours', () => {
         expect(parseHours('')).toBeNaN()
         expect(parseHours('  ')).toBeNaN()
         expect(parseHours('abc')).toBeNaN()
+    })
+})
+
+describe('parseDuration / formatDuration', () => {
+    it('reads text in the given unit as minutes', () => {
+        expect(parseDuration('90', 'min')).toBe(90)
+        expect(parseDuration('1,5', 'h')).toBe(90)
+        expect(parseDuration('abc', 'h')).toBeNaN()
+        expect(parseDuration('', 'min')).toBeNaN()
+    })
+
+    it('shows minutes in the given unit', () => {
+        expect(formatDuration(90, 'min')).toBe('90')
+        expect(formatDuration(90, 'h')).toBe('1.5')
+        expect(formatDuration(20, 'h')).toBe('0.33')
     })
 })
 

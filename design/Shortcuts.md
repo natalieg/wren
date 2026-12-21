@@ -9,16 +9,21 @@ even when a task moves lists mid-sequence. They're suppressed while typing in a 
 input. See `design/decisions.md` for why this replaced the old `mouseEnter`-based
 approach.
 
+Right click on a task shows the same actions as a menu, only the ones possible right
+now. The keys also work while the menu is open (`src/components/tasks/TaskContextMenu.jsx`).
+
 ## `tasks` context (Tasklist, Backlog)
 
 | Key | Effect | Condition |
 |---|---|---|
 | `c` | Mark task done | task isn't already done |
 | `a` | Mark task active | task isn't already active |
-| `b` | Move task to Backlog (mark inactive) | task is active |
-| `1` | Move to backlog bucket: Next up | task is in backlog |
-| `2` | Move to backlog bucket: Next week | task is in backlog |
-| `3` | Move to backlog bucket: Someday | task is in backlog |
+| `b` | Park in Next up, for habits "Not today" | task is active |
+| `d` | Duplicate task | task is active and not a habit |
+| `x` | Delete task | not a habit, those ask first in the right click menu |
+| `1` | Move to backlog bucket: Next up | task is in another backlog bucket |
+| `2` | Move to backlog bucket: Next week | task is in another backlog bucket |
+| `3` | Move to backlog bucket: Someday | task is in another backlog bucket |
 | `↓` | Push task to bottom of the active list | task is active |
 | `↑` | Push task to top of the active list | task is active |
 | `space` | Start/stop time tracking | task isn't done — works from the backlog too, pulls the task into 'active' |

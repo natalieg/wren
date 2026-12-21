@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { SidebarArea, SidebarButton, SmallSidebarButton } from '../components/elements/SidebarElements'
+import { SidebarLink, SidebarSection } from '../components/elements/SidebarElements'
 import darkFern from '../assets/img/darkFern.jpg'
 import logo from '../assets/img/Logo_Wren.png'
 import { version } from '../../package.json'
@@ -31,19 +31,19 @@ export default function Sidebar({ className }) {
                </p>
             </div>
          </div>
-         <SidebarButton to="/">Home</SidebarButton>
-         <br />
-         <SidebarArea>
-            <SmallSidebarButton to="/habits">Habits</SmallSidebarButton>
-            {/* WIP */}
-            <SmallSidebarButton to="/project">Projects</SmallSidebarButton>
-            <SmallSidebarButton to="/backlog">Backlog</SmallSidebarButton>
-            <span className="border-b border-gold/20 h-px -my-1" />
-            <SmallSidebarButton to="/history">History</SmallSidebarButton>
-         </SidebarArea>
-         <br />
-         <SidebarButton to="/trello">Trello</SidebarButton>
-         <br />
+         <div className="flex flex-col gap-6">
+            <SidebarSection title="Workspace">
+               <SidebarLink to="/" icon="home">Home</SidebarLink>
+               <SidebarLink to="/habits" icon="habits">Habits</SidebarLink>
+               {/* WIP */}
+               <SidebarLink to="/project" icon="projects">Projects</SidebarLink>
+               <SidebarLink to="/backlog" icon="backlog">Backlog</SidebarLink>
+               <SidebarLink to="/history" icon="history">History</SidebarLink>
+            </SidebarSection>
+            <SidebarSection title="Integrations">
+               <SidebarLink to="/trello" icon="trello">Trello</SidebarLink>
+            </SidebarSection>
+         </div>
          <div className="mt-auto flex flex-col">
             <NavLink to="/settings" className={footerLink}>Settings</NavLink>
             <NavLink to="/changelog" className={footerLink}>Changelog</NavLink>

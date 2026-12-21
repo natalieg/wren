@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { render, cleanup, fireEvent } from '@testing-library/react'
+import { render, cleanup, fireEvent, act } from '@testing-library/react'
 import BlockInput from './BlockInput'
 import ProjectsContext from '../../../context/ProjectsContext'
 
@@ -8,14 +8,15 @@ afterEach(cleanup)
 
 function setup() {
    const onSubmit = vi.fn()
+   const onAtTopChange = vi.fn()
    const { container } = render(
       <ProjectsContext.Provider value={{ projects: [] }}>
-         <BlockInput onSubmit={onSubmit} />
+         <BlockInput onSubmit={onSubmit} atTop={false} onAtTopChange={onAtTopChange} />
       </ProjectsContext.Provider>
    )
    const [name, hours] = container.querySelectorAll('input')
    fireEvent.change(name, { target: { value: 'Drawing' } })
-   return { onSubmit, hours }
+   return { onSubmit, onAtTopChange, name, hours, arrow: container.querySelector('button') }
 }
 
 describe('BlockInput — hours field', () => {
@@ -48,6 +49,21 @@ describe('BlockInput — hours field', () => {
       expect(second.onSubmit).toHaveBeenLastCalledWith(undefined, 'Drawing', 120, { atTop: false })
    })
 
+   it('steps with the scroll wheel only while the field is focused', () => {
+      const { hours } = setup()
+      fireEvent.wheel(hours, { deltaY: -100 })
+      expect(hours.value).toBe('2')
+      // focus() only works on attached nodes, render() attaches to document.body
+      act(() => hours.focus())
+      fireEvent.wheel(hours, { deltaY: -100 })
+      expect(hours.value).toBe('2.5')
+      fireEvent.wheel(hours, { deltaY: -100 })
+      fireEvent.wheel(hours, { deltaY: -100 })
+      expect(hours.value).toBe('3.5')
+      fireEvent.wheel(hours, { deltaY: 100 })
+      expect(hours.value).toBe('3')
+   })
+
    it('steps in half hours with the arrow keys, never below half an hour', () => {
       const { hours } = setup()
       fireEvent.keyDown(hours, { key: 'ArrowUp' })
@@ -55,5 +71,21 @@ describe('BlockInput — hours field', () => {
       fireEvent.change(hours, { target: { value: '0,5' } })
       fireEvent.keyDown(hours, { key: 'ArrowDown' })
       expect(hours.value).toBe('0.5')
+   })
+})
+
+describe('BlockInput — back to the name field', () => {
+   it('after a click on the arrow', () => {
+      const { name, arrow, onAtTopChange } = setup()
+      fireEvent.click(arrow)
+      expect(onAtTopChange).toHaveBeenCalledWith(true)
+      expect(document.activeElement).toBe(name)
+   })
+
+   it('after adding a block with Enter in the hours field', () => {
+      const { name, hours } = setup()
+      act(() => hours.focus())
+      fireEvent.keyDown(hours, { key: 'Enter' })
+      expect(document.activeElement).toBe(name)
    })
 })

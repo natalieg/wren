@@ -80,10 +80,8 @@ export default function Tasklist() {
             onClose={() => setMenu(null)} />}
 
          <p className='headerDark'>Tasks</p>
-         <div className='flex flex-col gap-2 max-w-[95%] mx-auto'>
-            <div className='w-[80%] mx-auto'>
-               <DayInput onAddTask={handleAddTask} onAddBlock={handleAddBlock} />
-            </div>
+         <div className='flex flex-col gap-2 max-w-[95%] xl:max-w-[87%] mx-auto'>
+            <DayInput onAddTask={handleAddTask} onAddBlock={handleAddBlock} />
             {/* Time display + Bar */}
             <TimeProgress openTasks={openTasks} finishedTasks={finishedTasks} startedAt={startedAt} resetStartedAt={resetStartedAt} />
             {/* Running Task Only */}

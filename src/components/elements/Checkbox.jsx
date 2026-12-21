@@ -1,6 +1,7 @@
-export default function Checkbox({ id, onToggle, checked, disabled = false }) {
+export default function Checkbox({ id, onToggle, checked, disabled = false, ...rest }) {
     return (
         <span
+            {...rest}
             id={id}
             role='checkbox'
             onClick={(e) => {

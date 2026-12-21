@@ -1,4 +1,4 @@
-export default function PlayBtn({ id, onClick, showAlways = false, active, backgroundColor }) {
+export default function PlayBtn({ id, onClick, showAlways = false, active, backgroundColor, ...rest }) {
 
   const handleClick = (e) => {
     e.stopPropagation()
@@ -6,7 +6,7 @@ export default function PlayBtn({ id, onClick, showAlways = false, active, backg
   }
 
   return (
-    <div id={id}
+    <div {...rest} id={id}
       className={`group select-none px-2 rounded-md cursor-pointer text-text-muted 
                 hover:text-text-secondary hover:bg-bg-base
                 ${backgroundColor ? backgroundColor : ''}

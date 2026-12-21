@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.10.0 — 2026-12-21
+- **Right click on a task** opens a menu with everything you can do with it right now, shortcut next to it. Habits get "Not today" there. The keys also work while the menu is open
+- **Hover info**: buttons on the day list say what they do after a short moment, including the shortcut
+- **New input row**: task and time block have their own button, the ↑/↓ arrow sits inside the field and keeps its position when you switch between them
+- **Time blocks**: pick the project from a dropdown (typing filters, small typos are fine). Projects show as a flag, free topics stay plain text. A new project can be created right there. First `Enter` picks, the second one adds the block
+- **Time fields**: click `min` or `h` to switch the unit. Mouse wheel and arrow keys go in steps: 1 min or 15 min for tasks, half hours for blocks
+- **Day list**: input row, tasks and lines end at the same edge, the empty space on the right is gone
+- **Sidebar**: new look with icons, pages and integrations are separated
+- **Trello**: lists start open and stay folded if you fold them. "Aktualisieren" opens all of them again
+
 ## 0.9.1 — 2026-12-13
 - **Habits**: every habit shows its last 7 days as glyphs: ✦ done, ✧ missed, · rest day (the rhythm didn't ask for it). Hover for the date
 - Forgot to tick a habit? Click that day's glyph to tick it afterwards, click again to take it back. Today's glyph works like the checkbox
