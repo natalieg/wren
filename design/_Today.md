@@ -1,4 +1,25 @@
 
+### 🤖 Best of both: `visuals` branch — 2026-12-21
+Take the sidebar and the input row, keep my own list. One mini step at a time: small diff, look at it together, test, commit, then the next one. `visuals` stays untouched as reference.
+
+- [x] 🤖 1. new branch from `main`, bring over only the sidebar commit (`41aad07`)
+- [x] 🤖 2. task input: arrow inside the name field, "min" inside the time field (`TaskInput.jsx`)
+- [ ] 🤖 3. block input: same look (`BlockInput.jsx`). Arrow keys keep their 0.5h steps, no 0.1h. Mouse wheel works too (0.5h steps), same as on the task's time field
+- [ ] 🤖 4. task/block switch as two buttons + the taller row, in Tailwind, no `tasklist.css` (`DayInput.jsx`)
+- [ ] 🤖 5. the add top/bottom arrow keeps its position when switching task ↔ block (state moves up into `DayInput.jsx`)
+- [ ] 🤖 6. click on the unit in the time field switches min ↔ h (120 min = 2 h). Tasks always start in min, blocks in h. Only the display changes, minutes stay what gets saved
+- [ ] 🤖 7. real hover info: shows immediately and styled, instead of the browser's slow `title`. Small generic component, first used on the input row
+- [ ] 🤖 8. context menu for tasks: everything the shortcuts can do, each entry says what it does and shows its shortcut (`ContextMenu.jsx` exists already)
+
+Open, needs thinking first:
+- [ ] "today" area: small panel as it is, the wide bar, or something in between
+
+Stays as it is: list with single cards, Next up outside the list, `⫸`, ↻ only as a marker, ✕ where it is, no column header.
+
+Later, maybe:
+- [ ] list settings (e.g. show column header), hours step for blocks via context menu
+- [ ] bring back the occult vibe, the page feels too cold. Own symbols instead of generic icons
+
 **09.12.26**
 Habits:
 differ between active/inactive habits, maybe put those inactives to the bottom would make more sense
