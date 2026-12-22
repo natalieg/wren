@@ -33,7 +33,7 @@ export function SortableTaskItem({ task, ...props }) {
 }
 
 // right click menu: TaskContextMenu, it finds the row through data-task-id
-export default function TaskItem({ index, task, toggleDone, onDelete, moveTaskToList, startTracking, stopTracking, runningTaskId, trackedSeconds, showEstimate, showProjectName = true, setEditingTaskId, dragProps, isDragging }) {
+export default function TaskItem({ index, task, toggleDone, onDelete, moveTaskToList, startTracking, stopTracking, runningTaskId, trackedSeconds, showEstimate, showProjectName = true, setEditingTaskId, dragProps, isDragging, extra }) {
    const { id, notes, trackedTime, estimate, finishedTimestamp, possibleEstimate } = task
    // a finished time block shows its general time only, its duration was never work done
    const label = isBlock(task) ? `▦ ${task.label}` : task.label
@@ -89,6 +89,12 @@ export default function TaskItem({ index, task, toggleDone, onDelete, moveTaskTo
                <span className={done ? 'line-through text-text-muted' : 'text-text-primary'}>
                   {label}
                </span>
+               {/* postponed counter, quiet and only from the 2nd time on */}
+               {!done && task.postponed >= 2 &&
+                  <span className='ml-2 rounded-full bg-accent-soft/40 px-1.5 text-xs font-bold text-text-secondary'
+                     data-tip={`Postponed ${task.postponed} times`}>
+                     {task.postponed}×
+                  </span>}
                {/* project name */}
                {showProjectName && project &&
                   <div className='text-[10px] text-text-muted/90 leading-none'>
@@ -96,6 +102,7 @@ export default function TaskItem({ index, task, toggleDone, onDelete, moveTaskTo
                   </div>}
             </div>
             <div className='flex gap-2 items-center'>
+               {extra}
                {/* Time */}
                {!finishedTimestamp &&
                   <PlayBtn id={'toggleTracking_' + id}

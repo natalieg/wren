@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import useTasks from './useTasks'
 import HistoryProvider from '../context/HistoryProvider'
-import { ACTIVE, BACKLOG, DONE, NEXTWEEK } from '../utils/constants'
+import { ACTIVE, BACKLOG, DONE, NEXTUP, NEXTWEEK } from '../utils/constants'
 
 // The rollover runs once on mount, when the stored startedAt belongs to an earlier
 // logical day — so seeding that plus the task list is the whole harness.
@@ -177,5 +177,52 @@ describe('recurring tasks on rollover', () => {
 
       expect(result.current.finishedTasks).toHaveLength(0)
       expect(openTaskFor(result, 'habit-1')).toMatchObject({ label: 'Yoga', list: ACTIVE })
+   })
+})
+
+describe('Next Up limit on rollover', () => {
+   const nextUp = (id, time = 30, extra = {}) =>
+      ({ id, label: `T${id}`, time, list: BACKLOG, backlog: { bucket: NEXTUP, activationDate: null }, ...extra })
+   const listOf = (result, id) => result.current.taskList.find(t => t.id === id).list
+
+   beforeEach(() => {
+      localStorage.clear()
+      vi.useFakeTimers()
+   })
+
+   afterEach(() => {
+      vi.useRealTimers()
+   })
+
+   it('moves all of Next Up without a limit, like before', () => {
+      seedSettings()
+      seedTasks([nextUp(1), nextUp(2), nextUp(3)])
+      const { result } = rollOver()
+      expect([1, 2, 3].map(id => listOf(result, id))).toEqual([ACTIVE, ACTIVE, ACTIVE])
+   })
+
+   it('moves only the first tasks up to a task limit', () => {
+      seedSettings({ nextUpLimitMode: 'tasks', nextUpLimit: 2 })
+      seedTasks([nextUp(1), nextUp(2), nextUp(3)])
+      const { result } = rollOver()
+      expect([1, 2, 3].map(id => listOf(result, id))).toEqual([ACTIVE, ACTIVE, BACKLOG])
+   })
+
+   it('fills an hour limit and always brings parked habits', () => {
+      seedSettings({ nextUpLimitMode: 'hours', nextUpLimit: 1 })
+      seedTasks([nextUp(1, 45), nextUp(2, 30), nextUp(3, 15, { recurring: { active: true, id: 'h' } })])
+      const { result } = rollOver()
+      expect([1, 2, 3].map(id => listOf(result, id))).toEqual([ACTIVE, BACKLOG, ACTIVE])
+   })
+
+   it('lets a skipped habit wait for its date', () => {
+      seedSettings({ nextUpLimitMode: 'tasks', nextUpLimit: 2 })
+      const habit = { recurring: { active: true, id: 'h' } }
+      seedTasks([
+         nextUp(1, 15, { ...habit, backlog: { bucket: NEXTUP, activationDate: '2026-08-12' } }),
+         nextUp(2, 15, { recurring: { active: true, id: 'h2' }, backlog: { bucket: NEXTUP, activationDate: '2026-08-11' } }),
+      ])
+      const { result } = rollOver()
+      expect([1, 2].map(id => listOf(result, id))).toEqual([BACKLOG, ACTIVE])
    })
 })

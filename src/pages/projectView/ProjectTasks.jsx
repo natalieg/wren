@@ -18,7 +18,7 @@ const placementOptions = [{ value: ACTIVE, label: 'Today', emoji: '⚡' }, ...bu
 // are (Active + backlog buckets) — same groupKey shape, so drag/drop needs no new logic
 export default function ProjectTasks({ project }) {
    const { taskList, taskActions, runningTaskId, trackedSeconds } = useContext(TasksContext)
-   const { handleAddTask, reorderTaskList, moveTaskAcrossLists } = taskActions
+   const { handleAddTask, reorderTaskList, moveTaskAcrossLists, finishDrag } = taskActions
    const [placement, setPlacement] = useState(NEXTUP)
    const taskInputRef = useRef(null)
 
@@ -53,7 +53,7 @@ export default function ProjectTasks({ project }) {
                onSubmit={() => taskInputRef.current?.submit()} rounded='rounded-md' width='w-26' />
             <TaskInput id={`project-${project.id}`} ref={taskInputRef} onSubmit={handleSubmit} width='w-full' />
          </div>
-         <TaskDndArea onReorder={reorderTaskList} onMoveAcrossLists={moveTaskAcrossLists}
+         <TaskDndArea onReorder={reorderTaskList} onMoveAcrossLists={moveTaskAcrossLists} onDragFinish={finishDrag}
             renderDragOverlay={renderDragOverlay} className='flex flex-col gap-3'>
             <TaskSection label='Today' tasks={activeTasks} groupId={ACTIVE}
                taskActions={taskActionBundle} showEstimate={false} showProjectName={false} defaultOpen />

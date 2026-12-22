@@ -31,6 +31,10 @@
 - Broche kann 10 min einer Lesson nicht abhaken, Vorspulen fühlt sich fake an
 - 🤖 Idee: Programm als eigene Liste (Titel + Länge), pro Session Minuten eintragen, Balken pro Video und fürs ganze Programm. Braucht keine API.
 
+### ⏸ Habit pausieren
+- 🤖 Wartende Habit-Kopien liegen gerade in Next Week mit `activationDate`. Das ist ein Workaround, sie gehören auf die Habits-Seite (beschlossen beim Backlog-Umbau 22.12., siehe `decisions.md`).
+- 🤖 Echtes Pausieren betrifft den Rollover (keine Kopien, nichts aktivieren), die Kopie, die heute schon im Tag steht, das nächste Fälligkeitsdatum nach dem Fortsetzen und Zähler/Streaks. Passt besser, sobald ein Habit mit der DB ein eigenes Objekt bekommt.
+
 ### 🎨 Später
 - Apple Health ohne eigene App: iPhone-Kurzbefehl liest Werte und schickt sie an Wren. Braucht die Datenbank bzw. eine Adresse, die Daten annimmt.
 - Playful-Modus für ganz Wren, wie beim Happylist-Test

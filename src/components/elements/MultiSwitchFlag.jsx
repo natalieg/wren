@@ -34,7 +34,7 @@ export default function MultiSwitchFlag({ options, value, onChange, onSubmit, wi
 
   return (
     <div className={`${width} ${rounded} flex justify-center items-center bg-border-soft
-        px-2 py-1 text-sm cursor-pointer select-none
+        px-2 py-1 text-sm whitespace-nowrap cursor-pointer select-none
         hover:bg-gradient-mutewarm
         focus-visible:outline-accent-soft focus-visible:shadow-glow-accent
         `}

@@ -5,15 +5,21 @@ import { applyListChange } from '../utils/taskTransitions'
 import { isRecurring, nextOccurrence, hasOpenOccurrence, reviveOrphanedHabits, nextDueDay, rhythmOf } from '../utils/recurring'
 import { logicalDayKey, addDays } from '../utils/rollover'
 import { clearStalePins } from '../utils/pins'
+import { planNextUp, isNextUp } from '../utils/nextUpLimit'
+import { returnSoftDated, advanceDated } from '../utils/softDates'
 
 // Applies day rollover effects to tasks, gated by their own settings
 function useTaskRollover(setTaskList) {
-  // Promote nextUp to active, gated by rolloverActive setting
+  // Promote nextUp to active up to the Next Up limit, gated by rolloverActive setting
   const promoteNextUpTasks = () => {
-    if (!loadSettings().rolloverActive) return
+    const { rolloverActive, rolloverHour, nextUpLimitMode, nextUpLimit } = loadSettings()
+    if (!rolloverActive) return
+    const today = logicalDayKey(new Date(), rolloverHour)
     setTaskList(currentTaskList => {
-      const toPromote = currentTaskList.filter(t =>
-        t.list === BACKLOG && (t.backlog?.bucket ?? NEXTUP) === NEXTUP)
+      const { dayOf } = planNextUp(currentTaskList, { mode: nextUpLimitMode, limit: nextUpLimit }, today)
+      // habits parked in Next Up come along outside the limit, dated ones wait for activateDueTasks
+      const toPromote = currentTaskList.filter(t => isNextUp(t)
+        && (isRecurring(t) ? !t.backlog?.activationDate : dayOf.get(t.id) === today))
       if (toPromote.length === 0) return currentTaskList
       const rest = currentTaskList.filter(t => !toPromote.includes(t))
       const promoted = toPromote.map(t => applyListChange(t, ACTIVE))
@@ -70,6 +76,19 @@ function useTaskRollover(setTaskList) {
     })
   }
 
+  // Dated tasks move a bucket closer as their day approaches
+  const advanceDatedTasks = () => {
+    const { rolloverHour, nextUpAheadDays, nextWeekAheadDays } = loadSettings()
+    const today = logicalDayKey(new Date(), rolloverHour)
+    setTaskList(currentTaskList => advanceDated(currentTaskList, today, { nextUpDays: nextUpAheadDays, nextWeekDays: nextWeekAheadDays }))
+  }
+
+  // Next Week tasks whose soft date has come rejoin Next Up at the end
+  const returnSoftDatedTasks = () => {
+    const today = logicalDayKey(new Date(), loadSettings().rolloverHour)
+    setTaskList(currentTaskList => returnSoftDated(currentTaskList, today))
+  }
+
   // Expired pins are removed, the old time moves into the notes
   const clearExpiredPins = () => {
     setTaskList(currentTaskList => clearStalePins(currentTaskList, Date.now()))
@@ -77,7 +96,8 @@ function useTaskRollover(setTaskList) {
 
   return useDayActions({
     // Order matters: copy before delete so source tasks exist for copying
-    onRollover: () => { promoteNextUpTasks(); activateDueTasks(); copyRecurringTasks(); deleteFinishedTasksOnRollover(); clearExpiredPins(); }
+    // returning after promoting: a task back from Next Week waits in Next Up for planning first
+    onRollover: () => { advanceDatedTasks(); promoteNextUpTasks(); activateDueTasks(); returnSoftDatedTasks(); copyRecurringTasks(); deleteFinishedTasksOnRollover(); clearExpiredPins(); }
   })
 }
 

@@ -7,6 +7,16 @@ export const DEFAULT_SETTINGS = {
    defaultStartTime: '09:00',
    rolloverActive: true,
    autoDeleteFinished: false,
+   // how much of Next Up moves into the new day: 'tasks' or 'hours', 0 = everything
+   nextUpLimitMode: 'tasks',
+   nextUpLimit: 0,
+   // habits have their own page, the backlog hides them unless switched on
+   backlogShowHabits: false,
+   // Next Week tasks come back to Next Up 'days' (in 7 days) or 'monday' (next Monday)
+   nextWeekMode: 'days',
+   // dated backlog tasks move to Next Up / Next Week this many days before their day
+   nextUpAheadDays: 3,
+   nextWeekAheadDays: 7,
    // off = plan mode: estimates count from the last action, not from now
    liveEstimates: false,
    // breather between tasks, minutes are changed in the add-task row
