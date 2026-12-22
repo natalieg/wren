@@ -1,13 +1,15 @@
 
 ### 🤖 Next Up limit: `feat/nextup-limit` — 2026-12-22 · PRIO
-Steps 1–2 committed, step 3 (`2×` counter) and the drag fix are not yet. Not live until the drag bugs are gone. Details: `decisions.md` (2026-12-22).
+🤖 All steps done, released as 0.11.0. Details: `decisions.md` (2026-12-22).
 
-- [ ] 🤖 bug: dragging tasks out of the Tomorrow box doesn't work (fixed dates and habits)
-- [ ] 🤖 bug: no visual feedback anymore when a dragged task targets the box (placeholder off since the flicker fix)
-- [ ] 🤖 test drag & drop in detail: within the box, box ↔ waiting, onto dated rows, from Next Week / Someday
-- [ ] 🤖 known gap: dragging from the day list into Next Up doesn't count as postponed (only `b`, menu and "Clear day" do)
-- [ ] 🤖 4. Next Week: soft date in 7 days, back to the end of Next Up; dated tasks move closer (3/7 days); settings panel on the Backlog page
-- [ ] 🤖 after the topic: habits in the box like fixed tomorrow, dragging them out sets a date (open question)
+- [x] 🤖 bug: dragging tasks out of the Tomorrow box doesn't work (fixed dates and habits)
+- [x] 🤖 bug: no visual feedback anymore when a dragged task targets the box (placeholder off since the flicker fix)
+- [x] 🤖 bug: tasks couldn't be dragged into a full box. Dragging in now plans them for tomorrow, even over the limit; ↓ on an overfull box sends one back
+- [x] 🤖 bug: no sorting inside the Tomorrow box
+- [x] 🤖 habits: `↻ habits` filter on the backlog (off by default, box shows "+1 habit"), ↓ "Not tomorrow" on habits in the box
+- [x] 🤖 test drag & drop from Next Week / Someday into Next Up and the box
+- [x] 🤖 known gap: dragging from the day list into Next Up doesn't count as postponed (only `b`, menu and "Clear day" do)
+- [x] 🤖 4. Next Week: soft date in 7 days, back to the end of Next Up; dated tasks move closer (3/7 days); settings panel on the Backlog page
 
 ### 🤖 Best of both: `visuals` branch — 2026-12-21
 Take the sidebar and the input row, keep my own list. One mini step at a time: small diff, look at it together, test, commit, then the next one. `visuals` stays untouched as reference.

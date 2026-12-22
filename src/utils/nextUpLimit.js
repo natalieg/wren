@@ -50,9 +50,10 @@ export function planNextUp(taskList, { mode = LIMIT_TASKS, limit = 0 } = {}, fir
 export function splitNextUp(taskList, limitSettings, firstDay) {
    const { dayOf, over } = planNextUp(taskList, limitSettings, firstDay)
    const nextUp = taskList.filter(isNextUp)
-   const comes = (t) => isRecurring(t) || dayOf.get(t.id) === firstDay
+   // habits skip the limit: they come unless they wait for a later date
+   const comes = (t) => isRecurring(t) ? !(dateOf(t) > firstDay) : dayOf.get(t.id) === firstDay
    const lastDay = nextUp.reduce((last, t) => (dayOf.get(t.id) ?? firstDay) > last ? dayOf.get(t.id) : last, firstDay)
-   const dayKey = (t) => dayOf.get(t.id) ?? '9999-12-31'
+   const dayKey = (t) => dayOf.get(t.id) ?? dateOf(t) ?? '9999-12-31'
    const waiting = nextUp.filter(t => !comes(t))
       .map((t, i) => ({ t, i }))
       .sort((a, b) => dayKey(a.t).localeCompare(dayKey(b.t)) || !!dateOf(b.t) - !!dateOf(a.t) || a.i - b.i)
@@ -64,10 +65,11 @@ export function splitNextUp(taskList, limitSettings, firstDay) {
 
 /** Reorders Next Up the way it's shown: undated tasks swap places among themselves, dated
  * ones keep their spot by date. A drop on a dated row lands right after it, a drop on the
- * list itself (overId not shown) at the end. */
-export function reorderNextUp(taskList, shownIds, activeId, overId) {
+ * list itself (overId not shown) at the end. before=true always lands in front of overId,
+ * anyDate=true lets dated tasks swap too (inside the Tomorrow box, where order is the day's order). */
+export function reorderNextUp(taskList, shownIds, activeId, overId, { before = false, anyDate = false } = {}) {
    const byId = new Map(taskList.map(t => [t.id, t]))
-   const movable = (id) => byId.has(id) && !dateOf(byId.get(id))
+   const movable = (id) => byId.has(id) && (anyDate || !dateOf(byId.get(id)))
    const order = shownIds.filter(movable)
    const from = order.indexOf(activeId)
    if (from === -1 || activeId === overId) return taskList
@@ -75,7 +77,7 @@ export function reorderNextUp(taskList, shownIds, activeId, overId) {
    const overAt = shownIds.indexOf(overId)
    let to
    if (overAt === -1) to = order.length - 1
-   else if (movable(overId)) to = order.indexOf(overId)
+   else if (movable(overId)) to = order.indexOf(overId) - (before && from < order.indexOf(overId) ? 1 : 0)
    else {
       const before = shownIds.slice(0, overAt).filter(movable).length
       to = from < before ? before - 1 : before

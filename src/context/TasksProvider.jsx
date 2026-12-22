@@ -20,7 +20,8 @@ function TasksProvider({ children }) {
    const { projects } = useProjectsContext()
    const blocksOnlyProjects = new Set(projects.filter(p => p.blocksOnly).map(p => p.id))
    const { settings } = useSettingsContext()
-   const tasks = useTasks({ blocksOnlyProjects, bufferMinutes: activeBufferMinutes(settings) })
+   const tasks = useTasks({ blocksOnlyProjects, bufferMinutes: activeBufferMinutes(settings),
+      nextUpDays: settings.nextUpAheadDays, nextWeekDays: settings.nextWeekAheadDays })
    const breaks = useBreaksContext()
    const { taskList, editingTaskId, runningTaskId, trackedSeconds, setNewActionTime } = tasks
    const { startTracking, stopTracking, startBreak, stopBreak } = buildActivityActions({

@@ -1,13 +1,16 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { DndContext, DragOverlay, closestCenter, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
 
 // one DndContext per page, wrapping every TaskGroup on it — dragging between two lists
 // is only possible inside a shared context, so this never belongs in TaskGroup itself.
 // className styles the wrapper the sections actually sit in — DndContext renders no DOM
 // of its own, so without it there is no element between the page and the lists to space
-export default function TaskDndArea({ onReorder, onMoveAcrossLists, renderDragOverlay, className = 'flex flex-col gap-2', children }) {
+// onDragFinish(id, fromList) runs once per drag with the list it started in — live moves
+// across lists can't tell that anymore, e.g. for counting a postpone
+export default function TaskDndArea({ onReorder, onMoveAcrossLists, onDragFinish, renderDragOverlay, className = 'flex flex-col gap-2', children }) {
     // the id under the cursor right now, only used to render the floating preview
     const [draggedId, setDraggedId] = useState(null)
+    const startListRef = useRef(null)
     // below 8px it stays a click and opens the task modal instead of starting a drag
     const sensors = useSensors(
         useSensor(PointerSensor, { activationConstraint: { distance: 8 } })
@@ -34,21 +37,31 @@ export default function TaskDndArea({ onReorder, onMoveAcrossLists, renderDragOv
         onMoveAcrossLists?.(active.id, over.id)
     }
 
+    const handleDragStart = ({ active }) => {
+        setDraggedId(active.id)
+        startListRef.current = active.data?.current?.task?.list ?? null
+    }
+
+    const finish = (id) => {
+        onDragFinish?.(id, startListRef.current)
+        startListRef.current = null
+    }
+
     const handleDragEnd = ({ active, over }) => {
         setDraggedId(null)
         // over is null when the drop lands outside any sortable
-        if (!over || active.id === over.id) return
-        onReorder(active.id, over.id)
+        if (over && active.id !== over.id) onReorder(active.id, over.id)
+        finish(active.id)
     }
 
     return (
         <DndContext
             sensors={sensors}
             collisionDetection={collisionDetection}
-            onDragStart={({ active }) => setDraggedId(active.id)}
+            onDragStart={handleDragStart}
             onDragOver={handleDragOver}
             onDragEnd={handleDragEnd}
-            onDragCancel={() => setDraggedId(null)}>
+            onDragCancel={({ active }) => { setDraggedId(null); finish(active.id) }}>
             <div className={className}>{children}</div>
             {/* follows the cursor on its own layer, so the preview stays put even when the
                 lists underneath reset it — which is what makes a drop onto 'finished',

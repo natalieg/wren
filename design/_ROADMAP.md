@@ -161,6 +161,7 @@ The smallest possible slice of `design/wren-idle-konzept.md`, deliberately scope
 - task can be split if user can only handle x subtasks for the day into a new bundle for tomorrow or parking  
 - tasks holds 'created date' 
 	- can display how many days you've been procrastinating a task. this is ony true for tasks that are either in 'active' or 'parking', if a task is put into backlog this 'prcorastination days' resets on new planning
+	- 🟥 2026-12-22: probably a setting: "count procrastination: always / only on moving to backlog / never". Right now only moving to the backlog counts (`2×`), tasks that stay in Today over the rollover don't. That matters for tasks that sit in Today for two weeks and never get done.
 - ~~Move tasks from parking into backlog: (before i wasnt sure if i want backlog AND parking, but i think parking is more for the day itself, backlog is for long term planning and idea dumping)~~ — resolved 2026-08-05: parking *is* backlog now, `nextUp` bucket specifically (see Phase 12). No separate migration step needed.
 	- Still open — offer re-evaluation:
 		- is important?
@@ -211,9 +212,9 @@ Check if there are more features in  [[day-planning]]
 - ✅ 2026-09-16: "Clear day" — right-click the active list to send every non-running Active task back to Next Up (`moveAllTasksToNextUp`, new `ContextMenu.jsx` mirroring `Modal.jsx`'s portal/escape pattern). Non-destructive by design, for mental clarity on an overwhelming day rather than losing tasks; the currently-tracked task is excluded so it never interrupts what's running.
 - ✅ 2026-12-21 (0.10.0): new input row — task/block switch, ↑/↓ arrow for the position, time field with a min/h toggle and mouse wheel steps. It lines up with the task list, which got a narrow fixed time column.
 - ✅ 2026-12-21 (0.10.0): right-click menu for tasks and hover info with the matching shortcut. Menu and keys share one config (`config/taskShortcuts.js`) and only offer what is possible for that task.
+- ✅ 2026-12-22 (0.11.0): Next Up limit — only x tasks / x hours move into the next day, with a Tomorrow box, a forecast for waiting tasks, fixed and soft dates and buckets as date horizons. Settings live on the Backlog page. Details: `decisions.md` (2026-12-22), prototype: https://claude.ai/artifact/U1ft859wAwndztGe3wKwTv
 - 🔷 Open: move the parked-tasks panel from above the active list to beside it (collapsible sidebar) — the original ask, deferred since the MVP works without it.
 - 🔷 Open: how the "today" area above the list should look (small panel, wide bar or something in between).
-- 🔷 Next Up limit: only x tasks / x hours move into the next day, with a "Morgen" box, a forecast for waiting tasks, fixed and soft dates and buckets as date horizons. Settings live on the Backlog page. Details: `decisions.md` (2026-12-22), prototype: https://claude.ai/artifact/U1ft859wAwndztGe3wKwTv
 - 🔷 Quick-add icon (+) on Next Up items — one click moves the task straight to Active, no modal or drag needed.
 - #taskSplitting split longer tasks into smaller sections, allowing the user to move those into the next x days or into the parking area 
 	- could have functions like: split this `4h tasks` into `4 bites` and schedule them for the next `4 days` 

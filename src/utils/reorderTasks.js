@@ -87,9 +87,13 @@ export default function reorderTasks(taskList, activeId, overId) {
    if (activeGroup !== overGroup) {
       const without = taskList.filter((t) => t.id !== activeId)
       const lastOfGroup = lastIndexOfGroup(without, overGroup)
+      // postponing from the day list onto the bare backlog list goes to the front, like `b` does
+      const toFront = activeTask.list === ACTIVE && overGroup.startsWith(BUCKET_PREFIX)
+      const firstOfGroup = without.findIndex((t) => groupKey(t) === overGroup)
       const insertAt = overTask
          ? without.findIndex((t) => t.id === overId)
-         : (lastOfGroup === -1 ? without.length : lastOfGroup + 1)
+         : toFront && firstOfGroup !== -1 ? firstOfGroup
+            : (lastOfGroup === -1 ? without.length : lastOfGroup + 1)
       return [
          ...without.slice(0, insertAt),
          withGroup(joining, overGroup),

@@ -53,6 +53,12 @@ export function entersAtEnd(target) {
    return listRules[target]?.position === 'end'
 }
 
+// a drag that started on the day list and ended in the backlog counts as postponed, once
+export function countDragPostpone(taskList, id, fromList) {
+   if (fromList !== ACTIVE) return taskList
+   return taskList.map(t => t.id === id && t.list === BACKLOG ? { ...t, postponed: (t.postponed ?? 0) + 1 } : t)
+}
+
 // Check if a task coming from `from` goes to the front of target
 export function entersAtStart(target, from) {
    return listRules[target]?.startFrom === from

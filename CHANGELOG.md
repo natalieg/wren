@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.11.0 — 2026-12-22
+- **Next Up limit** on the Backlog: a **Tomorrow** box shows what comes into the next day. Set the limit right next to it, in tasks or hours (∞ = everything, like before). The rollover only brings what's in the box
+- **Waiting** below the box: every task shows a forecast (`~Fri`) of when it's likely up, and "all through by …" tells you when Next Up is empty. Both change as soon as you turn the limit
+- **Dates on backlog tasks**: hover a row and click `from…` to plan it for a day. A dated task takes its place in the limit on that day and sits in the Next Up timeline in between. Click a forecast to make it a fixed date
+- **Drag & drop**: dragging into the box plans a task for tomorrow, even over the limit. Then a ↓ appears to send one back. Dragging a dated task elsewhere in Next Up changes its date, the preview says to which day
+- **Postponed counter**: a task sent from Today to the backlog for the second time shows `2×`. Postponed tasks go to the top of Next Up
+- **Next Week** gives tasks a soft date (`back Tue`): in 7 days or next Monday, your choice. On that day they come back to the end of Next Up
+- Dated tasks move closer on their own: Someday → Next Week 7 days before, → Next Up 3 days before. A short note says where they went
+- **Backlog settings** behind the gear at the top right, habits filter `↻ habits` above the lists (off by default, the box still counts them). Habits in the box get a ↓ "Not tomorrow"
+- ⚠️ Existing Next Week tasks get a soft date 7 days from the first load
+
 ## 0.10.0 — 2026-12-21
 - **Right click on a task** opens a menu with everything you can do with it right now, shortcut next to it. Habits get "Not today" there. The keys also work while the menu is open
 - **Hover info**: buttons on the day list say what they do after a short moment, including the shortcut

@@ -69,6 +69,13 @@ describe('splitNextUp', () => {
       expect(lastDay).toBe('2026-12-25')
    })
 
+   it('lets a habit wait when it has a later date', () => {
+      const skipped = task(9, 30, { recurring: { active: true, id: 'h' }, backlog: { bucket: NEXTUP, activationDate: '2026-12-24' } })
+      const { coming, waiting } = splitNextUp([task(1), skipped], { mode: LIMIT_TASKS, limit: 1 }, DAY)
+      expect(coming.map(t => t.id)).toEqual([1])
+      expect(waiting.map(t => t.id)).toEqual([9])
+   })
+
    it('shows dated tasks from other buckets in the box when they come', () => {
       const { coming } = splitNextUp([task(1), dated(2, DAY), dated(3, '2026-12-28')], { mode: LIMIT_TASKS, limit: 2 }, DAY)
       expect(coming.map(t => t.id)).toEqual([1, 2])
@@ -102,6 +109,15 @@ describe('reorderNextUp', () => {
 
    it('puts a drop on the bare list at the end', () => {
       expect(ids(reorderNextUp(tasks, shown, 1, 'backlog:nextUp'))).toEqual([2, 3, 1, 9])
+   })
+
+   it('lands in front of the row with before, also when moving down', () => {
+      expect(ids(reorderNextUp(tasks, shown, 1, 3, { before: true }))).toEqual([2, 1, 3, 9])
+   })
+
+   it('lets dated tasks swap too with anyDate, only within the given rows', () => {
+      // box: D and 2; 1 and 3 wait and keep their slots
+      expect(ids(reorderNextUp(tasks, [2, 9], 9, 2, { anyDate: true }))).toEqual([1, 9, 3, 2])
    })
 
    it('leaves dated tasks and other lists alone', () => {

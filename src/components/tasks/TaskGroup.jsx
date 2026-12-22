@@ -15,6 +15,15 @@ function DropPlaceholder({ label }) {
    )
 }
 
+// thin drop marker with no height of its own, so nothing shifts while dragging
+function DropLine() {
+   return (
+      <div className='relative h-0' aria-hidden='true'>
+         <div className='absolute inset-x-1 -top-px h-0.5 rounded-full bg-accent-primary' />
+      </div>
+   )
+}
+
 // free time before a pinned task, so there's room to squeeze something in
 function FreeGap({ minutes }) {
    return (
@@ -38,7 +47,8 @@ function BufferGap({ minutes }) {
 // renderBlock draws a time block in place of a row — the day list passes it, other lists don't hold blocks.
 // accepts(task) lets a list refuse a dragged task, it then gets no placeholder
 // renderExtra(task) adds a small chip to a row, e.g. the Next Up forecast.
-// placeholder={false} for lists split over several groups, where it would shift the others mid-drag
+// placeholder={false} for lists split over several groups: a placeholder would shift the others
+// mid-drag, so they get a thin line instead
 export default function TaskGroup({ tasks, groupId, toggleDone, onDelete, moveTaskToList, startTracking, stopTracking, runningTaskId, trackedSeconds, showEstimate, setEditingTaskId, showProjectName, renderBlock, renderExtra, accepts, placeholder = true, bufferMinutes = 0, bufferBeforeFirst = false }) {
    // Drop target and frame live in TaskDropZone
    const { active, over } = useDndContext()
@@ -48,7 +58,7 @@ export default function TaskGroup({ tasks, groupId, toggleDone, onDelete, moveTa
    const overIndex = over ? tasks.findIndex(t => t.id === over.id) : -1
    const overList = !!over && over.id === groupId
    // Show placeholder only if dragged task isn't already in this list and may land here
-   const placeholderAt = !placeholder || holdsDragged || refused ? -1
+   const placeholderAt = holdsDragged || refused ? -1
       : overIndex !== -1 ? overIndex
          : overList ? tasks.length : -1
 
@@ -62,8 +72,9 @@ export default function TaskGroup({ tasks, groupId, toggleDone, onDelete, moveTa
                const Row = isFixed(t) ? TaskItem : SortableTaskItem
                return (
                <Fragment key={t.id}>
-               {placeholderAt === index &&
-                  <DropPlaceholder label={active?.data?.current?.task?.label} />}
+               {placeholderAt === index && (placeholder
+                  ? <DropPlaceholder label={active?.data?.current?.task?.label} />
+                  : <DropLine />)}
                {bufferMinutes > 0 && (index > 0 || bufferBeforeFirst) && <BufferGap minutes={bufferMinutes} />}
                {t.freeMinutesBefore > 0 && <FreeGap minutes={t.freeMinutesBefore} />}
                {isBlock(t) && renderBlock ? renderBlock(t) : <Row
@@ -87,7 +98,7 @@ export default function TaskGroup({ tasks, groupId, toggleDone, onDelete, moveTa
                </Fragment>
                )
             })}
-            {placeholderAt === tasks.length &&
+            {placeholderAt === tasks.length && placeholder &&
                <DropPlaceholder label={active?.data?.current?.task?.label} />}
          </div>
       </SortableContext>

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { applyListChange, entersAtEnd, entersAtStart } from './taskTransitions'
+import { applyListChange, entersAtEnd, entersAtStart, countDragPostpone } from './taskTransitions'
 import { ACTIVE, BACKLOG, DONE, NEXTUP, SOMEDAY } from './constants'
 
 const activeTask = { id: 1, label: 'A', time: 10, list: ACTIVE }
@@ -126,6 +126,19 @@ describe('entersAtEnd', () => {
    it('is false for lists that keep the task in place', () => {
       expect(entersAtEnd(BACKLOG)).toBe(false)
       expect(entersAtEnd(DONE)).toBe(false)
+   })
+})
+
+describe('countDragPostpone', () => {
+   const parked = { ...activeTask, list: BACKLOG, backlog: { bucket: NEXTUP, activationDate: null } }
+
+   it('counts once when a drag from the day list ended in the backlog', () => {
+      expect(countDragPostpone([parked], 1, ACTIVE)[0].postponed).toBe(1)
+   })
+
+   it('ignores drags that started elsewhere or ended on the day list', () => {
+      expect(countDragPostpone([parked], 1, BACKLOG)[0].postponed).toBeUndefined()
+      expect(countDragPostpone([activeTask], 1, ACTIVE)[0].postponed).toBeUndefined()
    })
 })
 

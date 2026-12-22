@@ -214,4 +214,15 @@ describe('Next Up limit on rollover', () => {
       const { result } = rollOver()
       expect([1, 2, 3].map(id => listOf(result, id))).toEqual([ACTIVE, BACKLOG, ACTIVE])
    })
+
+   it('lets a skipped habit wait for its date', () => {
+      seedSettings({ nextUpLimitMode: 'tasks', nextUpLimit: 2 })
+      const habit = { recurring: { active: true, id: 'h' } }
+      seedTasks([
+         nextUp(1, 15, { ...habit, backlog: { bucket: NEXTUP, activationDate: '2026-08-12' } }),
+         nextUp(2, 15, { recurring: { active: true, id: 'h2' }, backlog: { bucket: NEXTUP, activationDate: '2026-08-11' } }),
+      ])
+      const { result } = rollOver()
+      expect([1, 2].map(id => listOf(result, id))).toEqual([BACKLOG, ACTIVE])
+   })
 })

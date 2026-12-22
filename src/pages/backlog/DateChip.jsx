@@ -14,14 +14,18 @@ const looks = {
 // date chip on a backlog row: fixed date, forecast (~) or a hidden "from…"; click opens the date picker
 export default function DateChip({ task, today, forecastDay, onSetDate }) {
    const inputRef = useRef(null)
-   if (isRecurring(task)) return null
    const date = task.backlog?.activationDate
+   const soft = task.backlog?.softDate
+   // a habit has no forecast, it skips the limit
+   const forecast = isRecurring(task) ? null : forecastDay
    const tomorrow = addDays(today, 1)
 
    const [look, label, tip] = date
       ? [date === tomorrow ? 'tomorrow' : 'fixed', date === tomorrow ? 'tomorrow' : `from ${dayLabel(date, today)}`, 'Fixed date, click to change']
-      : forecastDay
-         ? ['forecast', `~${dayLabel(forecastDay, today)}`, 'Expected day with the current limit, click to fix a date']
+      : soft
+         ? ['forecast', `back ${dayLabel(soft, today)}`, 'Back in Next Up that day, click to fix a date instead']
+      : forecast
+         ? ['forecast', `~${dayLabel(forecast, today)}`, 'Expected day with the current limit, click to fix a date']
          : ['empty', 'from…', 'Set a date']
 
    const open = (e) => {
