@@ -4,13 +4,15 @@ import TasksContext from '../context/TasksContext'
 import TaskInput from '../components/tasks/TaskInput'
 import MultiSwitchFlag from '../components/elements/MultiSwitchFlag'
 import TaskGroup from '../components/tasks/TaskGroup'
-import TaskItem from '../components/tasks/TaskItem'
 import TaskDndArea from '../components/tasks/TaskDndArea'
 import TaskDropZone from '../components/tasks/TaskDropZone'
 import { Divider } from '../components/elements/Divider'
 import { bucketOptions } from '../utils/buckets'
 import { BACKLOG, NEXTUP } from '../utils/constants'
 import NextUpSection from './backlog/NextUpSection'
+import DateChip from './backlog/DateChip'
+import DragPreview from './backlog/DragPreview'
+import useNextUpPlan from './backlog/useNextUpPlan'
 
 /**
  * current Buckets: NEXTUP, NEXTWEEK, SOMEDAY
@@ -21,9 +23,10 @@ import NextUpSection from './backlog/NextUpSection'
 export default function Backlog() {
   // backlogTasks: flat list of list==='backlog' tasks, no time/estimate calc (not needed here)
   const { backlogTasks, taskActions } = useContext(TasksContext)
-  const { handleAddTask, reorderTaskList, moveTaskAcrossLists } = taskActions
+  const { handleAddTask, moveTaskAcrossLists } = taskActions
   const [bucket, setBucket] = useState(NEXTUP)
   const taskInputRef = useRef(null)
+  const plan = useNextUpPlan(backlogTasks, taskActions)
 
   const handleSubmit = (name, time) => {
     handleAddTask(name, time, { list: BACKLOG, bucket })
@@ -31,8 +34,11 @@ export default function Backlog() {
 
   const renderDragOverlay = (id) => {
     const task = backlogTasks.find((t) => t.id === id)
-    return task ? <TaskItem task={task} {...taskActions} showEstimate={false} /> : null
+    return task ? <DragPreview task={task} taskActions={taskActions} dropDateFor={plan.dropDateFor} today={plan.today} /> : null
   }
+
+  const renderChip = (task) =>
+    <DateChip task={task} today={plan.today} forecastDay={plan.dayOf.get(task.id)} onSetDate={taskActions.setActivationDate} />
 
   // every bucket renders whether or not it holds anything — an empty bucket still has to
   // be a drop target, and a section that only appears once a drag starts would shift the
@@ -43,9 +49,9 @@ export default function Backlog() {
       <div key={value} className='flex flex-col gap-4'>
         <Divider label={label} />
         {value === NEXTUP
-          ? <NextUpSection backlogTasks={backlogTasks} taskActions={taskActions} />
+          ? <NextUpSection plan={plan} taskActions={taskActions} renderChip={renderChip} />
           : <TaskDropZone groupId={`${BACKLOG}:${value}`} tasks={tasks}>
-            <TaskGroup tasks={tasks} groupId={`${BACKLOG}:${value}`} {...taskActions} showEstimate={false} />
+            <TaskGroup tasks={tasks} groupId={`${BACKLOG}:${value}`} {...taskActions} showEstimate={false} renderExtra={renderChip} />
           </TaskDropZone>}
       </div>
     )
@@ -63,7 +69,7 @@ export default function Backlog() {
       </div>
       {/* one DndContext for the whole page — dragging between buckets is only possible
           inside a shared context, and each bucket is its own list */}
-      <TaskDndArea onReorder={reorderTaskList} onMoveAcrossLists={moveTaskAcrossLists}
+      <TaskDndArea onReorder={plan.reorder} onMoveAcrossLists={moveTaskAcrossLists}
         renderDragOverlay={renderDragOverlay}
         className='flex flex-col mx-auto w-full gap-6'>
         {bucketOptions.map(renderBucketSection)}

@@ -16,6 +16,7 @@ import useStorageSync from './useStorageSync'
 import { playFinishedSound } from '../utils/playSound'
 import { loadSettings } from '../utils/settings'
 import { addTrackedToday } from '../utils/trackedByDay'
+import { withActivationDate } from '../utils/nextUpLimit'
 import { BLOCK, isBlock, activeBlockIds, releaseOpenMembers, adoptIntoBlock, waitsForBlock } from '../utils/blocks'
 
 const NO_PROJECTS = new Set()
@@ -148,6 +149,9 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0 } = {}) 
       })
    }
 
+
+   // fixed day a backlog task comes into the day list, null clears it
+   const setActivationDate = (id, date) => setTaskList(prev => withActivationDate(prev, id, date))
 
    // starts tracking a task, moving it to active if it was parked
    const startTracking = (id) => {
@@ -355,6 +359,7 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0 } = {}) 
       toggleDone,
       toggleActive,
       toggleNoteSynch,
+      setActivationDate,
       moveTaskToList,
       handleAddTask,
       handleAddBlock,

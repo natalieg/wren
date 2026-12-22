@@ -45,13 +45,28 @@ export function planNextUp(taskList, { mode = LIMIT_TASKS, limit = 0 } = {}, fir
    return { dayOf, over }
 }
 
-/** Next Up split for the Backlog page: what comes on firstDay, and what waits (in list order). */
+/** Next Up split for the Backlog page: what comes on firstDay, and what waits.
+ * Waiting reads as a timeline: by day, fixed dates first within their day, then list order. */
 export function splitNextUp(taskList, limitSettings, firstDay) {
    const { dayOf, over } = planNextUp(taskList, limitSettings, firstDay)
    const nextUp = taskList.filter(isNextUp)
    const comes = (t) => isRecurring(t) || dayOf.get(t.id) === firstDay
    const lastDay = nextUp.reduce((last, t) => (dayOf.get(t.id) ?? firstDay) > last ? dayOf.get(t.id) : last, firstDay)
-   return { coming: nextUp.filter(comes), waiting: nextUp.filter(t => !comes(t)), dayOf, over, lastDay }
+   const dayKey = (t) => dayOf.get(t.id) ?? '9999-12-31'
+   const waiting = nextUp.filter(t => !comes(t))
+      .map((t, i) => ({ t, i }))
+      .sort((a, b) => dayKey(a.t).localeCompare(dayKey(b.t)) || !!dateOf(b.t) - !!dateOf(a.t) || a.i - b.i)
+      .map(({ t }) => t)
+   // dated tasks from other buckets take a slot too, so they show in the box
+   const datedElsewhere = taskList.filter(t => t.list === BACKLOG && !isNextUp(t) && !isRecurring(t) && dayOf.get(t.id) === firstDay)
+   return { coming: [...nextUp.filter(comes), ...datedElsewhere], waiting, dayOf, over, lastDay }
+}
+
+// a fixed day for a backlog task, null clears it
+export function withActivationDate(taskList, id, date) {
+   return taskList.map(t => t.id === id && t.list === BACKLOG
+      ? { ...t, backlog: { ...t.backlog, activationDate: date || null } }
+      : t)
 }
 
 export const sumMinutes = (tasks) => tasks.reduce((sum, t) => sum + minutesOf(t), 0)

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { planNextUp, splitNextUp, dayLabel, LIMIT_HOURS, LIMIT_TASKS } from './nextUpLimit'
+import { planNextUp, splitNextUp, withActivationDate, dayLabel, LIMIT_HOURS, LIMIT_TASKS } from './nextUpLimit'
 import { ACTIVE, BACKLOG, NEXTUP, NEXTWEEK } from './constants'
 
 const DAY = '2026-12-23'
@@ -67,6 +67,28 @@ describe('splitNextUp', () => {
       expect(coming.map(t => t.id)).toEqual([1, 9])
       expect(waiting.map(t => t.id)).toEqual([2, 3])
       expect(lastDay).toBe('2026-12-25')
+   })
+
+   it('shows dated tasks from other buckets in the box when they come', () => {
+      const { coming } = splitNextUp([task(1), dated(2, DAY), dated(3, '2026-12-28')], { mode: LIMIT_TASKS, limit: 2 }, DAY)
+      expect(coming.map(t => t.id)).toEqual([1, 2])
+   })
+
+   it('sorts waiting as a timeline, fixed dates first within their day', () => {
+      const tasks = [task(1), task(2), task(3), dated(4, '2026-12-24', 30, NEXTUP)]
+      const { waiting } = splitNextUp(tasks, { mode: LIMIT_TASKS, limit: 1 }, DAY)
+      // day 1: T1 · day 2: T4 (fixed) + nothing else fits · day 3: T2 · day 4: T3
+      expect(waiting.map(t => t.id)).toEqual([4, 2, 3])
+   })
+})
+
+describe('withActivationDate', () => {
+   it('sets and clears the date of a backlog task only', () => {
+      const tasks = [task(1), task(2, 30, { list: ACTIVE, backlog: undefined })]
+      const dated = withActivationDate(tasks, 1, '2026-12-28')
+      expect(dated[0].backlog).toEqual({ bucket: NEXTUP, activationDate: '2026-12-28' })
+      expect(withActivationDate(dated, 1, '')[0].backlog.activationDate).toBeNull()
+      expect(withActivationDate(tasks, 2, '2026-12-28')[1]).toBe(tasks[1])
    })
 })
 
