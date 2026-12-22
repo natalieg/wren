@@ -5,15 +5,19 @@ import { applyListChange } from '../utils/taskTransitions'
 import { isRecurring, nextOccurrence, hasOpenOccurrence, reviveOrphanedHabits, nextDueDay, rhythmOf } from '../utils/recurring'
 import { logicalDayKey, addDays } from '../utils/rollover'
 import { clearStalePins } from '../utils/pins'
+import { planNextUp, isNextUp } from '../utils/nextUpLimit'
 
 // Applies day rollover effects to tasks, gated by their own settings
 function useTaskRollover(setTaskList) {
-  // Promote nextUp to active, gated by rolloverActive setting
+  // Promote nextUp to active up to the Next Up limit, gated by rolloverActive setting
   const promoteNextUpTasks = () => {
-    if (!loadSettings().rolloverActive) return
+    const { rolloverActive, rolloverHour, nextUpLimitMode, nextUpLimit } = loadSettings()
+    if (!rolloverActive) return
+    const today = logicalDayKey(new Date(), rolloverHour)
     setTaskList(currentTaskList => {
-      const toPromote = currentTaskList.filter(t =>
-        t.list === BACKLOG && (t.backlog?.bucket ?? NEXTUP) === NEXTUP)
+      const { dayOf } = planNextUp(currentTaskList, { mode: nextUpLimitMode, limit: nextUpLimit }, today)
+      // habits parked in Next Up always come along, they don't count toward the limit
+      const toPromote = currentTaskList.filter(t => isNextUp(t) && (isRecurring(t) || dayOf.get(t.id) === today))
       if (toPromote.length === 0) return currentTaskList
       const rest = currentTaskList.filter(t => !toPromote.includes(t))
       const promoted = toPromote.map(t => applyListChange(t, ACTIVE))

@@ -7,6 +7,9 @@ export const DEFAULT_SETTINGS = {
    defaultStartTime: '09:00',
    rolloverActive: true,
    autoDeleteFinished: false,
+   // how much of Next Up moves into the new day: 'tasks' or 'hours', 0 = everything
+   nextUpLimitMode: 'tasks',
+   nextUpLimit: 0,
    // off = plan mode: estimates count from the last action, not from now
    liveEstimates: false,
    // breather between tasks, minutes are changed in the add-task row

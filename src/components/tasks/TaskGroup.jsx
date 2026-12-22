@@ -37,7 +37,8 @@ function BufferGap({ minutes }) {
 // SortableContext for drag-and-drop positioning (DndContext is in TaskDndArea)
 // renderBlock draws a time block in place of a row — the day list passes it, other lists don't hold blocks.
 // accepts(task) lets a list refuse a dragged task, it then gets no placeholder
-export default function TaskGroup({ tasks, groupId, toggleDone, onDelete, moveTaskToList, startTracking, stopTracking, runningTaskId, trackedSeconds, showEstimate, setEditingTaskId, showProjectName, renderBlock, accepts, bufferMinutes = 0, bufferBeforeFirst = false }) {
+// renderExtra(task) adds a small chip to a row, e.g. the Next Up forecast
+export default function TaskGroup({ tasks, groupId, toggleDone, onDelete, moveTaskToList, startTracking, stopTracking, runningTaskId, trackedSeconds, showEstimate, setEditingTaskId, showProjectName, renderBlock, renderExtra, accepts, bufferMinutes = 0, bufferBeforeFirst = false }) {
    // Drop target and frame live in TaskDropZone
    const { active, over } = useDndContext()
    const draggedTask = active?.data?.current?.task
@@ -80,6 +81,7 @@ export default function TaskGroup({ tasks, groupId, toggleDone, onDelete, moveTa
                   // from Tasklist
                   showEstimate={showEstimate}
                   showProjectName={showProjectName}
+                  extra={renderExtra?.(t)}
                />}
                </Fragment>
                )

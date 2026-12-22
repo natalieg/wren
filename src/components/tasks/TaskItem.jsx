@@ -33,7 +33,7 @@ export function SortableTaskItem({ task, ...props }) {
 }
 
 // right click menu: TaskContextMenu, it finds the row through data-task-id
-export default function TaskItem({ index, task, toggleDone, onDelete, moveTaskToList, startTracking, stopTracking, runningTaskId, trackedSeconds, showEstimate, showProjectName = true, setEditingTaskId, dragProps, isDragging }) {
+export default function TaskItem({ index, task, toggleDone, onDelete, moveTaskToList, startTracking, stopTracking, runningTaskId, trackedSeconds, showEstimate, showProjectName = true, setEditingTaskId, dragProps, isDragging, extra }) {
    const { id, notes, trackedTime, estimate, finishedTimestamp, possibleEstimate } = task
    // a finished time block shows its general time only, its duration was never work done
    const label = isBlock(task) ? `▦ ${task.label}` : task.label
@@ -96,6 +96,7 @@ export default function TaskItem({ index, task, toggleDone, onDelete, moveTaskTo
                   </div>}
             </div>
             <div className='flex gap-2 items-center'>
+               {extra}
                {/* Time */}
                {!finishedTimestamp &&
                   <PlayBtn id={'toggleTracking_' + id}

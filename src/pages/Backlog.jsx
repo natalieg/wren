@@ -10,6 +10,7 @@ import TaskDropZone from '../components/tasks/TaskDropZone'
 import { Divider } from '../components/elements/Divider'
 import { bucketOptions } from '../utils/buckets'
 import { BACKLOG, NEXTUP } from '../utils/constants'
+import NextUpSection from './backlog/NextUpSection'
 
 /**
  * current Buckets: NEXTUP, NEXTWEEK, SOMEDAY
@@ -41,9 +42,11 @@ export default function Backlog() {
     return (
       <div key={value} className='flex flex-col gap-4'>
         <Divider label={label} />
-        <TaskDropZone groupId={`${BACKLOG}:${value}`} tasks={tasks}>
-          <TaskGroup tasks={tasks} groupId={`${BACKLOG}:${value}`} {...taskActions} showEstimate={false} />
-        </TaskDropZone>
+        {value === NEXTUP
+          ? <NextUpSection backlogTasks={backlogTasks} taskActions={taskActions} />
+          : <TaskDropZone groupId={`${BACKLOG}:${value}`} tasks={tasks}>
+            <TaskGroup tasks={tasks} groupId={`${BACKLOG}:${value}`} {...taskActions} showEstimate={false} />
+          </TaskDropZone>}
       </div>
     )
   }
@@ -52,7 +55,7 @@ export default function Backlog() {
     <DocWrapper header='Backlog' className='w-full lg:w-1/2 xl:w-[40%] min-w-150 mx-auto'>
       <div className='flex w-full gap-2 mx-auto mb-4 '>
         <MultiSwitchFlag options={bucketOptions} value={bucket} onChange={setBucket}
-          onSubmit={() => taskInputRef.current?.submit()} rounded='rounded-md' width='w-26' />
+          onSubmit={() => taskInputRef.current?.submit()} rounded='rounded-md' width='w-30' />
         <TaskInput id='backlog'
           ref={taskInputRef}
           onSubmit={handleSubmit}
