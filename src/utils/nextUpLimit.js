@@ -62,6 +62,33 @@ export function splitNextUp(taskList, limitSettings, firstDay) {
    return { coming: [...nextUp.filter(comes), ...datedElsewhere], waiting, dayOf, over, lastDay }
 }
 
+/** Reorders Next Up the way it's shown: undated tasks swap places among themselves, dated
+ * ones keep their spot by date. A drop on a dated row lands right after it, a drop on the
+ * list itself (overId not shown) at the end. */
+export function reorderNextUp(taskList, shownIds, activeId, overId) {
+   const byId = new Map(taskList.map(t => [t.id, t]))
+   const movable = (id) => byId.has(id) && !dateOf(byId.get(id))
+   const order = shownIds.filter(movable)
+   const from = order.indexOf(activeId)
+   if (from === -1 || activeId === overId) return taskList
+
+   const overAt = shownIds.indexOf(overId)
+   let to
+   if (overAt === -1) to = order.length - 1
+   else if (movable(overId)) to = order.indexOf(overId)
+   else {
+      const before = shownIds.slice(0, overAt).filter(movable).length
+      to = from < before ? before - 1 : before
+   }
+   const next = [...order]
+   next.splice(to, 0, next.splice(from, 1)[0])
+
+   // write the new order back into the slots these tasks hold in the full list
+   const inOrder = new Set(order)
+   let k = 0
+   return taskList.map(t => inOrder.has(t.id) ? byId.get(next[k++]) : t)
+}
+
 // a fixed day for a backlog task, null clears it
 export function withActivationDate(taskList, id, date) {
    return taskList.map(t => t.id === id && t.list === BACKLOG

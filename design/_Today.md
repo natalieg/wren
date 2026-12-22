@@ -1,6 +1,17 @@
 
+### 🤖 Next Up limit: `feat/nextup-limit` — 2026-12-22 · PRIO
+Steps 1–2 committed, step 3 (`2×` counter) and the drag fix are not yet. Not live until the drag bugs are gone. Details: `decisions.md` (2026-12-22).
+
+- [ ] 🤖 bug: dragging tasks out of the Tomorrow box doesn't work (fixed dates and habits)
+- [ ] 🤖 bug: no visual feedback anymore when a dragged task targets the box (placeholder off since the flicker fix)
+- [ ] 🤖 test drag & drop in detail: within the box, box ↔ waiting, onto dated rows, from Next Week / Someday
+- [ ] 🤖 known gap: dragging from the day list into Next Up doesn't count as postponed (only `b`, menu and "Clear day" do)
+- [ ] 🤖 4. Next Week: soft date in 7 days, back to the end of Next Up; dated tasks move closer (3/7 days); settings panel on the Backlog page
+- [ ] 🤖 after the topic: habits in the box like fixed tomorrow, dragging them out sets a date (open question)
+
 ### 🤖 Best of both: `visuals` branch — 2026-12-21
 Take the sidebar and the input row, keep my own list. One mini step at a time: small diff, look at it together, test, commit, then the next one. `visuals` stays untouched as reference.
+🤖 Steps 1–8 merged as 0.10.0 (PR #16), open leftovers are in the roadmap too.
 
 - [x] 🤖 1. new branch from `main`, bring over only the sidebar commit (`41aad07`)
 - [x] 🤖 2. task input: arrow inside the name field, "min" inside the time field (`TaskInput.jsx`)

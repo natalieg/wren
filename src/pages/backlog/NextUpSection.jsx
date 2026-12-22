@@ -22,7 +22,7 @@ export default function NextUpSection({ plan, taskActions, renderChip }) {
                </div>
                <LimitControl mode={mode} limit={limit} onChange={setLimit} />
             </div>
-            <TaskGroup tasks={coming} groupId={groupId} {...taskActions} showEstimate={false} renderExtra={renderChip} />
+            <TaskGroup tasks={coming} groupId={groupId} {...taskActions} showEstimate={false} renderExtra={renderChip} placeholder={false} />
             {coming.length === 0 &&
                <p className='text-sm text-text-secondary text-center py-1'>Nothing from the backlog tomorrow.</p>}
             {over && !!limit &&
@@ -34,7 +34,7 @@ export default function NextUpSection({ plan, taskActions, renderChip }) {
                   <span className='font-bold'>waiting</span>
                   <span>{waiting.length} tasks · {formatTime(sumMinutes(waiting))} · all through by {dayLabel(lastDay, today)}</span>
                </div>
-               <TaskGroup tasks={waiting} groupId={groupId} {...taskActions} showEstimate={false} renderExtra={renderChip} />
+               <TaskGroup tasks={waiting} groupId={groupId} {...taskActions} showEstimate={false} renderExtra={renderChip} placeholder={false} />
             </div>}
       </TaskDropZone>
    )

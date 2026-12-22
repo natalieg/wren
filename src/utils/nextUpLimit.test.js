@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { planNextUp, splitNextUp, withActivationDate, dayLabel, LIMIT_HOURS, LIMIT_TASKS } from './nextUpLimit'
+import { planNextUp, splitNextUp, withActivationDate, reorderNextUp, dayLabel, LIMIT_HOURS, LIMIT_TASKS } from './nextUpLimit'
 import { ACTIVE, BACKLOG, NEXTUP, NEXTWEEK } from './constants'
 
 const DAY = '2026-12-23'
@@ -79,6 +79,33 @@ describe('splitNextUp', () => {
       const { waiting } = splitNextUp(tasks, { mode: LIMIT_TASKS, limit: 1 }, DAY)
       // day 1: T1 · day 2: T4 (fixed) + nothing else fits · day 3: T2 · day 4: T3
       expect(waiting.map(t => t.id)).toEqual([4, 2, 3])
+   })
+})
+
+describe('reorderNextUp', () => {
+   const ids = (list) => list.map(t => t.id)
+   // shown: 1, D(dated), 2, 3 — stored with D last
+   const tasks = [task(1), task(2), task(3), dated(9, '2026-12-24', 30, NEXTUP)]
+   const shown = [1, 9, 2, 3]
+
+   it('moves an undated task among the undated ones', () => {
+      expect(ids(reorderNextUp(tasks, shown, 3, 1))).toEqual([3, 1, 2, 9])
+   })
+
+   it('lands right after a dated row, from above', () => {
+      expect(ids(reorderNextUp(tasks, shown, 1, 9))).toEqual([1, 2, 3, 9])
+   })
+
+   it('lands right after a dated row, from below', () => {
+      expect(ids(reorderNextUp(tasks, shown, 3, 9))).toEqual([1, 3, 2, 9])
+   })
+
+   it('puts a drop on the bare list at the end', () => {
+      expect(ids(reorderNextUp(tasks, shown, 1, 'backlog:nextUp'))).toEqual([2, 3, 1, 9])
+   })
+
+   it('leaves dated tasks and other lists alone', () => {
+      expect(reorderNextUp(tasks, shown, 9, 1)).toBe(tasks)
    })
 })
 

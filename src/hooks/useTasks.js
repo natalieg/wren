@@ -4,7 +4,7 @@ import useTimeTracking from './useTimeTracking'
 import useTaskRollover from './useTaskRollover'
 import { DONE, ACTIVE, BACKLOG, NEXTUP } from '../utils/constants'
 import reorderTasks, { groupKey, isGroupKey } from '../utils/reorderTasks'
-import { applyListChange, entersAtEnd } from '../utils/taskTransitions'
+import { applyListChange, entersAtEnd, entersAtStart } from '../utils/taskTransitions'
 import calculateEstimates from '../utils/taskEstimates'
 import { newTaskId } from '../utils/taskId'
 import { reviveOrphanedHabits, setHabitRhythm, patchHabit, carriesNotes, shiftHabitCount } from '../utils/recurring'
@@ -16,7 +16,7 @@ import useStorageSync from './useStorageSync'
 import { playFinishedSound } from '../utils/playSound'
 import { loadSettings } from '../utils/settings'
 import { addTrackedToday } from '../utils/trackedByDay'
-import { withActivationDate } from '../utils/nextUpLimit'
+import { withActivationDate, reorderNextUp } from '../utils/nextUpLimit'
 import { BLOCK, isBlock, activeBlockIds, releaseOpenMembers, adoptIntoBlock, waitsForBlock } from '../utils/blocks'
 
 const NO_PROJECTS = new Set()
@@ -98,9 +98,10 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0 } = {}) 
       }
 
       setTaskList(currentTaskList => {
-         const moved = entersAtEnd(target)
-            ? [...currentTaskList.filter(t => t.id !== id), next]
-            : currentTaskList.map(t => t.id === id ? next : t)
+         const rest = currentTaskList.filter(t => t.id !== id)
+         const moved = entersAtEnd(target) ? [...rest, next]
+            : entersAtStart(target, task.list) ? [next, ...rest]
+               : currentTaskList.map(t => t.id === id ? next : t)
          // a finished block lets its open tasks go back onto the day list
          return isBlock(task) && target === DONE ? releaseOpenMembers(moved, id) : moved
       })
@@ -152,6 +153,9 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0 } = {}) 
 
    // fixed day a backlog task comes into the day list, null clears it
    const setActivationDate = (id, date) => setTaskList(prev => withActivationDate(prev, id, date))
+   // Next Up drag in the order it's shown on the Backlog page, see utils/nextUpLimit
+   const reorderNextUpShown = (shownIds, activeId, overId) =>
+      setTaskList(prev => reorderNextUp(prev, shownIds, activeId, overId))
 
    // starts tracking a task, moving it to active if it was parked
    const startTracking = (id) => {
@@ -298,9 +302,12 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0 } = {}) 
 
    const moveAllTasksToNextUp = () => {
       //move all active tasks except if a task is currently running; blocks stay on the day
-      setTaskList(currentTaskList =>
-         currentTaskList.map(t => t.list === ACTIVE && t.id !== runningTaskId && !isBlock(t) ? applyListChange(t, BACKLOG, { bucket: NEXTUP }) : t)
-      )
+      // they go to the front of Next Up, in their day order
+      setTaskList(currentTaskList => {
+         const leaves = (t) => t.list === ACTIVE && t.id !== runningTaskId && !isBlock(t)
+         const parked = currentTaskList.filter(leaves).map(t => applyListChange(t, BACKLOG, { bucket: NEXTUP }))
+         return [...parked, ...currentTaskList.filter(t => !leaves(t))]
+      })
       updateActionTime()
    }
 
@@ -360,6 +367,7 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0 } = {}) 
       toggleActive,
       toggleNoteSynch,
       setActivationDate,
+      reorderNextUpShown,
       moveTaskToList,
       handleAddTask,
       handleAddBlock,

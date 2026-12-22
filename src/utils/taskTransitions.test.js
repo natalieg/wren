@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { applyListChange, entersAtEnd } from './taskTransitions'
+import { applyListChange, entersAtEnd, entersAtStart } from './taskTransitions'
 import { ACTIVE, BACKLOG, DONE, NEXTUP, SOMEDAY } from './constants'
 
 const activeTask = { id: 1, label: 'A', time: 10, list: ACTIVE }
@@ -61,6 +61,16 @@ describe('applyListChange', () => {
          expect(next.backlog).toEqual({ bucket: SOMEDAY, activationDate: '2026-09-01' })
       })
 
+      it('counts a postpone when the task leaves the day list', () => {
+         expect(applyListChange(activeTask, BACKLOG).postponed).toBe(1)
+         expect(applyListChange({ ...activeTask, postponed: 2 }, BACKLOG).postponed).toBe(3)
+      })
+
+      it('does not count un-finishing back into the backlog as a postpone', () => {
+         const done = applyListChange(backlogTask, DONE)
+         expect(applyListChange(done, BACKLOG).postponed).toBeUndefined()
+      })
+
       it('is a no-op within the backlog — bucket changes are not a list change', () => {
          expect(applyListChange(backlogTask, BACKLOG, { bucket: NEXTUP })).toBe(backlogTask)
       })
@@ -116,5 +126,12 @@ describe('entersAtEnd', () => {
    it('is false for lists that keep the task in place', () => {
       expect(entersAtEnd(BACKLOG)).toBe(false)
       expect(entersAtEnd(DONE)).toBe(false)
+   })
+})
+
+describe('entersAtStart', () => {
+   it('puts tasks postponed from the day list at the front of the backlog', () => {
+      expect(entersAtStart(BACKLOG, ACTIVE)).toBe(true)
+      expect(entersAtStart(BACKLOG, DONE)).toBe(false)
    })
 })

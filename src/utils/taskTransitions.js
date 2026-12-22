@@ -23,15 +23,18 @@ export const listRules = {
       position: 'end',
    },
    [BACKLOG]: {
-      // parking takes a task out of its time block
+      // parking takes a task out of its time block; leaving the day list counts as postponed
       enter: (t, from, opts = {}) => ({
          ...t,
+         ...(from === ACTIVE ? { postponed: (t.postponed ?? 0) + 1 } : {}),
          blockId: undefined,
          backlog: {
             bucket: opts.bucket ?? t.backlog?.bucket ?? NEXTUP,
             activationDate: t.backlog?.activationDate ?? null,
          },
       }),
+      // postponed tasks were picked for a day once, so they go back to the front
+      startFrom: ACTIVE,
    },
 }
 
@@ -48,4 +51,9 @@ export function applyListChange(task, target, opts = {}) {
 // Check if target list positions task at end
 export function entersAtEnd(target) {
    return listRules[target]?.position === 'end'
+}
+
+// Check if a task coming from `from` goes to the front of target
+export function entersAtStart(target, from) {
+   return listRules[target]?.startFrom === from
 }
