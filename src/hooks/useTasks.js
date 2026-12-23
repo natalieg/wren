@@ -99,12 +99,14 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
       }
 
       if (task.list === DONE) removeFromHistory(id)
-      // the entry misses seconds still sitting in the running timer — the flush below
-      // can only land on the next render. Known, pre-dates the transition rewrite
       if (target === DONE) {
+         // seconds still in the running timer reach the task on the flush below, too late for the history
+         const seconds = id === runningTaskId ? trackedSeconds : 0
+         const entry = addTrackedToday({ ...next, trackedTime: (next.trackedTime || 0) + seconds },
+            seconds, Date.now(), loadSettings().rolloverHour)
          // a block's history entry is only its general time, never its planned duration
-         if (!isBlock(next)) addToHistory(next)
-         else if ((next.trackedTime || 0) >= 60) addToHistory({ ...next, time: 0 })
+         if (!isBlock(next)) addToHistory(entry)
+         else if (entry.trackedTime >= 60) addToHistory({ ...entry, time: 0 })
          playFinishedSound()
       }
 

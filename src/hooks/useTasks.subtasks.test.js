@@ -48,6 +48,18 @@ describe('useTasks: subtasks and done for today', () => {
       vi.useRealTimers()
    })
 
+   it('finishing a running task takes its last seconds into the history', () => {
+      vi.useFakeTimers()
+      const { run } = setup([task(1)])
+      run('startTracking', 1)
+      act(() => { vi.advanceTimersByTime(120 * 1000) })
+      run('toggleDone', 1)
+      const [entry] = JSON.parse(localStorage.getItem('history'))[0].tasks
+      expect(entry.trackedTime).toBe(120)
+      expect(Object.values(entry.trackedByDay)).toEqual([120])
+      vi.useRealTimers()
+   })
+
    it('play on the task picks an open subtask, unless the setting says otherwise', () => {
       const { result, run } = setup([task(1, { subtasks: [...subtasks, { id: 'b', label: 'b' }] })])
       run('startTracking', 1)

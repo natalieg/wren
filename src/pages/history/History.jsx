@@ -1,12 +1,16 @@
+import { useContext } from 'react'
 import DocWrapper from '../../components/DocWrapper'
+import TasksContext from '../../context/TasksContext'
 import useHistoryContext from '../../hooks/useHistoryContext'
 import DayEntry from './DayEntry'
 import WeekOverview from './WeekOverview'
 import { groupHistoryByWeek } from '../../utils/weekStats'
+import { historyByDay } from '../../utils/workdays'
 
 export default function History() {
    const { history } = useHistoryContext()
-   const weeks = groupHistoryByWeek(history)
+   const { taskList } = useContext(TasksContext)
+   const weeks = groupHistoryByWeek(historyByDay(history, taskList))
 
    return (
       <DocWrapper header='History'>

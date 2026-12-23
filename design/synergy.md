@@ -60,6 +60,7 @@ A block is a task with `kind: 'block'`, its members point to it with `blockId`.
 
 ## ✅ History
 - A copy of the task at the moment it was finished. Later edits to a finished task don't reach it.
+- **Shown by day worked:** a task appears on every day it was tracked (`trackedByDay`), finished or not. Only computed for the page (`utils/workdays.js`), so deleting an open task removes its "worked on" days too.
 - **Affects:** habit strip, project time, week overview
 - **Affected by:** finishing, undoing, ticking a past habit day. Deleting a task or habit leaves it alone.
 
@@ -89,6 +90,11 @@ A task always has its own planned time. It's only empty when someone clears it o
 - **Next habit round:** keeps them unticked, unless "Sync Notes" is off.
 - **Affects:** planned time, progress bar, counter in the task row. Ticks never count as tracked time.
 - **"Done for today"** (`backlog.restDay`): worked on but not finished, waits at the top of Next Up. Doesn't count as postponed.
+
+## ✅ Time left over several days
+- A row shows today's time and what was left this morning (`onDay` in `utils/trackedByDay.js`). The edit modal keeps the whole task.
+- **Affects:** day total (done / left), time blocks, the Next Up hour limit
+- Time from before the split existed has no day and counts as today's.
 
 ## 💭 Spreading a task over days
 - **Settings:** the sync default belongs to the task list's own settings panel (like on the backlog), not the general settings.

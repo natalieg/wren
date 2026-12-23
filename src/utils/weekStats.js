@@ -31,9 +31,9 @@ export function groupHistoryByWeek(history) {
 
 function dayStats(entry) {
    if (!entry) return { focusedMinutes: 0, breakMinutes: 0, taskCount: 0 }
-   const focusedMinutes = entry.tasks.reduce((total, task) => total + effectiveMinutes(task.trackedTime, task.time), 0)
+   const focusedMinutes = entry.tasks.reduce((total, task) => total + (task.minutes ?? effectiveMinutes(task.trackedTime, task.time)), 0)
    const breakSeconds = (entry.breaks || []).reduce((total, b) => total + b.trackedTime, 0)
-   return { focusedMinutes, breakMinutes: secondsToMinutes(breakSeconds), taskCount: entry.tasks.length }
+   return { focusedMinutes, breakMinutes: secondsToMinutes(breakSeconds), taskCount: entry.tasks.filter(t => !t.workedOn).length }
 }
 
 // gives ratio in percentage

@@ -1,5 +1,26 @@
 import { describe, it, expect } from 'vitest'
-import { addTrackedToday } from './trackedByDay'
+import { ACTIVE, DONE } from './constants'
+import { addTrackedToday, minutesOpen, onDay } from './trackedByDay'
+
+describe('onDay', () => {
+   const task = { time: 180, list: ACTIVE, trackedTime: 6000, trackedByDay: { 'Mon Oct 19 2026': 3600, 'Tue Oct 20 2026': 1800, 'Wed Oct 21 2026': 600 } }
+
+   it('only that day counts, planned is what was left that morning', () => {
+      expect(onDay(task, 'Wed Oct 21 2026')).toMatchObject({ trackedTime: 600, time: 90 })
+      expect(onDay({ ...task, time: 60 }, 'Wed Oct 21 2026').time).toBe(0)
+      expect(minutesOpen(task)).toBe(80)
+   })
+
+   it('a finished task without time on its last day adds nothing there', () => {
+      const done = { time: 180, list: DONE, trackedTime: 3600, trackedByDay: { 'Mon Oct 19 2026': 3600 } }
+      expect(onDay(done, 'Tue Oct 20 2026')).toMatchObject({ trackedTime: 0, time: 0 })
+   })
+
+   it('leaves tasks alone that never saw another day', () => {
+      const undated = { time: 30, list: ACTIVE, trackedTime: 600 }
+      expect(onDay(undated, 'Wed Oct 21 2026')).toBe(undated)
+   })
+})
 
 const morning = new Date(2026, 9, 20, 10, 0).getTime()
 const today = new Date(2026, 9, 20).toDateString()

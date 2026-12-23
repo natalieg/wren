@@ -1,5 +1,6 @@
 import { ACTIVE, BACKLOG, NEXTUP, DONE } from './constants'
 import { secondsToMinutes, minutesToSeconds, effectiveMinutes } from './formatTime'
+import { onTheirDay } from './trackedByDay'
 
 export const BLOCK = 'block'
 export const BLOCK_PREFIX = `${BLOCK}:`
@@ -35,7 +36,7 @@ const doneOrLiveSeconds = (task, ctx) => task.list === DONE
 
 // header numbers for a block; members include its finished tasks
 export function blockStats(block, taskList, ctx) {
-   const members = membersOf(block.id, taskList)
+   const members = onTheirDay(membersOf(block.id, taskList))
    const durationMinutes = parseInt(block.time) || 0
    const plannedMinutes = members.reduce((sum, t) => sum + (parseInt(t.time) || 0), 0)
    const generalSeconds = liveSeconds(block, ctx)
@@ -99,21 +100,23 @@ export function adoptIntoBlock(taskList, block, opts) {
 }
 
 // TimeProgress "left": a block counts as its open tasks or its remaining duration, whichever is bigger
+// Time worked on earlier days is off the table for both numbers, see utils/trackedByDay
 export function minutesLeft(openTasks, finishedTasks) {
    const blockIds = activeBlockIds(openTasks)
-   return openTasks.reduce((sum, t) => {
+   const open = onTheirDay(openTasks)
+   return open.reduce((sum, t) => {
       if (blockIdOf(t, blockIds)) return sum
       if (!isBlock(t)) return sum + (parseInt(t.time) || 0)
-      const open = membersOf(t.id, openTasks).reduce((s, m) => s + (parseInt(m.time) || 0), 0)
-      const done = membersOf(t.id, finishedTasks).reduce((s, m) => s + effectiveMinutes(m.trackedTime, parseInt(m.time) || 0), 0)
+      const planned = membersOf(t.id, open).reduce((s, m) => s + (parseInt(m.time) || 0), 0)
+      const done = membersOf(t.id, onTheirDay(finishedTasks)).reduce((s, m) => s + effectiveMinutes(m.trackedTime, parseInt(m.time) || 0), 0)
       const rest = (parseInt(t.time) || 0) - done - secondsToMinutes(t.trackedTime || 0)
-      return sum + Math.max(open, rest, 0)
+      return sum + Math.max(planned, rest, 0)
    }, 0)
 }
 
 // TimeProgress "done": a finished block only counts its real general time, never its duration
 export function minutesDone(finishedTasks) {
-   return finishedTasks.reduce((sum, t) => sum + (isBlock(t)
+   return onTheirDay(finishedTasks).reduce((sum, t) => sum + (isBlock(t)
       ? secondsToMinutes(t.trackedTime || 0)
       : effectiveMinutes(t.trackedTime, parseInt(t.time) || 0) || 0), 0)
 }

@@ -4,7 +4,7 @@ import { formatTimeWithSeconds, secondsToMinutes, formatTime, effectiveMinutes }
 // tabular-nums is a no-op in Quicksand (no tabular figures) — see index.css .tnum
 const style = 'w-24 bg-border-soft text-text-primary px-1 rounded-sm select-none text-center leading-none py-1 flex items-center justify-center tabular-nums tnum '
 
-export default function TimeFlag({ tracked, time, isTracking, isFinished }) {
+export default function TimeFlag({ tracked, time, isTracking, isFinished, tip }) {
    const show = isTracking || tracked > 0
    const formatedTime = formatTimeWithSeconds(tracked)
    const formatedTracked = show ? <span className='pr-0.5'>{formatedTime} ▴ </span> : ""
@@ -19,7 +19,7 @@ export default function TimeFlag({ tracked, time, isTracking, isFinished }) {
    )
 
    return (
-      <div className={`${style} text-sm `}>
+      <div className={`${style} text-sm `} data-tip={tip}>
          {!isFinished && formatedTracked}{!isFinished && time}
          {isFinished && finishedFormat}
       </div>

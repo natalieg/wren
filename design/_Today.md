@@ -11,7 +11,9 @@
 	- 🤖 new look after design round 3, test in browser: subtasks + notes left, timer and settings as plain text right. A new option is one more `RailItem`
 	- 🤖 real subtasks (`utils/subtasks.js`), `[] sketch 30m` + Enter, "Turn x checkboxes into subtasks", "Sync time", "Done for today" (modal + right click)
 	- 🤖 built, test in browser: play per subtask. One timer, the seconds count for the subtask and the task
-	- [ ] 🤖 next steps: time left in the list + history per day · big mode with day plan
+	- 🤖 built, test in browser: the list shows today's time and what's left, the history shows a task on every day it was worked on
+	- 🤖 bug, found on the way: finishing a running task lost its last minutes (up to 5) in the history
+	- [ ] 🤖 next step: big mode with day plan
 	- [ ] 🤖 hint / warning when ticking off a task with open subtasks
 - [x] 🤖 backlog: Tomorrow box shows the weekday like the other days, "Show days as" in the backlog settings
 - [x] 🤖 `synergy.md`: what affects what, with a checklist for new features
