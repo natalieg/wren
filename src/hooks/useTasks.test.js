@@ -377,6 +377,15 @@ describe('useTasks', () => {
       expect(copy.previousList).toBeUndefined()
     })
 
+    it('a copy keeps the bucket, but not the date or the postponed count', () => {
+      const { result } = load([{ id: 1, label: 'A', time: 10, list: BACKLOG, postponed: 3, backlog: { bucket: SOMEDAY, activationDate: '2999-01-01' } }])
+      act(() => { result.current.taskActions.handleCopyTask(1) })
+      const copy = result.current.taskList.find(t => t.id !== 1)
+      expect(copy.postponed).toBeUndefined()
+      expect(copy.backlog).toMatchObject({ bucket: SOMEDAY, activationDate: null })
+      expect(result.current.taskList.find(t => t.id === 1)).toMatchObject({ postponed: 3, backlog: { activationDate: '2999-01-01' } })
+    })
+
     it('a task leaves its block when it moves to another project', () => {
       const { result } = load([
         { id: 'b', kind: BLOCK, label: 'B', time: 60, list: ACTIVE, project: 'p1' },
@@ -421,6 +430,23 @@ describe('useTasks', () => {
       expect(result.current.taskList).toHaveLength(1)
       expect(result.current.taskList[0]).toMatchObject({
         list: ACTIVE, recurring: { count: 3, pauses: [{ from: '2026-08-05', to: '2026-08-08' }] },
+      })
+    })
+
+    it('comes back on its own on the "back on" day, not before', () => {
+      const first = loadOn('2026-08-05', [open])
+      act(() => { first.result.current.taskActions.pauseHabit('h') })
+      act(() => { first.result.current.taskActions.setPauseUntil('h', '2026-08-08') })
+      first.unmount()
+
+      const second = loadOn('2026-08-07')
+      expect(second.result.current.taskList.map(t => t.list)).toEqual([PAUSED])
+      second.unmount()
+
+      const { result } = loadOn('2026-08-08')
+      expect(result.current.taskList).toHaveLength(1)
+      expect(result.current.taskList[0]).toMatchObject({
+        list: ACTIVE, recurring: { pauses: [{ from: '2026-08-05', to: '2026-08-08' }] },
       })
     })
 

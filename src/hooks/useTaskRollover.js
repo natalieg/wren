@@ -2,7 +2,7 @@ import useDayActions from './useDayActions'
 import { loadSettings } from '../utils/settings'
 import { ACTIVE, BACKLOG, DONE, NEXTUP, NEXTWEEK } from '../utils/constants'
 import { applyListChange } from '../utils/taskTransitions'
-import { isRecurring, nextOccurrence, hasOpenOccurrence, reviveOrphanedHabits, nextDueDay, rhythmOf } from '../utils/recurring'
+import { isRecurring, nextOccurrence, hasOpenOccurrence, reviveOrphanedHabits, nextDueDay, rhythmOf, resumeDueHabits } from '../utils/recurring'
 import { logicalDayKey, addDays } from '../utils/rollover'
 import { clearStalePins } from '../utils/pins'
 import { planNextUp, isNextUp } from '../utils/nextUpLimit'
@@ -89,6 +89,13 @@ function useTaskRollover(setTaskList) {
     setTaskList(currentTaskList => returnSoftDated(currentTaskList, today))
   }
 
+  // Paused habits with a "back on" day return on their own
+  const resumePausedHabits = () => {
+    const { rolloverHour } = loadSettings()
+    const today = logicalDayKey(new Date(), rolloverHour)
+    setTaskList(currentTaskList => resumeDueHabits(currentTaskList, today, rolloverHour))
+  }
+
   // Expired pins are removed, the old time moves into the notes
   const clearExpiredPins = () => {
     setTaskList(currentTaskList => clearStalePins(currentTaskList, Date.now()))
@@ -97,7 +104,7 @@ function useTaskRollover(setTaskList) {
   return useDayActions({
     // Order matters: copy before delete so source tasks exist for copying
     // returning after promoting: a task back from Next Week waits in Next Up for planning first
-    onRollover: () => { advanceDatedTasks(); promoteNextUpTasks(); activateDueTasks(); returnSoftDatedTasks(); copyRecurringTasks(); deleteFinishedTasksOnRollover(); clearExpiredPins(); }
+    onRollover: () => { advanceDatedTasks(); promoteNextUpTasks(); activateDueTasks(); returnSoftDatedTasks(); resumePausedHabits(); copyRecurringTasks(); deleteFinishedTasksOnRollover(); clearExpiredPins(); }
   })
 }
 

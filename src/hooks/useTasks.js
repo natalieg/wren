@@ -7,7 +7,7 @@ import reorderTasks, { groupKey, isGroupKey } from '../utils/reorderTasks'
 import { applyListChange, entersAtEnd, entersAtStart, countDragPostpone } from '../utils/taskTransitions'
 import calculateEstimates from '../utils/taskEstimates'
 import { newTaskId } from '../utils/taskId'
-import { reviveOrphanedHabits, setHabitRhythm, patchHabit, carriesNotes, shiftHabitCount, endHabit, pauseHabit, resumeHabit, endPause } from '../utils/recurring'
+import { reviveOrphanedHabits, setHabitRhythm, patchHabit, carriesNotes, shiftHabitCount, endHabit, pauseHabit, resumeHabit, endPause, setPauseUntil } from '../utils/recurring'
 import { backfillEntry, habitEntriesOn } from '../utils/habitDays'
 import { logicalDayKey } from '../utils/rollover'
 import { getNextCopyTitle, getPrevCopyIndex, getOpenCopies } from './useTaskCopy'
@@ -221,6 +221,9 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
          trackedByDay: undefined,
          finishedTimestamp: undefined,
          runningTaskId: undefined,
+         // a copy starts unplanned: no postponed count, no dates
+         postponed: undefined,
+         ...(sourceTask.backlog ? { backlog: { ...sourceTask.backlog, activationDate: null, softDate: null } } : {}),
          // copying a finished task means doing it again
          ...(sourceTask.list === DONE ? { list: ACTIVE, previousList: undefined } : {}),
       }
@@ -248,6 +251,8 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
       setTaskList(prev => resumeHabit(prev, habitId, logicalToday(), loadSettings().rolloverHour))
       updateActionTime()
    }
+
+   const handlePauseUntil = (habitId, date) => setTaskList(prev => setPauseUntil(prev, habitId, date))
 
    const toggleHabitNotes = (habitId) => {
       setTaskList(prev => {
@@ -417,6 +422,7 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
       deleteHabit,
       pauseHabit: handlePauseHabit,
       resumeHabit: handleResumeHabit,
+      setPauseUntil: handlePauseUntil,
       handleFieldChange,
       changeHabitRhythm,
       toggleHabitNotes,

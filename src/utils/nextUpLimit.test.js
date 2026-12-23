@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { planNextUp, splitNextUp, withActivationDate, reorderNextUp, dayLabel, LIMIT_HOURS, LIMIT_TASKS } from './nextUpLimit'
+import { planNextUp, splitNextUp, withActivationDate, reorderNextUp, dayLabel, dayName, estimatedDay, SHOW_DATE, LIMIT_HOURS, LIMIT_TASKS } from './nextUpLimit'
 import { ACTIVE, BACKLOG, NEXTUP, NEXTWEEK } from './constants'
 
 const DAY = '2026-12-23'
@@ -135,10 +135,45 @@ describe('withActivationDate', () => {
    })
 })
 
+describe('estimatedDay', () => {
+   const undated = (id, backlog) => ({ id, time: 10, list: BACKLOG, backlog })
+   const limit = { mode: LIMIT_TASKS, limit: 1 }
+
+   it('is the forecast in Next Up and the soft date in Next Week', () => {
+      const list = [undated(1, { bucket: NEXTUP }), undated(2, { bucket: NEXTUP }), undated(3, { bucket: NEXTWEEK, softDate: '2026-12-29' })]
+      expect(list.map(t => estimatedDay(t, list, limit, DAY))).toEqual(['2026-12-23', '2026-12-24', '2026-12-29'])
+   })
+
+   it('stays empty for fixed dates, Someday, habits and the day list', () => {
+      const list = [
+         undated(1, { bucket: NEXTUP, activationDate: '2026-12-30' }),
+         undated(2, { bucket: 'someday' }),
+         { ...undated(3, { bucket: NEXTUP }), recurring: { active: true, id: 'h' } },
+         { id: 4, time: 10, list: ACTIVE },
+      ]
+      expect(list.map(t => estimatedDay(t, list, limit, DAY))).toEqual([null, null, null, null])
+   })
+})
+
 describe('dayLabel', () => {
    it('names tomorrow, weekdays within a week, dates further out', () => {
       expect(dayLabel('2026-12-23', '2026-12-22')).toBe('tomorrow')
       expect(dayLabel('2026-12-25', '2026-12-22')).toBe('Fri')
-      expect(dayLabel('2027-01-03', '2026-12-22')).toBe('03.01.')
+      expect(dayLabel('2027-01-03', '2026-12-22')).toBe('Sun, 03.01.')
+   })
+
+   it('full adds the date to near days too, for everything from Next Week on', () => {
+      expect(dayLabel('2026-12-25', '2026-12-22', undefined, { full: true })).toBe('Fri, 25.12.')
+      expect(dayLabel('2026-12-25', '2026-12-22', SHOW_DATE, { full: true })).toBe('25.12.')
+   })
+
+   it('shows dates everywhere when preferred, tomorrow keeps its name', () => {
+      expect(dayLabel('2026-12-23', '2026-12-22', SHOW_DATE)).toBe('tomorrow')
+      expect(dayLabel('2026-12-25', '2026-12-22', SHOW_DATE)).toBe('25.12.')
+   })
+
+   it('dayName also names tomorrow, for the box title', () => {
+      expect(dayName('2026-12-23', '2026-12-22')).toBe('Wed')
+      expect(dayName('2026-12-23', '2026-12-22', SHOW_DATE)).toBe('23.12.')
    })
 })

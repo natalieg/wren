@@ -102,8 +102,25 @@ export function pauseHabit(taskList, habitId, today) {
 export function endPause(taskList, habitId, today) {
    const pauses = taskList.find(t => t.recurring?.id === habitId)?.recurring.pauses ?? []
    return patchHabit(taskList, habitId, {
-      pauses: pauses.map(p => p.to ? p : { ...p, to: today }).filter(p => p.from !== p.to),
+      pauses: pauses.map(p => p.to ? p : { from: p.from, to: today }).filter(p => p.from !== p.to),
    })
+}
+
+// the running pause of a paused task, { from, until? }
+export const openPause = (task) => task?.list === PAUSED ? task.recurring?.pauses?.find(p => !p.to) : undefined
+
+/** The day a paused habit comes back on its own, null = open end. */
+export function setPauseUntil(taskList, habitId, date) {
+   const pauses = taskList.find(t => t.recurring?.id === habitId)?.recurring.pauses ?? []
+   return patchHabit(taskList, habitId, {
+      pauses: pauses.map(p => p.to ? p : { from: p.from, ...(date ? { until: date } : {}) }),
+   })
+}
+
+/** Resumes every habit whose pause is over. */
+export function resumeDueHabits(taskList, today, rolloverHour) {
+   const due = taskList.filter(t => openPause(t)?.until <= today).map(t => t.recurring.id)
+   return [...new Set(due)].reduce((list, habitId) => resumeHabit(list, habitId, today, rolloverHour), taskList)
 }
 
 /** Back from the pause: due today, unless it was done today or its weekdays say otherwise. */

@@ -1,10 +1,10 @@
-import { rhythmOf, rhythmLabel } from '../../utils/recurring'
+import { rhythmOf, rhythmLabel, openPause } from '../../utils/recurring'
 import { dayTitle } from '../../utils/habitDays'
 
 // a habit on break: nothing to tick, only the way back
 export default function PausedHabitRow({ habit, onEdit, resumeHabit }) {
    const { id, task, count } = habit
-   const since = task.recurring.pauses?.at(-1)?.from
+   const { from: since, until } = openPause(task) ?? {}
 
    return (
       <div onClick={onEdit} title='Edit habit' data-task-id={task.id} data-task-context='tasks'
@@ -12,7 +12,7 @@ export default function PausedHabitRow({ habit, onEdit, resumeHabit }) {
          <div className='flex flex-col'>
             <span className='font-medium text-text-muted'>{task.label}</span>
             <span className='text-xs text-text-muted'>
-               ↻ {rhythmLabel(rhythmOf(task.recurring))}{since && ` · paused since ${dayTitle(since)}`}
+               ↻ {rhythmLabel(rhythmOf(task.recurring))}{since && ` · paused since ${dayTitle(since)}`}{until && ` · back on ${dayTitle(until)}`}
             </span>
          </div>
          <div className='flex items-center gap-2'>

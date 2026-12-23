@@ -1,9 +1,14 @@
 import useSettingsContext from '../../hooks/useSettingsContext'
 import { WEEK_FROM_MONDAY, WEEK_IN_DAYS } from '../../utils/softDates'
+import { SHOW_DATE, SHOW_DAY } from '../../utils/nextUpLimit'
 
-const OPTIONS = [
+const WEEK_OPTIONS = [
    { value: WEEK_IN_DAYS, label: 'in 7 days' },
    { value: WEEK_FROM_MONDAY, label: 'next Monday' },
+]
+const DAY_OPTIONS = [
+   { value: SHOW_DAY, label: 'Fri' },
+   { value: SHOW_DATE, label: '25.12.' },
 ]
 
 // settings that only concern the backlog, right on the backlog page
@@ -17,17 +22,12 @@ export default function BacklogSettings() {
          <div className='flex flex-wrap items-center gap-2'>
             <span className='text-xs font-bold uppercase tracking-wider text-text-secondary'>Next Week means</span>
             <InfoTip text='Tasks you put there come back to the end of ⌈Next Up⌉ that day.' />
-            {OPTIONS.map(({ value, label }) => {
-               const on = settings.nextWeekMode === value
-               return (
-                  <button key={value} type='button' aria-pressed={on}
-                     onClick={() => updateSetting('nextWeekMode', value)}
-                     className={`rounded-full border-(length:--border-w) px-3 py-0.5 text-xs font-bold
-                        ${on ? 'border-accent-muted bg-accent-soft/50 text-accent-primary' : 'border-border-soft text-text-secondary hover:text-text-primary'}`}>
-                     {label}
-                  </button>
-               )
-            })}
+            <Choice options={WEEK_OPTIONS} value={settings.nextWeekMode} onChange={v => updateSetting('nextWeekMode', v)} />
+         </div>
+         <div className='flex flex-wrap items-center gap-2'>
+            <span className='text-xs font-bold uppercase tracking-wider text-text-secondary'>Show days as</span>
+            <InfoTip text='From Next Week on, days always show the date too.' />
+            <Choice options={DAY_OPTIONS} value={settings.backlogDayStyle} onChange={v => updateSetting('backlogDayStyle', v)} />
          </div>
          <div className='flex flex-wrap items-center gap-2'>
             <span className='text-xs font-bold uppercase tracking-wider text-text-secondary'>Dated tasks move up</span>
@@ -39,6 +39,20 @@ export default function BacklogSettings() {
          </div>
       </div>
    )
+}
+
+// one of a few options, as pills
+function Choice({ options, value, onChange }) {
+   return options.map(option => {
+      const on = option.value === value
+      return (
+         <button key={option.value} type='button' aria-pressed={on} onClick={() => onChange(option.value)}
+            className={`rounded-full border-(length:--border-w) px-3 py-0.5 text-xs font-bold
+               ${on ? 'border-accent-muted bg-accent-soft/50 text-accent-primary' : 'border-border-soft text-text-secondary hover:text-text-primary'}`}>
+            {option.label}
+         </button>
+      )
+   })
 }
 
 // hints stay out of the way until asked for

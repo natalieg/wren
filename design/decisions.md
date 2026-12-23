@@ -66,3 +66,14 @@ Next Up stops pushing everything into the next day ("nicht auch noch einen eimer
 - **Backlog settings live on the Backlog page** (inline panel), not only in /settings ("das sind settings die nur 'backlog' was angehen"): limit, what Next Week means, the 3/7 day thresholds.
 - **Later:** custom buckets (name + horizon, e.g. Next Month 30d, Next Quarter 90d). Build buckets as a list with horizons from the start so this stays cheap. Open questions there: what happens to tasks when a bucket is deleted, and shortcuts 1/2/3.
 - **Habits stay out of this.** Waiting habit copies currently sit in Next Week with an `activationDate`. That's a workaround: they belong on the habit page, and a real "pause habit" goes to the habits roadmap.
+
+## Habits: pause as its own list (2026-12-23)
+
+A real pause, built before the DB after all.
+
+- **`paused` is a fourth list** next to active, backlog and done, not a flag on the habit. Every page already filters by list, so paused habits vanish from the day, the backlog and the projects without extra checks, and old habits need no migration.
+- **"Paused" means paused.** Habits waiting for their next day are active, they only wait ("'paused' sollen wirklich nur habits sein die aktiv den flag 'paused' haben").
+- **Same date field for both:** "From" on backlog tasks and "Back on" on paused habits play the same role, so they share place and look. Without a date the pause is open-ended.
+- **Pause periods are saved** (`recurring.pauses`), so the strip shows those days as rest instead of missed.
+- **Delete habit** ends it for good. Before, the safety net for cleared tasks brought it right back.
+- **No archive for now:** pause, retire (planned) and delete cover it.

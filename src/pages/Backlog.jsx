@@ -37,11 +37,11 @@ export default function Backlog() {
 
   const renderDragOverlay = (id) => {
     const task = backlogTasks.find((t) => t.id === id)
-    return task ? <DragPreview task={task} taskActions={taskActions} dropDateFor={plan.dropDateFor} today={plan.today} /> : null
+    return task ? <DragPreview task={task} taskActions={taskActions} dropDateFor={plan.dropDateFor} today={plan.today} dayStyle={plan.dayStyle} /> : null
   }
 
   const renderChip = (task) =>
-    <DateChip task={task} today={plan.today} forecastDay={plan.dayOf.get(task.id)} onSetDate={plan.setDate} />
+    <DateChip task={task} today={plan.today} dayStyle={plan.dayStyle} forecastDay={plan.dayOf.get(task.id)} onSetDate={plan.setDate} />
 
   // every bucket renders whether or not it holds anything — an empty bucket still has to
   // be a drop target, and a section that only appears once a drag starts would shift the

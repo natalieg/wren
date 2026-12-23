@@ -112,6 +112,13 @@
   border-radius: var(--radius-sm);
 }
 
+/* a suggested value that isn't saved yet */
+.input-estimate {
+  border-style: dashed;
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
 /* Read-only twin of .input — same box metrics, badge look instead of a field.
    Keeping the metrics identical is the point: swapping a field to view mode and
    back must not shift the layout. Same layer reasoning as .input-slim above. */

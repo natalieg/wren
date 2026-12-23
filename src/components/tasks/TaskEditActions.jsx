@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { PAUSED } from '../../utils/constants'
+import { DONE, PAUSED } from '../../utils/constants'
 import { isRecurring } from '../../utils/recurring'
 import DeleteHabitModal from './DeleteHabitModal'
 
@@ -19,7 +19,8 @@ export default function TaskEditActions({ task, taskActions, closeModal }) {
       <div className='flex flex-wrap justify-end gap-2 pt-2 border-t border-border-soft'>
          {isHabit && (task.list === PAUSED
             ? button('Resume habit', andClose(() => resumeHabit(habitId)))
-            : button('Pause habit', andClose(() => pauseHabit(habitId))))}
+            // stays open for the "back on" date; a finished task isn't the paused one, so that closes
+            : button('Pause habit', task.list === DONE ? andClose(() => pauseHabit(habitId)) : () => pauseHabit(habitId)))}
          {!isHabit && button('Duplicate', andClose(() => handleCopyTask(task.id)))}
          {isHabit
             ? button('Delete habit', () => setConfirming(true), 'text-failure')

@@ -7,7 +7,10 @@
 - [x] ❗duplicate sollte nicht nur bei tasks funktionieren die auf 'active' stehen
 	- 🤖 built, test in browser: works in the backlog too, the copy of a finished task lands on today
 - [x] nachpflegen: tasks zu projekten hinzufuegen im edit window
-	- 🤖 built, test in browser: edit modal now has project, rhythm, pause/resume, duplicate and delete. Function first, the look comes later
+	- 🤖 built, test in browser: edit modal now has project, date ("Date" / "Back on"), rhythm, pause/resume, duplicate and delete. Function first, the look comes later
+- [x] 🤖 backlog: Tomorrow box shows the weekday like the other days, "Show days as" in the backlog settings
+- [x] 🤖 `synergy.md`: what affects what, with a checklist for new features
+- [ ] 🤖 bug, found on the way: undoing or removing any finished task also deletes every day from the history that only has breaks (`removeFromHistory` in `useHistory.js`)
 
 - [ ] nachdenken: task der laenger als 2h dauert, wie koennen die stunden ueber mehrere tage verteilt dargestellt werden, so dass auch die history die tasks richtig abbildet, und der task auch eine eigene history besitzt
 

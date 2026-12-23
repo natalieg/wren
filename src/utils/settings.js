@@ -12,6 +12,8 @@ export const DEFAULT_SETTINGS = {
    nextUpLimit: 0,
    // habits have their own page, the backlog hides them unless switched on
    backlogShowHabits: false,
+   // near days on the backlog read as 'day' (Fri) or 'date' (25.12.)
+   backlogDayStyle: 'day',
    // Next Week tasks come back to Next Up 'days' (in 7 days) or 'monday' (next Monday)
    nextWeekMode: 'days',
    // dated backlog tasks move to Next Up / Next Week this many days before their day

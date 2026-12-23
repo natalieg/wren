@@ -2,9 +2,9 @@ import { useDndContext } from '@dnd-kit/core'
 import TaskGroup from '../../components/tasks/TaskGroup'
 import TaskDropZone from '../../components/tasks/TaskDropZone'
 import { BACKLOG, NEXTUP } from '../../utils/constants'
-import { sumMinutes, dayLabel } from '../../utils/nextUpLimit'
+import { sumMinutes, dayLabel, dayName } from '../../utils/nextUpLimit'
 import { isRecurring } from '../../utils/recurring'
-import { formatTime, formatDayMonth } from '../../utils/formatTime'
+import { formatTime } from '../../utils/formatTime'
 import LimitControl from './LimitControl'
 
 const groupId = `${BACKLOG}:${NEXTUP}`
@@ -12,7 +12,7 @@ const groupId = `${BACKLOG}:${NEXTUP}`
 // Next Up as "Tomorrow" box plus the waiting rest. Both are one list in the data,
 // so dragging across the box edge just reorders and decides what comes tomorrow.
 export default function NextUpSection({ plan, taskActions, renderChip }) {
-   const { coming, waiting, over, lastDay, mode, limit, setLimit, today, tomorrow, bumpToWaiting, skipHabit, hiddenHabits } = plan
+   const { coming, waiting, over, lastDay, mode, limit, setLimit, dayStyle, today, tomorrow, bumpToWaiting, skipHabit, hiddenHabits } = plan
    const overfull = over && !!limit
 
    const arrowBtn = (label, onClick, hoverOnly) => (
@@ -43,7 +43,7 @@ export default function NextUpSection({ plan, taskActions, renderChip }) {
             ${targetsBox ? 'border-accent-primary bg-accent-soft/60' : 'border-accent-muted bg-accent-soft/30'}`}>
             <div className='flex flex-wrap items-center justify-between gap-2 px-1'>
                <div className='flex flex-wrap items-baseline gap-x-3'>
-                  <h3 className='font-title text-base text-accent-primary'>Tomorrow · {formatDayMonth(new Date(`${tomorrow}T12:00`))}</h3>
+                  <h3 className='font-title text-base text-accent-primary'>Tomorrow · {dayName(tomorrow, today, dayStyle)}</h3>
                   <span className='text-sm text-text-secondary'>
                      {coming.length} tasks · {formatTime(sumMinutes(coming))}
                      {hiddenHabits > 0 && ` · +${hiddenHabits} habit${hiddenHabits > 1 ? 's' : ''}`}
@@ -61,7 +61,7 @@ export default function NextUpSection({ plan, taskActions, renderChip }) {
             <div className='flex flex-col gap-1'>
                <div className='flex flex-wrap items-baseline justify-between gap-2 px-1 text-sm text-text-secondary'>
                   <span className='font-bold'>waiting</span>
-                  <span>{waiting.length} tasks · {formatTime(sumMinutes(waiting))} · all through by {dayLabel(lastDay, today)}</span>
+                  <span>{waiting.length} tasks · {formatTime(sumMinutes(waiting))} · all through by {dayLabel(lastDay, today, dayStyle)}</span>
                </div>
                <TaskGroup tasks={waiting} groupId={groupId} {...taskActions} showEstimate={false} renderExtra={renderChip} placeholder={false} />
             </div>}
