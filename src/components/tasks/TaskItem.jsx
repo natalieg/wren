@@ -75,7 +75,7 @@ export default function TaskItem({ index, task, toggleDone, onDelete, deleteHabi
             {/* data-key has to match config/taskShortcuts */}
             <Checkbox id={id} onToggle={toggleDone} checked={done}
                data-tip={done ? 'Not done after all' : 'Mark as done'} data-key={done ? undefined : 'C'} />
-            {notes && notes?.length > 0 && <CompactCheckboxCount text={notes} />}
+            <CompactCheckboxCount text={notes} subtasks={task.subtasks} />
             {/* Recurring */}
             {task.recurring?.active && <SimpleTag value="↻" />}
             {/* Pinned start time, pink when the task before overruns into it */}

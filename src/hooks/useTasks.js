@@ -18,6 +18,7 @@ import { loadSettings } from '../utils/settings'
 import { addTrackedToday } from '../utils/trackedByDay'
 import { withActivationDate, reorderNextUp } from '../utils/nextUpLimit'
 import { withSoftDates, advanceDated } from '../utils/softDates'
+import { applySubtasks, setPlannedTime, setTimeSync, untickAll } from '../utils/subtasks'
 import { BLOCK, isBlock, activeBlockIds, releaseOpenMembers, adoptIntoBlock, waitsForBlock, leaveForeignBlock } from '../utils/blocks'
 
 const NO_PROJECTS = new Set()
@@ -156,11 +157,19 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
          const synchingOn = !task.noteSynch
          const familyIds = new Set([id, ...getOpenCopies(task.label, prev).map(c => c.id)])
          return prev.map(t => familyIds.has(t.id)
-            ? { ...t, noteSynch: synchingOn, notes: synchingOn ? task.notes : t.notes }
+            ? { ...t, noteSynch: synchingOn, ...(synchingOn ? { notes: task.notes, subtasks: task.subtasks } : {}) }
             : t)
       })
    }
 
+   // changes: { subtasks, notes? }, notes only when a line moved out of them
+   const setSubtasks = (id, changes) =>
+      setTaskList(prev => applySubtasks(prev, id, changes, loadSettings().syncSubtaskTime))
+   const setSubtaskTimeSync = (id, on) =>
+      setTaskList(prev => prev.map(t => t.id === id ? setTimeSync(t, on) : t))
+
+   // worked on but not finished: waits at the top of Next Up
+   const doneForToday = (id) => moveTaskToList(id, BACKLOG, { bucket: NEXTUP, restDay: logicalToday() })
 
    // fixed day a backlog task comes into the day list, null clears it
    const setActivationDate = (id, date) => setTaskList(prev => withActivationDate(prev, id, date))
@@ -223,9 +232,9 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
          runningTaskId: undefined,
          // a copy starts unplanned: no postponed count, no dates
          postponed: undefined,
-         ...(sourceTask.backlog ? { backlog: { ...sourceTask.backlog, activationDate: null, softDate: null } } : {}),
+         ...(sourceTask.backlog ? { backlog: { ...sourceTask.backlog, activationDate: null, softDate: null, restDay: undefined } } : {}),
          // copying a finished task means doing it again
-         ...(sourceTask.list === DONE ? { list: ACTIVE, previousList: undefined } : {}),
+         ...(sourceTask.list === DONE ? { list: ACTIVE, previousList: undefined, subtasks: untickAll(sourceTask.subtasks) } : {}),
       }
       const copyIndex = getPrevCopyIndex(sourceTask.label, taskList)
       setTaskList(prev => {
@@ -277,10 +286,11 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
    }
 
    const handleFieldChange = (id, field, value) => {
-      const { rolloverHour } = loadSettings()
+      const { rolloverHour, syncSubtaskTime } = loadSettings()
       // a hand-edited trackedTime books the difference on today, so weekly numbers stay in sync
       const change = (t) => field === 'trackedTime'
          ? addTrackedToday({ ...t, trackedTime: value }, value - (t.trackedTime || 0), Date.now(), rolloverHour)
+         : field === 'time' ? setPlannedTime(t, value, syncSubtaskTime)
          // recurrence switched off while resting: a plain task has to show up somewhere again
          : field === 'recurring' && !value?.active && isResting(t)
             ? applyListChange(endPause([{ ...t, recurring: value }], value?.id, logicalToday())[0], BACKLOG)
@@ -411,6 +421,9 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
       toggleDone,
       toggleActive,
       toggleNoteSynch,
+      setSubtasks,
+      setSubtaskTimeSync,
+      doneForToday,
       setActivationDate,
       reorderNextUpShown,
       finishDrag,

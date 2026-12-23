@@ -8,11 +8,17 @@
 	- 🤖 built, test in browser: works in the backlog too, the copy of a finished task lands on today
 - [x] nachpflegen: tasks zu projekten hinzufuegen im edit window
 	- 🤖 built, test in browser: edit modal now has project, date ("Date" / "Back on"), rhythm, pause/resume, duplicate and delete. Function first, the look comes later
+	- 🤖 new look after design round 3, test in browser: subtasks + notes left, timer and settings as plain text right. A new option is one more `RailItem`
+	- 🤖 real subtasks (`utils/subtasks.js`), `[] sketch 30m` + Enter, "Turn x checkboxes into subtasks", "Sync time", "Done for today" (modal + right click)
+	- [ ] 🤖 next steps: play per subtask · time left in the list + history per day · big mode with day plan
+	- [ ] 🤖 hint / warning when ticking off a task with open subtasks
 - [x] 🤖 backlog: Tomorrow box shows the weekday like the other days, "Show days as" in the backlog settings
 - [x] 🤖 `synergy.md`: what affects what, with a checklist for new features
 - [x] 🤖 bug, found on the way: undoing or removing any finished task also deleted every day from the history that only has breaks (`removeFromHistory` in `useHistory.js`)
 
 - [ ] nachdenken: task der laenger als 2h dauert, wie koennen die stunden ueber mehrere tage verteilt dargestellt werden, so dass auch die history die tasks richtig abbildet, und der task auch eine eigene history besitzt
+	- 🤖 design round 3 on the canvas: subtasks, spreading over days, "left" in the list. Decided so far: `synergy.md`
+- [ ] 🤖 settings panel on the task list itself (like the backlog), first entry: "always sync subtask time", default on
 
 ### 🤖 Next Up limit: `feat/nextup-limit` — 2026-12-22 · PRIO
 🤖 All steps done, released as 0.11.0. Details: `decisions.md` (2026-12-22).

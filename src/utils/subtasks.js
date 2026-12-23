@@ -1,0 +1,94 @@
+import { getOpenCopies } from '../hooks/useTaskCopy'
+import { CHECKED, UNCHECKED } from './constants'
+import { newTaskId } from './taskId'
+
+/** task.subtasks: [{ id, label, time, done }], time in minutes, null when it has none. */
+
+// 'sketch 30m' → label + minutes, also '30 min', '1h', '1,5h'
+export function parseSubtask(text, done = false) {
+   const [, label, amount, unit] = text.trim().match(/^(.*?)(?:\s+(\d+(?:[.,]\d+)?)\s*(m|min|h))?$/i)
+   const minutes = amount && Math.round(parseFloat(amount.replace(',', '.')) * (unit.toLowerCase() === 'h' ? 60 : 1))
+   return { id: newTaskId(), label, time: minutes || null, done }
+}
+
+const BOX = new RegExp(`^\\s*(${UNCHECKED}|${CHECKED}|\\[\\s?\\])\\s*(\\S.*)$`, 'u')
+const fromLine = (line) => {
+   const match = line.match(BOX)
+   return match && parseSubtask(match[2], match[1] === CHECKED)
+}
+
+export const countCheckboxes = (notes) => (notes || '').split('\n').filter(line => BOX.test(line)).length
+
+const EMPTY_BOX = `${UNCHECKED} `
+const isEmptyBox = (line) => line.trim() === UNCHECKED
+
+/** Notes with an empty checkbox at the end, ready to type into. */
+export function withEmptyBox(notes = '') {
+   const text = withoutEmptyBoxes(notes)
+   return text + (text && !text.endsWith('\n') ? '\n' : '') + EMPTY_BOX
+}
+export const withoutEmptyBoxes = (notes = '') =>
+   notes.split('\n').some(isEmptyBox) ? notes.split('\n').filter(line => !isEmptyBox(line)).join('\n') : notes
+
+/** All checkboxes of the notes as subtasks, and the notes without them. */
+export function extractCheckboxes(notes) {
+   const lines = withoutEmptyBoxes(notes).split('\n')
+   return {
+      subtasks: lines.map(fromLine).filter(Boolean),
+      notes: lines.filter(line => !BOX.test(line)).join('\n').trim(),
+   }
+}
+
+/** The open checkbox line under the cursor as a subtask, null when there's none.
+ * An empty box stays in its place, so the next one can be typed right away. */
+export function takeCheckboxLine(notes, cursor) {
+   const lineStart = notes.lastIndexOf('\n', cursor - 1) + 1
+   const nextBreak = notes.indexOf('\n', lineStart)
+   const lineEnd = nextBreak === -1 ? notes.length : nextBreak
+   const subtask = fromLine(notes.slice(lineStart, lineEnd))
+   if (!subtask || subtask.done) return null
+   return {
+      subtask,
+      notes: notes.slice(0, lineStart) + EMPTY_BOX + notes.slice(lineEnd),
+      cursor: lineStart + EMPTY_BOX.length,
+   }
+}
+
+const sumTimes = (subtasks = []) => subtasks.reduce((sum, s) => sum + (s.time || 0), 0)
+export const subtaskMinutes = (task) => sumTimes(task.subtasks)
+export const tickedMinutes = (task) => sumTimes(task.subtasks?.filter(s => s.done))
+
+export const untickAll = (subtasks) => subtasks?.map(s => ({ ...s, done: false }))
+
+// copies share their subtasks but not their time, so they stay out unless switched on by hand
+export const isTimeSynced = (task, syncDefault) => task.syncTime ?? (syncDefault && !task.noteSynch)
+
+/** Planned time = sum of the subtasks. ownTime remembers what was planned before. */
+export function withSyncedTime(task, syncDefault) {
+   if (!isTimeSynced(task, syncDefault)) return task
+   const sum = subtaskMinutes(task)
+   if (sum > 0) return { ...task, time: sum, ownTime: task.ownTime ?? task.time }
+   return withOwnTime(task)
+}
+
+const withOwnTime = (task) => ({ ...task, time: task.ownTime ?? task.time, ownTime: undefined })
+
+export const setTimeSync = (task, on) => on
+   ? withSyncedTime({ ...task, syncTime: true })
+   : withOwnTime({ ...task, syncTime: false })
+
+// typing a planned time by hand wins over the subtasks
+export const setPlannedTime = (task, time, syncDefault) =>
+   isTimeSynced(task, syncDefault) && subtaskMinutes(task) > 0
+      ? { ...task, time, syncTime: false, ownTime: undefined }
+      : { ...task, time }
+
+/** Saves new subtasks, and notes if given, on the task and on its synching copies. */
+export function applySubtasks(taskList, id, { subtasks, notes }, syncDefault) {
+   const task = taskList.find(t => t.id === id)
+   if (!task) return taskList
+   const copyIds = new Set(task.noteSynch ? getOpenCopies(task.label, taskList).map(c => c.id) : [])
+   const shared = { subtasks, ...(notes === undefined ? {} : { notes }) }
+   return taskList.map(t => t.id === id ? withSyncedTime({ ...t, ...shared }, syncDefault)
+      : copyIds.has(t.id) ? { ...t, ...shared } : t)
+}

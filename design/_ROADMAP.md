@@ -157,6 +157,8 @@ The smallest possible slice of `design/wren-idle-konzept.md`, deliberately scope
 - The full idle-game vision (day/night loop, dungeon expeditions, narrative, pets, bosses, sprites/outfits, collections) stays exactly where `design/wren-idle-konzept.md` sequences it (its Phase 2–4) — explicitly *not* pulled forward. That's real scope, comparable to everything else in this roadmap combined; building it now would repeat the "perfect one thing, everything else dies" pattern this whole roadmap exists to counter.
 
 ### Phase 9 — Subtasks, Tasks extendet
+- ✅ subtasks as a real list in the edit modal, with own times and "Sync time with subtasks". Typed as `[] sketch 30m` in the notes
+- evaluate: own input fields for adding subtasks, or keep typing them in the notes? Until then "+ add a subtask" puts a `[]` box into the notes
 - tasks can hold subtasks with own est time, this will overwrite the task est time and acc the subtask leftTime instead 
 - task can be split if user can only handle x subtasks for the day into a new bundle for tomorrow or parking  
 - tasks holds 'created date' 

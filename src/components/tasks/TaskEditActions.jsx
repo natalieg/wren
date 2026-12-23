@@ -12,12 +12,12 @@ export default function TaskEditActions({ task, taskActions, closeModal }) {
    const habitId = task.recurring?.id
 
    const button = (label, action, className = '') => (
-      <button type='button' className={`softButton ${className}`} onClick={action}>{label}</button>
+      <button type='button' className={`min-h-8 text-sm font-medium cursor-pointer hover:underline ${className}`} onClick={action}>{label}</button>
    )
    const andClose = (action) => () => { action(); closeModal() }
 
    return (
-      <div className='flex flex-wrap justify-end gap-2 pt-2 border-t border-border-soft'>
+      <div className='flex flex-wrap gap-x-4 mt-2 pt-1 border-t border-border-soft text-text-secondary'>
          {isHabit && (isResting(task)
             ? button(isRetired ? 'Bring back' : 'Resume habit', andClose(() => resumeHabit(habitId)))
             // stays open for the "back on" date; a finished task isn't the paused one, so that closes
@@ -25,8 +25,8 @@ export default function TaskEditActions({ task, taskActions, closeModal }) {
          {isHabit && !isRetired && button('Retire habit', andClose(() => retireHabit(habitId)))}
          {!isHabit && button('Duplicate', andClose(() => handleCopyTask(task.id)))}
          {isHabit
-            ? button('Delete habit', () => setConfirming(true), 'text-failure')
-            : button('Delete', andClose(() => onDelete(task.id)), 'text-failure')}
+            ? button('Delete habit', () => setConfirming(true), 'ml-auto text-failure')
+            : button('Delete', andClose(() => onDelete(task.id)), 'ml-auto text-failure')}
          {confirming &&
             <DeleteHabitModal task={task} moveTaskToList={moveTaskToList}
                deleteHabit={(id) => { deleteHabit(id); closeModal() }}

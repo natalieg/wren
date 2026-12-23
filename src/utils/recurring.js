@@ -1,7 +1,9 @@
 import { ACTIVE, BACKLOG, DONE, PAUSED, RETIRED, NEXTUP, NEXTWEEK, CHECKED, UNCHECKED } from './constants'
 import { newTaskId } from './taskId'
+import { formatClockTime } from './formatTime'
 import { addDays, logicalDayKey, weekdayOf } from './rollover'
 import { applyListChange } from './taskTransitions'
+import { untickAll } from './subtasks'
 
 /** Habit exists only as its tasks. `recurring.id` is the habit id; losing the last task loses recurrence settings. */
 
@@ -20,7 +22,17 @@ export function nextOccurrence(task, { list = ACTIVE, bucket = NEXTUP, activatio
    }
    if (task.project) next.project = task.project
    // notes carry over by default, checklists start fresh each day
-   if (carriesNotes(task.recurring) && task.notes) next.notes = task.notes.replaceAll(CHECKED, UNCHECKED)
+   if (carriesNotes(task.recurring)) {
+      if (task.notes) next.notes = task.notes.replaceAll(CHECKED, UNCHECKED)
+      if (task.subtasks?.length) {
+         next.subtasks = untickAll(task.subtasks)
+         next.syncTime = task.syncTime
+         next.ownTime = task.ownTime
+      }
+   } else {
+      // without its subtasks the habit goes back to its own time
+      next.time = task.ownTime ?? task.time
+   }
    if (list === BACKLOG) next.backlog = { bucket, activationDate }
    return next
 }
@@ -30,6 +42,18 @@ export const carriesNotes = (recurring) => recurring?.carryNotes !== false
 
 // legacy habits have no rhythm and were always daily
 export const rhythmOf = (recurring) => recurring?.rhythm ?? { type: 'daily' }
+
+/** The recurring block after picking a rhythm for a plain task. An old habit gets its id, count and pauses back. */
+export function startRecurring(task, rhythm, today) {
+   const old = task.recurring
+   return {
+      ...old, active: true, interval: 1, unit: 'day', rhythm,
+      id: old?.id || crypto.randomUUID(),
+      startDate: old?.startDate ?? today,
+      // a pin set before becomes the habit's daily time
+      fixedTime: old?.fixedTime ?? (task.fixedStart ? formatClockTime(task.fixedStart) : undefined),
+   }
+}
 
 /** First day ('YYYY-MM-DD') the habit is due again after being done on doneDay. */
 export function nextDueDay(rhythm, doneDay) {

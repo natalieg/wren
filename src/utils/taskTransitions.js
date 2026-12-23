@@ -29,11 +29,13 @@ export const listRules = {
       // parking takes a task out of its time block; leaving the day list counts as postponed
       enter: (t, from, opts = {}) => ({
          ...t,
-         ...(from === ACTIVE ? { postponed: (t.postponed ?? 0) + 1 } : {}),
+         // done for today (restDay) isn't postponed, it was worked on
+         ...(from === ACTIVE && !opts.restDay ? { postponed: (t.postponed ?? 0) + 1 } : {}),
          blockId: undefined,
          backlog: {
             bucket: opts.bucket ?? t.backlog?.bucket ?? NEXTUP,
             activationDate: t.backlog?.activationDate ?? null,
+            ...(opts.restDay ? { restDay: opts.restDay } : {}),
          },
       }),
       // postponed tasks were picked for a day once, so they go back to the front

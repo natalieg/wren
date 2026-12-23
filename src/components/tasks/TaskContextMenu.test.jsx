@@ -37,7 +37,7 @@ describe('TaskContextMenu', () => {
 
    it('keeps it short for a running task', () => {
       expect(open({ id: '1', label: 'A', list: ACTIVE }, { runningTaskId: '1' }).labels())
-         .toEqual(['Mark as done', 'Duplicate', 'Park in Next up', 'Delete'])
+         .toEqual(['Mark as done', 'Done for today', 'Duplicate', 'Park in Next up', 'Delete'])
    })
 
    it('knows a finished task', () => {

@@ -19,6 +19,8 @@ export const DEFAULT_SETTINGS = {
    // dated backlog tasks move to Next Up / Next Week this many days before their day
    nextUpAheadDays: 3,
    nextWeekAheadDays: 7,
+   // planned time = sum of the subtasks, can be changed per task
+   syncSubtaskTime: true,
    // off = plan mode: estimates count from the last action, not from now
    liveEstimates: false,
    // breather between tasks, minutes are changed in the add-task row

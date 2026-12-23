@@ -77,6 +77,28 @@ Runs once when Wren is opened on a new day, not while it stays open. Order (`use
 
 6 has to come before 7: the next round is copied from the finished task.
 
+## ✅ Subtasks
+A task always has its own planned time. It's only empty when someone clears it on purpose, which is rare.
+
+- **Subtasks:** a real list on the task (`subtasks`), own times are optional. Blocks have none.
+- **Sync time:** planned time = sum of the subtasks, `ownTime` keeps the old one. On by default, off per task, or by typing a planned time.
+- **Copies** with "Sync with copies" share notes and subtasks, ticks included. They keep their own time, so sync time is off for them by default.
+- **Next habit round:** keeps them unticked, unless "Sync Notes" is off.
+- **Affects:** planned time, progress bar, counter in the task row. Ticks never count as tracked time.
+- **"Done for today"** (`backlog.restDay`): worked on but not finished, waits at the top of Next Up. Doesn't count as postponed.
+
+## 💭 Spreading a task over days
+- **Timer:** there is one, a running subtask counts for its task too.
+- **Settings:** the sync default belongs to the task list's own settings panel (like on the backlog), not the general settings.
+- Spreading replaces copies across days, not copies on the same day.
+- **Day plan:** with a part planned for today, only that part counts for the finish time. Without a plan everything stays as it is.
+- **More than planned today:** the timer just keeps running, the extra time comes off the next sessions.
+- **"Done for today":** the task waits for its next planned session. Without one it goes to the top of Next Up.
+- **Ticking off with open subtasks:** the big tick finishes the whole task. Setting "warn when a task has unfinished subtasks" on/off, in the task list's panel. Its default is still open.
+- Open: what happens to a missed session?
+- **Would affect:** planned time, estimates of the day, history (one entry per day worked), day load for planning
+- **Would be affected by:** the Next Up limit, dates, habits (subtask ticks reset each round)
+
 ## 💭 Goals
 "Draw a tree 100 times", "200 pages until March".
 

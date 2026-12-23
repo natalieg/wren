@@ -1,4 +1,5 @@
 import {DONE, ACTIVE, BACKLOG, PAUSED, RETIRED, NEXTUP, NEXTWEEK, SOMEDAY} from '../utils/constants'
+import { canRestToday } from '../utils/restDay'
 
 const isHabit = (task) => task.recurring?.active === true
 const isRunning = (task, actions) => task.id === actions.runningTaskId
@@ -32,6 +33,14 @@ const taskShortcuts = [
         label: 'Mark as done',
         condition: isOpen,
         action: (task, actions) => actions.toggleDone(task.id),
+    },
+    {
+        // menu only, no key
+        context: 'tasks',
+        group: 'do',
+        label: 'Done for today',
+        condition: (task, actions) => canRestToday(task, isRunning(task, actions)),
+        action: (task, actions) => actions.doneForToday(task.id),
     },
     {
         context: 'tasks',

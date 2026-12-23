@@ -1,39 +1,53 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { render, cleanup, fireEvent, screen } from '@testing-library/react'
+import { render, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import TaskEditModalBody from './TaskEditModalBody'
 import ProjectsContext from '../../context/ProjectsContext'
 import { BLOCK } from '../../utils/blocks'
-import { ACTIVE, BACKLOG, DONE, NEXTWEEK, PAUSED, RETIRED, SOMEDAY } from '../../utils/constants'
+import { ACTIVE, BACKLOG, DONE, NEXTUP, NEXTWEEK, PAUSED, RETIRED, SOMEDAY } from '../../utils/constants'
+import { logicalDayKey, logicalDayString } from '../../utils/rollover'
 
 afterEach(cleanup)
 
 const habit = { active: true, id: 'h', count: 3 }
 
-function open(extra = {}) {
-   const names = ['handleFieldChange', 'toggleDone', 'toggleActive', 'toggleNoteSynch', 'toggleHabitNotes', 'startTracking', 'stopTracking',
-      'changeHabitRhythm', 'pauseHabit', 'retireHabit', 'resumeHabit', 'handleCopyTask', 'onDelete', 'deleteHabit', 'moveTaskToList', 'setActivationDate', 'setPauseUntil']
+// item: the setting on the right to open first
+function open(extra = {}, { item, ...props } = {}) {
+   const names = ['handleFieldChange', 'toggleDone', 'toggleNoteSynch', 'toggleHabitNotes', 'startTracking', 'stopTracking',
+      'changeHabitRhythm', 'pauseHabit', 'retireHabit', 'resumeHabit', 'handleCopyTask', 'onDelete', 'deleteHabit', 'moveTaskToList',
+      'setActivationDate', 'setPauseUntil', 'setSubtasks', 'setSubtaskTimeSync', 'doneForToday']
    const actions = Object.fromEntries(names.map(name => [name, vi.fn()]))
    const closeModal = vi.fn()
-   render(<ProjectsContext.Provider value={{ projects: [{ id: 'p1', name: 'Wren' }] }}>
-      <TaskEditModalBody task={{ id: 1, label: 'A', time: 10, list: ACTIVE, ...extra }} taskActions={actions} closeModal={closeModal} />
+   const addProject = vi.fn(() => 'new')
+   render(<ProjectsContext.Provider value={{ projects: [{ id: 'p1', name: 'Wren' }], addProject }}>
+      <TaskEditModalBody task={{ id: 1, label: 'A', time: 10, list: ACTIVE, ...extra }} taskActions={actions} closeModal={closeModal} {...props} />
    </ProjectsContext.Provider>)
-   return { actions, closeModal, click: (text) => fireEvent.click(screen.getByText(text)) }
+   if (item) fireEvent.click(screen.getByLabelText(new RegExp(`^${item}:`)))
+   return { actions, closeModal, addProject, click: (text) => fireEvent.click(screen.getByText(text)) }
 }
 
+const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+
 describe('TaskEditModalBody', () => {
-   it('sets and clears the project', () => {
-      const { actions } = open({ project: 'p1' })
-      fireEvent.change(screen.getByLabelText('Project'), { target: { value: '' } })
-      expect(actions.handleFieldChange).toHaveBeenCalledWith(1, 'project', undefined)
+   it('sets, clears and creates a project', () => {
+      const first = open({}, { item: 'Project' })
+      first.click('Wren')
+      expect(first.actions.handleFieldChange).toHaveBeenCalledWith(1, 'project', 'p1')
       cleanup()
-      const second = open()
-      fireEvent.change(screen.getByLabelText('Project'), { target: { value: 'p1' } })
-      expect(second.actions.handleFieldChange).toHaveBeenCalledWith(1, 'project', 'p1')
+      const second = open({ project: 'p1' }, { item: 'Project' })
+      fireEvent.click(screen.getAllByText('Wren').at(-1))
+      expect(second.actions.handleFieldChange).toHaveBeenCalledWith(1, 'project', undefined)
+      cleanup()
+      const third = open({}, { item: 'Project' })
+      third.click('+ create new project')
+      type('Project name', 'Garden')
+      fireEvent.keyDown(screen.getByLabelText('Project name'), { key: 'Enter' })
+      expect(third.addProject).toHaveBeenCalledWith('Garden')
+      expect(third.actions.handleFieldChange).toHaveBeenCalledWith(1, 'project', 'new')
    })
 
    it('a plain task can be duplicated and deleted, without habit options', () => {
       const { actions, click, closeModal } = open()
-      expect(screen.queryByText('Rhythm')).toBeNull()
+      expect(screen.getByText('once')).toBeTruthy()
       expect(screen.queryByText('Pause habit')).toBeNull()
       click('Duplicate')
       click('Delete')
@@ -43,7 +57,7 @@ describe('TaskEditModalBody', () => {
    })
 
    it('a habit has rhythm and pause, deleting asks first', () => {
-      const { actions, click } = open({ recurring: habit })
+      const { actions, click } = open({ recurring: habit }, { item: 'Repeat' })
       click('every x days')
       expect(actions.changeHabitRhythm).toHaveBeenCalledWith('h', { type: 'everyN', n: 2 })
       click('Pause habit')
@@ -56,7 +70,8 @@ describe('TaskEditModalBody', () => {
 
    it('a paused habit can be resumed', () => {
       const { actions, click } = open({ recurring: habit, list: PAUSED })
-      expect(screen.queryByText('inactive')).toBeNull()
+      expect(screen.queryByText('Today')).toBeNull()
+      expect(screen.queryByText('Start')).toBeNull()
       click('Resume habit')
       expect(actions.resumeHabit).toHaveBeenCalledWith('h')
    })
@@ -69,21 +84,19 @@ describe('TaskEditModalBody', () => {
       cleanup()
       const { actions, click } = open({ recurring: habit, list: RETIRED })
       expect(screen.queryByText('Retire habit')).toBeNull()
-      expect(screen.queryByLabelText('Back on')).toBeNull()
+      expect(screen.queryByLabelText(/^When:/)).toBeNull()
       click('Bring back')
       expect(actions.resumeHabit).toHaveBeenCalledWith('h')
    })
 
-
    it('plans a backlog task and ends a pause with the same field', () => {
-      const { actions } = open({ list: BACKLOG, backlog: { bucket: SOMEDAY } })
-      const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+      const { actions } = open({ list: BACKLOG, backlog: { bucket: SOMEDAY } }, { item: 'When' })
       type('Date', '0002-03-01') // half-typed year
       expect(actions.setActivationDate).not.toHaveBeenCalled()
       type('Date', '2999-03-01')
       expect(actions.setActivationDate).toHaveBeenCalledWith(1, '2999-03-01')
       cleanup()
-      const paused = open({ list: PAUSED, recurring: { ...habit, pauses: [{ from: '2026-12-01', until: '2999-01-01' }] } })
+      const paused = open({ list: PAUSED, recurring: { ...habit, pauses: [{ from: '2026-12-01', until: '2999-01-01' }] } }, { item: 'When' })
       expect(screen.getByLabelText('Back on').value).toBe('2999-01-01')
       type('Back on', '2999-02-01')
       expect(paused.actions.setPauseUntil).toHaveBeenCalledWith('h', '2999-02-01')
@@ -92,7 +105,7 @@ describe('TaskEditModalBody', () => {
    })
 
    it('shows the estimated day as a suggestion and saves it only on click', () => {
-      const { actions, click } = open({ list: BACKLOG, backlog: { bucket: NEXTWEEK, softDate: '2999-01-05' } })
+      const { actions, click } = open({ list: BACKLOG, backlog: { bucket: NEXTWEEK, softDate: '2999-01-05' } }, { item: 'When' })
       const field = screen.getByLabelText('Date')
       expect(field.value).toBe('2999-01-05')
       expect(field.className).toContain('input-estimate')
@@ -102,20 +115,129 @@ describe('TaskEditModalBody', () => {
       expect(actions.setActivationDate).toHaveBeenCalledWith(1, '2999-01-05')
    })
 
-   it('has no date on the day list', () => {
+   it('a later day takes a task off the day list', () => {
+      const { actions } = open({}, { item: 'When' })
+      type('Date', '2999-03-01')
+      expect(actions.moveTaskToList).toHaveBeenCalledWith(1, BACKLOG, { bucket: NEXTUP })
+      expect(actions.setActivationDate).toHaveBeenCalledWith(1, '2999-03-01')
+   })
+
+   it('"once" ends the recurrence, a rhythm brings it back with its old id and count', () => {
+      const first = open({ recurring: habit }, { item: 'Repeat' })
+      first.click('once')
+      expect(first.actions.handleFieldChange).toHaveBeenCalledWith(1, 'recurring', { ...habit, active: false })
+      cleanup()
+      const { actions, click } = open({ recurring: { ...habit, active: false } }, { item: 'Repeat' })
+      click('daily')
+      expect(actions.handleFieldChange).toHaveBeenCalledWith(1, 'recurring',
+         expect.objectContaining({ active: true, id: 'h', count: 3, rhythm: { type: 'daily' } }))
+   })
+
+   it('moves between today and the backlog buckets', () => {
+      const first = open({}, { item: 'When' })
+      first.click('Next Week')
+      expect(first.actions.moveTaskToList).toHaveBeenCalledWith(1, BACKLOG, { bucket: NEXTWEEK })
+      cleanup()
+      const { actions, click } = open({ list: BACKLOG, backlog: { bucket: NEXTWEEK, activationDate: null } }, { item: 'When' })
+      click('Someday')
+      expect(actions.handleFieldChange).toHaveBeenCalledWith(1, BACKLOG, { bucket: SOMEDAY, activationDate: null })
+      click('Today')
+      expect(actions.moveTaskToList).toHaveBeenCalledWith(1, ACTIVE)
+   })
+
+   it('a finished task has nothing to start or to move', () => {
+      open({ list: DONE })
+      expect(screen.queryByLabelText(/^When:/)).toBeNull()
+      expect(screen.queryByText('Start')).toBeNull()
+   })
+
+   it('a block has no project, subtasks or checkbox button', () => {
+      open({ kind: BLOCK, notes: '[] a' })
+      expect(screen.queryByLabelText(/^Project:/)).toBeNull()
+      expect(screen.queryByText('+ add a subtask')).toBeNull()
+      expect(screen.queryByText(/checkbox/)).toBeNull()
+   })
+})
+
+describe('subtasks in the edit modal', () => {
+   const sub = { id: 's1', label: 'refs', time: 15, done: false }
+
+   it('"+ add a subtask" puts an empty box into the notes and the cursor behind it', async () => {
+      const { actions, click } = open({ notes: 'a' })
+      click('+ add a subtask')
+      expect(actions.handleFieldChange).toHaveBeenCalledWith(1, 'notes', 'a\n🟦 ')
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByPlaceholderText('Notes')))
+   })
+
+   it('an empty box goes away when leaving the notes', () => {
+      const { actions } = open({ notes: 'a\n🟦 ' })
+      fireEvent.blur(screen.getByPlaceholderText('Notes'))
+      expect(actions.handleFieldChange).toHaveBeenCalledWith(1, 'notes', 'a')
+   })
+
+   it('ticks and removes', () => {
+      const { actions } = open({ subtasks: [sub] })
+      fireEvent.click(screen.getByLabelText('refs'))
+      expect(actions.setSubtasks).toHaveBeenLastCalledWith(1, { subtasks: [{ ...sub, done: true }] })
+      fireEvent.click(screen.getByLabelText('Remove refs'))
+      expect(actions.setSubtasks).toHaveBeenLastCalledWith(1, { subtasks: [] })
+   })
+
+   it('Enter on a [] line in the notes makes a subtask instead of closing', () => {
+      const { actions, closeModal } = open({ notes: 'bird left\n🟦 sketch 30m' })
+      const notes = screen.getByPlaceholderText('Notes')
+      notes.setSelectionRange(notes.value.length, notes.value.length)
+      fireEvent.keyDown(notes, { key: 'Enter' })
+      expect(actions.setSubtasks).toHaveBeenCalledWith(1, { subtasks: [expect.objectContaining({ label: 'sketch', time: 30 })], notes: 'bird left\n🟦 ' })
+      expect(closeModal).not.toHaveBeenCalled()
+   })
+
+   it('turns old checkboxes into subtasks with one click', () => {
+      const { actions, click } = open({ notes: '🟦 a\n✅ b\nrest' })
+      click('Turn 2 checkboxes into subtasks')
+      expect(actions.setSubtasks).toHaveBeenCalledWith(1, {
+         subtasks: [expect.objectContaining({ label: 'a', done: false }), expect.objectContaining({ label: 'b', done: true })], notes: 'rest',
+      })
+   })
+
+   it('the time sync is on by default and can be switched off', () => {
+      const { actions } = open({ subtasks: [sub] })
+      fireEvent.click(screen.getByLabelText(/^Sync time with subtasks/))
+      expect(actions.setSubtaskTimeSync).toHaveBeenCalledWith(1, false)
+   })
+})
+
+describe('done for today', () => {
+   const workedToday = { trackedTime: 600, trackedByDay: { [logicalDayString(new Date(), 4)]: 600 } }
+
+   it('only shows once the task was worked on today', () => {
       open()
-      expect(screen.queryByLabelText('Date')).toBeNull()
+      expect(screen.queryByText('Done for today')).toBeNull()
+      cleanup()
+      const { actions, click } = open(workedToday)
+      click('Done for today')
+      expect(actions.doneForToday).toHaveBeenCalledWith(1)
+      cleanup()
+      open({ ...workedToday, recurring: habit })
+      expect(screen.queryByText('Done for today')).toBeNull()
    })
 
-   it('switching recurring back on keeps the old rhythm and count', () => {
-      const rhythm = { type: 'everyN', n: 3 }
-      const { actions } = open({ recurring: { ...habit, active: false, rhythm } })
-      fireEvent.click(screen.getByTitle('Toggle Recurring'))
-      expect(actions.handleFieldChange).toHaveBeenCalledWith(1, 'recurring', expect.objectContaining({ active: true, id: 'h', count: 3, rhythm }))
+   it('says where the task waits and can be undone', () => {
+      const { actions, click } = open({ list: BACKLOG, backlog: { bucket: NEXTUP, restDay: logicalDayKey(new Date(), 4) } })
+      expect(screen.getByText('Waits at the top of Next Up')).toBeTruthy()
+      expect(screen.getByText('Keep going')).toBeTruthy()
+      click('Undo')
+      expect(actions.moveTaskToList).toHaveBeenCalledWith(1, ACTIVE)
    })
+})
 
-   it('a finished block has no project field', () => {
-      open({ kind: BLOCK, list: DONE })
-      expect(screen.queryByLabelText('Project')).toBeNull()
+describe('note sync', () => {
+   it('only shows for tasks with copies', () => {
+      open()
+      expect(screen.queryByLabelText('Sync with copies')).toBeNull()
+      cleanup()
+      const { actions } = open({}, { hasCopies: true })
+      fireEvent.click(screen.getByLabelText('Sync with copies'))
+      expect(actions.toggleNoteSynch).toHaveBeenCalledWith(1)
    })
 })

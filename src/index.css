@@ -112,6 +112,15 @@
   border-radius: var(--radius-sm);
 }
 
+/* title in the edit modal: a heading that turns into a field on focus */
+.task-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+  padding: 2px 6px;
+  border-color: transparent;
+}
+
 /* a suggested value that isn't saved yet */
 .input-estimate {
   border-style: dashed;
