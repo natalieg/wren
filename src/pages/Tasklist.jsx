@@ -9,6 +9,8 @@ import TasksContext from '../context/TasksContext'
 import DayInput from './tasklist/DayInput'
 import TimeBlock from './tasklist/timeblock/TimeBlock'
 import WaitingHint from './tasklist/WaitingHint'
+import TasklistSettings from './tasklist/TasklistSettings'
+import SettingsGear from '../components/elements/SettingsGear'
 import { ACTIVE, BACKLOG, DONE, NEXTUP } from '../utils/constants'
 import { isBlock, activeBlockIds, blockIdOf } from '../utils/blocks'
 import ContextMenu from '../components/elements/ContextMenu'
@@ -31,6 +33,7 @@ export default function Tasklist() {
    } = useContext(TasksContext)
    const { settings } = useSettingsContext()
    const [menu, setMenu] = useState(null)
+   const [settingsOpen, setSettingsOpen] = useState(false)
    const { handleAddTask, handleAddBlock, moveAllTasksToNextUp, deleteAllFinishedTasks, reorderTaskList, } = taskActions
 
    const taskActionBundle = {
@@ -80,7 +83,11 @@ export default function Tasklist() {
             onClose={() => setMenu(null)} />}
 
          <p className='headerDark'>Tasks</p>
-         <div className='flex flex-col gap-2 max-w-[95%] xl:max-w-[87%] mx-auto'>
+         <div className='relative flex flex-col gap-2 max-w-[95%] xl:max-w-[87%] mx-auto'>
+            {/* next to the headline, so it takes no row of its own */}
+            <SettingsGear label='Task list settings' open={settingsOpen} onToggle={() => setSettingsOpen(open => !open)}
+               className='absolute right-0 -top-10' />
+            {settingsOpen && <TasklistSettings />}
             <DayInput onAddTask={handleAddTask} onAddBlock={handleAddBlock} />
             {/* Time display + Bar */}
             <TimeProgress openTasks={openTasks} finishedTasks={finishedTasks} startedAt={startedAt} resetStartedAt={resetStartedAt} />

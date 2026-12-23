@@ -4,6 +4,7 @@ import { formatClockTime } from './formatTime'
 import { addDays, logicalDayKey, weekdayOf } from './rollover'
 import { applyListChange } from './taskTransitions'
 import { untickAll } from './subtasks'
+import { ageOf } from './taskAge'
 
 /** Habit exists only as its tasks. `recurring.id` is the habit id; losing the last task loses recurrence settings. */
 
@@ -19,6 +20,8 @@ export function nextOccurrence(task, { list = ACTIVE, bucket = NEXTUP, activatio
       time: task.time,
       list,
       recurring: { ...task.recurring },
+      // the habit's age, not the round's
+      ...ageOf(task),
    }
    if (task.project) next.project = task.project
    // notes carry over by default, checklists start fresh each day

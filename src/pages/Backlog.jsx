@@ -7,6 +7,7 @@ import TaskGroup from '../components/tasks/TaskGroup'
 import TaskDndArea from '../components/tasks/TaskDndArea'
 import TaskDropZone from '../components/tasks/TaskDropZone'
 import { Divider } from '../components/elements/Divider'
+import SettingsGear from '../components/elements/SettingsGear'
 import { bucketOptions } from '../utils/buckets'
 import { BACKLOG, NEXTUP } from '../utils/constants'
 import NextUpSection from './backlog/NextUpSection'
@@ -64,15 +65,7 @@ export default function Backlog() {
     <DocWrapper header='Backlog' className='w-full lg:w-1/2 xl:w-[40%] min-w-150 mx-auto'>
       {/* settings sit in the corner, where people look for them */}
       <div className='flex w-full justify-end mb-1'>
-        <button type='button' aria-label='Backlog settings' aria-expanded={settingsOpen}
-          onClick={() => setSettingsOpen(open => !open)} data-tip='Backlog settings'
-          className={`size-8 grid place-items-center rounded-full
-            ${settingsOpen ? 'bg-accent-soft/50 text-accent-primary' : 'text-text-muted hover:text-text-secondary hover:bg-accent-soft/30'}`}>
-          <svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.7' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'>
-            <path d='M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z' />
-            <circle cx='12' cy='12' r='3' />
-          </svg>
-        </button>
+        <SettingsGear label='Backlog settings' open={settingsOpen} onToggle={() => setSettingsOpen(open => !open)} />
       </div>
       {settingsOpen && <BacklogSettings />}
       <div className='flex w-full gap-2 mx-auto mb-4 '>

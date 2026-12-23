@@ -13,10 +13,10 @@ describe('buildActivityActions', () => {
     it('stops a running break before starting a task', () => {
         const { actions, taskActions, breakActions } = setup({ runningBreakId: 'gaming' })
 
-        actions.startTracking('task-1')
+        actions.startTracking('task-1', 'subtask-1')
 
         expect(breakActions.stopBreak).toHaveBeenCalledTimes(1)
-        expect(taskActions.startTracking).toHaveBeenCalledWith('task-1')
+        expect(taskActions.startTracking).toHaveBeenCalledWith('task-1', 'subtask-1')
     })
 
     it('stops a running task before starting a break', () => {

@@ -81,6 +81,9 @@ Runs once when Wren is opened on a new day, not while it stays open. Order (`use
 A task always has its own planned time. It's only empty when someone clears it on purpose, which is rare.
 
 - **Subtasks:** a real list on the task (`subtasks`), own times are optional. Blocks have none.
+- **Timer:** there is one, a running subtask (`runningSubtaskId`) counts for its task too. Ticking it moves the timer to the next open one.
+- **Play on the task** starts the subtask worked on last, else the first open one. Setting on the task list: "Play starts: open subtask / task in general".
+- **General time** belongs to no subtask. It only shows when there is any.
 - **Sync time:** planned time = sum of the subtasks, `ownTime` keeps the old one. On by default, off per task, or by typing a planned time.
 - **Copies** with "Sync with copies" share notes and subtasks, ticks included. They keep their own time, so sync time is off for them by default.
 - **Next habit round:** keeps them unticked, unless "Sync Notes" is off.
@@ -88,7 +91,6 @@ A task always has its own planned time. It's only empty when someone clears it o
 - **"Done for today"** (`backlog.restDay`): worked on but not finished, waits at the top of Next Up. Doesn't count as postponed.
 
 ## 💭 Spreading a task over days
-- **Timer:** there is one, a running subtask counts for its task too.
 - **Settings:** the sync default belongs to the task list's own settings panel (like on the backlog), not the general settings.
 - Spreading replaces copies across days, not copies on the same day.
 - **Day plan:** with a part planned for today, only that part counts for the finish time. Without a plan everything stays as it is.

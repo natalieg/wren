@@ -21,6 +21,8 @@ export const DEFAULT_SETTINGS = {
    nextWeekAheadDays: 7,
    // planned time = sum of the subtasks, can be changed per task
    syncSubtaskTime: true,
+   // play on a task starts its open subtask, off = time only counts for the task
+   playStartsSubtask: true,
    // off = plan mode: estimates count from the last action, not from now
    liveEstimates: false,
    // breather between tasks, minutes are changed in the add-task row

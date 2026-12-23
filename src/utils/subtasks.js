@@ -2,7 +2,11 @@ import { getOpenCopies } from '../hooks/useTaskCopy'
 import { CHECKED, UNCHECKED } from './constants'
 import { newTaskId } from './taskId'
 
-/** task.subtasks: [{ id, label, time, done }], time in minutes, null when it has none. */
+/** task.subtasks: [{ id, label, time, done, trackedTime? }], time in minutes (null when it has none),
+ * trackedTime in seconds. task.runningSubtaskId only counts while the task's timer runs. */
+
+// id of the time that belongs to no subtask, see timeSections
+export const GENERAL = 'general'
 
 // 'sketch 30m' → label + minutes, also '30 min', '1h', '1,5h'
 export function parseSubtask(text, done = false) {
@@ -56,9 +60,49 @@ export function takeCheckboxLine(notes, cursor) {
 
 const sumTimes = (subtasks = []) => subtasks.reduce((sum, s) => sum + (s.time || 0), 0)
 export const subtaskMinutes = (task) => sumTimes(task.subtasks)
-export const tickedMinutes = (task) => sumTimes(task.subtasks?.filter(s => s.done))
 
-export const untickAll = (subtasks) => subtasks?.map(s => ({ ...s, done: false }))
+/** Subtask a plain "play" on the task starts: the last one worked on, else the first open one.
+ * null = the time only counts for the task. */
+export function subtaskToStart(task, playStartsSubtask) {
+   if (!playStartsSubtask) return null
+   const open = task?.subtasks?.filter(s => !s.done) ?? []
+   return (open.find(s => s.id === task.runningSubtaskId) ?? open[0])?.id ?? null
+}
+
+/** Where the timer goes when a running subtask gets ticked: the next open one below, else the first. */
+export function subtaskAfter(subtasks, id) {
+   const open = (s) => !s.done && s.id !== id
+   const below = subtasks.slice(subtasks.findIndex(s => s.id === id) + 1)
+   return (below.find(open) ?? subtasks.find(open))?.id ?? null
+}
+
+/** Worked time of a task in parts: [{ id, label, seconds, estimated? }].
+ * runningSeconds: what's still in the running timer, 0 when it's off. */
+export function timeSections(task, runningSeconds = 0) {
+   const { subtasks = [], trackedTime = 0, runningSubtaskId } = task
+   const total = trackedTime + runningSeconds
+   const secondsOf = (s) => (s.trackedTime || 0) + (s.id === runningSubtaskId ? runningSeconds : 0)
+   const inSubtasks = subtasks.reduce((sum, s) => sum + secondsOf(s), 0)
+   // the task's own time wins when it was lowered by hand, or belongs to a copy
+   const scale = inSubtasks > total ? total / inSubtasks : 1
+   const general = Math.max(total - inSubtasks, 0)
+
+   // ticked without timer time counts as planned, but general time may already cover it
+   let covered = general
+   const sections = subtasks.map(({ id, label, time, done, ...rest }) => {
+      const seconds = secondsOf({ id, ...rest }) * scale
+      if (seconds > 0 || !done) return { id, label, seconds }
+      const planned = (time || 0) * 60
+      const left = Math.max(planned - covered, 0)
+      covered = Math.max(covered - planned, 0)
+      return { id, label, seconds: left, estimated: true }
+   })
+   return [...sections, { id: GENERAL, label: 'general', seconds: general }].filter(s => s.seconds > 0)
+}
+
+export const withoutTracked = (subtasks) => subtasks?.map(s => ({ ...s, trackedTime: undefined }))
+// a new round: no ticks, no tracked time
+export const untickAll = (subtasks) => withoutTracked(subtasks)?.map(s => ({ ...s, done: false }))
 
 // copies share their subtasks but not their time, so they stay out unless switched on by hand
 export const isTimeSynced = (task, syncDefault) => task.syncTime ?? (syncDefault && !task.noteSynch)
@@ -83,11 +127,26 @@ export const setPlannedTime = (task, time, syncDefault) =>
       ? { ...task, time, syncTime: false, ownTime: undefined }
       : { ...task, time }
 
-/** Saves new subtasks, and notes if given, on the task and on its synching copies. */
-export function applySubtasks(taskList, id, { subtasks, notes }, syncDefault) {
+const synchingCopyIds = (task, taskList) =>
+   new Set(task.noteSynch ? getOpenCopies(task.label, taskList).map(c => c.id) : [])
+
+/** Books timer seconds on the running subtask, copies get it too or they'd overwrite it later. */
+export function trackSubtask(taskList, taskId, seconds) {
+   const task = taskList.find(t => t.id === taskId)
+   if (!task?.runningSubtaskId || !task.subtasks) return taskList
+   const subtasks = task.subtasks.map(s => s.id === task.runningSubtaskId
+      ? { ...s, trackedTime: (s.trackedTime || 0) + seconds } : s)
+   const copyIds = synchingCopyIds(task, taskList)
+   return taskList.map(t => t.id === taskId || copyIds.has(t.id) ? { ...t, subtasks } : t)
+}
+
+/** Changes the subtasks, and notes if given, on the task and on its synching copies.
+ * update: (subtasks) => subtasks, so timer seconds booked a moment earlier aren't lost. */
+export function applySubtasks(taskList, id, { update, notes }, syncDefault) {
    const task = taskList.find(t => t.id === id)
    if (!task) return taskList
-   const copyIds = new Set(task.noteSynch ? getOpenCopies(task.label, taskList).map(c => c.id) : [])
+   const subtasks = update(task.subtasks ?? [])
+   const copyIds = synchingCopyIds(task, taskList)
    const shared = { subtasks, ...(notes === undefined ? {} : { notes }) }
    return taskList.map(t => t.id === id ? withSyncedTime({ ...t, ...shared }, syncDefault)
       : copyIds.has(t.id) ? { ...t, ...shared } : t)

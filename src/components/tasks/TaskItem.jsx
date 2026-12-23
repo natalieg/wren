@@ -40,6 +40,7 @@ export default function TaskItem({ index, task, toggleDone, onDelete, deleteHabi
    const time = isBlock(task) ? 0 : task.time
    const done = task.list === DONE
    const isTracking = id === runningTaskId
+   const runningSubtask = isTracking && task.subtasks?.find(s => s.id === task.runningSubtaskId)
    const isActive = estimate
    const { projects } = useProjectsContext()
    const project = task.project && projects.find(p => p.id === task.project)
@@ -100,6 +101,8 @@ export default function TaskItem({ index, task, toggleDone, onDelete, deleteHabi
                   <div className='text-[10px] text-text-muted/90 leading-none'>
                      {project.name}
                   </div>}
+               {runningSubtask &&
+                  <div className='text-[11px] text-text-secondary leading-tight'>on: {runningSubtask.label}</div>}
             </div>
             <div className='flex gap-2 items-center'>
                {extra}

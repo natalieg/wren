@@ -14,7 +14,7 @@ const habit = { active: true, id: 'h', count: 3 }
 function open(extra = {}, { item, ...props } = {}) {
    const names = ['handleFieldChange', 'toggleDone', 'toggleNoteSynch', 'toggleHabitNotes', 'startTracking', 'stopTracking',
       'changeHabitRhythm', 'pauseHabit', 'retireHabit', 'resumeHabit', 'handleCopyTask', 'onDelete', 'deleteHabit', 'moveTaskToList',
-      'setActivationDate', 'setPauseUntil', 'setSubtasks', 'setSubtaskTimeSync', 'doneForToday']
+      'setActivationDate', 'setPauseUntil', 'changeSubtasks', 'setSubtaskTimeSync', 'doneForToday']
    const actions = Object.fromEntries(names.map(name => [name, vi.fn()]))
    const closeModal = vi.fn()
    const addProject = vi.fn(() => 'new')
@@ -161,6 +161,8 @@ describe('TaskEditModalBody', () => {
 
 describe('subtasks in the edit modal', () => {
    const sub = { id: 's1', label: 'refs', time: 15, done: false }
+   const lastChange = (actions) => actions.changeSubtasks.mock.lastCall[1]
+   const result = (actions, list = []) => lastChange(actions).update(list)
 
    it('"+ add a subtask" puts an empty box into the notes and the cursor behind it', async () => {
       const { actions, click } = open({ notes: 'a' })
@@ -178,9 +180,36 @@ describe('subtasks in the edit modal', () => {
    it('ticks and removes', () => {
       const { actions } = open({ subtasks: [sub] })
       fireEvent.click(screen.getByLabelText('refs'))
-      expect(actions.setSubtasks).toHaveBeenLastCalledWith(1, { subtasks: [{ ...sub, done: true }] })
+      expect(result(actions, [sub])).toEqual([{ ...sub, done: true }])
       fireEvent.click(screen.getByLabelText('Remove refs'))
-      expect(actions.setSubtasks).toHaveBeenLastCalledWith(1, { subtasks: [] })
+      expect(result(actions, [sub])).toEqual([])
+   })
+
+   it('ticking the running one goes on with the next, time without a subtask is general', () => {
+      const { actions } = open({ subtasks: [sub, { id: 's2', label: 'sketch', done: false }], runningSubtaskId: 's1', trackedTime: 90 },
+         { isRunning: true, trackedSeconds: 5 })
+      expect(screen.getByText('general').textContent).toContain('1:30')
+      fireEvent.click(screen.getByLabelText('refs'))
+      expect(actions.startTracking).toHaveBeenCalledWith(1, 's2')
+   })
+
+   it('shows how old the task is', () => {
+      open({ createdAt: new Date().toISOString() })
+      expect(screen.getByText(/^Added .* · today$/)).toBeTruthy()
+   })
+
+   it('starts and pauses, ticking the last one keeps the task running', () => {
+      const first = open({ subtasks: [sub] })
+      fireEvent.click(screen.getByLabelText('Start refs'))
+      expect(first.actions.startTracking).toHaveBeenCalledWith(1, 's1')
+      cleanup()
+      const { actions } = open({ subtasks: [{ ...sub, trackedTime: 60 }], runningSubtaskId: 's1' }, { isRunning: true, trackedSeconds: 5 })
+      expect(screen.getByText('on: refs')).toBeTruthy()
+      expect(screen.getByText('1:05 ▴')).toBeTruthy()
+      fireEvent.click(screen.getByLabelText('refs'))
+      expect(actions.startTracking).toHaveBeenCalledWith(1, null)
+      fireEvent.click(screen.getByLabelText('Pause refs'))
+      expect(actions.stopTracking).toHaveBeenCalled()
    })
 
    it('Enter on a [] line in the notes makes a subtask instead of closing', () => {
@@ -188,16 +217,16 @@ describe('subtasks in the edit modal', () => {
       const notes = screen.getByPlaceholderText('Notes')
       notes.setSelectionRange(notes.value.length, notes.value.length)
       fireEvent.keyDown(notes, { key: 'Enter' })
-      expect(actions.setSubtasks).toHaveBeenCalledWith(1, { subtasks: [expect.objectContaining({ label: 'sketch', time: 30 })], notes: 'bird left\n🟦 ' })
+      expect(result(actions)).toMatchObject([{ label: 'sketch', time: 30 }])
+      expect(lastChange(actions).notes).toBe('bird left\n🟦 ')
       expect(closeModal).not.toHaveBeenCalled()
    })
 
    it('turns old checkboxes into subtasks with one click', () => {
       const { actions, click } = open({ notes: '🟦 a\n✅ b\nrest' })
       click('Turn 2 checkboxes into subtasks')
-      expect(actions.setSubtasks).toHaveBeenCalledWith(1, {
-         subtasks: [expect.objectContaining({ label: 'a', done: false }), expect.objectContaining({ label: 'b', done: true })], notes: 'rest',
-      })
+      expect(result(actions)).toMatchObject([{ label: 'a', done: false }, { label: 'b', done: true }])
+      expect(lastChange(actions).notes).toBe('rest')
    })
 
    it('the time sync is on by default and can be switched off', () => {

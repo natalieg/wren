@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import useTasks from './useTasks'
 import HistoryProvider from '../context/HistoryProvider'
@@ -17,14 +17,55 @@ describe('useTasks: subtasks and done for today', () => {
 
    it('subtask times become the planned time until one is typed by hand', () => {
       const { result, run } = setup([task(1)])
-      run('setSubtasks', 1, { subtasks })
+      run('changeSubtasks', 1, { update: () => subtasks })
       expect(result.current.taskList[0].time).toBe(15)
       run('setSubtaskTimeSync', 1, false)
       expect(result.current.taskList[0].time).toBe(60)
       run('setSubtaskTimeSync', 1, true)
       run('handleFieldChange', 1, 'time', 90)
-      run('setSubtasks', 1, { subtasks })
+      run('changeSubtasks', 1, { update: () => subtasks })
       expect(result.current.taskList[0].time).toBe(90)
+   })
+
+   it('one timer: a running subtask counts for itself and for the task', () => {
+      vi.useFakeTimers()
+      const { result, run } = setup([task(1, { subtasks: [{ id: 'a', label: 'a' }, { id: 'b', label: 'b' }] })])
+      const wait = (seconds) => act(() => { vi.advanceTimersByTime(seconds * 1000) })
+      const current = () => result.current.taskList[0]
+      run('startTracking', 1, 'a')
+      wait(60)
+      run('startTracking', 1, 'b')
+      wait(30)
+      // general time on purpose, while b gets ticked: its time isn't lost
+      act(() => {
+         result.current.taskActions.startTracking(1, null)
+         result.current.taskActions.changeSubtasks(1, { update: list => list.map(s => s.id === 'b' ? { ...s, done: true } : s) })
+      })
+      wait(10)
+      run('stopTracking')
+      expect(current().trackedTime).toBe(100)
+      expect(current().subtasks).toMatchObject([{ trackedTime: 60 }, { trackedTime: 30, done: true }])
+      vi.useRealTimers()
+   })
+
+   it('play on the task picks an open subtask, unless the setting says otherwise', () => {
+      const { result, run } = setup([task(1, { subtasks: [...subtasks, { id: 'b', label: 'b' }] })])
+      run('startTracking', 1)
+      expect(result.current.taskList[0].runningSubtaskId).toBe('b')
+      run('stopTracking')
+      localStorage.setItem('settings', JSON.stringify({ playStartsSubtask: false }))
+      run('startTracking', 1)
+      expect(result.current.taskList[0].runningSubtaskId).toBeNull()
+   })
+
+   it('new tasks and copies remember when they were added', () => {
+      const { result, run } = setup([task(1)])
+      expect(result.current.taskList[0].knownSince).toBeTruthy()
+      run('handleCopyTask', 1)
+      run('handleAddTask', 'new', 5)
+      const added = result.current.taskList.filter(t => t.id !== 1)
+      expect(added).toHaveLength(2)
+      expect(added.every(t => t.createdAt && !t.knownSince)).toBe(true)
    })
 
    it('done for today waits at the top of Next Up and does not count as postponed', () => {

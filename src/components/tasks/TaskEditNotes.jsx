@@ -5,8 +5,8 @@ import CheckboxWithLabel from '../elements/CheckboxWithLabel'
 import Textarea from '../elements/Textarea'
 
 export default function TaskEditNotes({ task, taskActions, hasCopies, notesOutOfSync, onKeyDown }) {
-   const { id, notes = '', noteSynch, subtasks = [] } = task
-   const { handleFieldChange, setSubtasks, toggleNoteSynch, toggleHabitNotes } = taskActions
+   const { id, notes = '', noteSynch } = task
+   const { handleFieldChange, changeSubtasks, toggleNoteSynch, toggleHabitNotes } = taskActions
    // a block has tasks, not subtasks
    const canConvert = !isBlock(task)
    const boxes = canConvert ? countCheckboxes(notes) : 0
@@ -14,7 +14,7 @@ export default function TaskEditNotes({ task, taskActions, hasCopies, notesOutOf
    // Enter on a "[] sketch 30m" line turns it into a subtask
    const takeLine = (text, cursor) => {
       const taken = takeCheckboxLine(text, cursor)
-      if (taken) setSubtasks(id, { subtasks: [...subtasks, taken.subtask], notes: taken.notes })
+      if (taken) changeSubtasks(id, { update: list => [...list, taken.subtask], notes: taken.notes })
       return taken
    }
    const dropEmptyBoxes = () => {
@@ -23,7 +23,7 @@ export default function TaskEditNotes({ task, taskActions, hasCopies, notesOutOf
    }
    const convertAll = () => {
       const found = extractCheckboxes(notes)
-      setSubtasks(id, { subtasks: [...subtasks, ...found.subtasks], notes: found.notes })
+      changeSubtasks(id, { update: list => [...list, ...found.subtasks], notes: found.notes })
    }
 
    return (

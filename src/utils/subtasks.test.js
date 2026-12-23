@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { applySubtasks, countCheckboxes, extractCheckboxes, isTimeSynced, parseSubtask, setPlannedTime, setTimeSync, takeCheckboxLine, tickedMinutes, withEmptyBox, withoutEmptyBoxes, withSyncedTime } from './subtasks'
+import { GENERAL, applySubtasks, countCheckboxes, extractCheckboxes, isTimeSynced, parseSubtask, setPlannedTime, setTimeSync, subtaskAfter, subtaskToStart, takeCheckboxLine, timeSections, trackSubtask, withEmptyBox, withoutEmptyBoxes, withSyncedTime } from './subtasks'
 import { nextOccurrence } from './recurring'
 import { ACTIVE, DONE } from './constants'
 
@@ -52,7 +52,6 @@ describe('synced time', () => {
       expect(synced).toMatchObject({ time: 75, ownTime: 180 })
       expect(withSyncedTime({ ...synced, subtasks: [] }, true).time).toBe(180)
       expect(setTimeSync(synced, false)).toMatchObject({ time: 180, syncTime: false })
-      expect(tickedMinutes(task)).toBe(30)
    })
 
    it('leaves the time alone without subtask times or when switched off', () => {
@@ -82,11 +81,59 @@ describe('applySubtasks', () => {
 
    it('open copies share subtasks and notes, not their time', () => {
       const subtasks = [sub('a', 50, true)]
-      const next = applySubtasks(list, 1, { subtasks, notes: '' }, true)
+      const next = applySubtasks(list, 1, { update: () => subtasks, notes: '' }, true)
       expect(next[1]).toMatchObject({ subtasks, notes: '', time: 30 })
       expect(next[0].time).toBe(20)
       expect(next.slice(2)).toEqual(list.slice(2))
-      expect(applySubtasks(list, 4, { subtasks }, true)[0]).toBe(list[0])
+      expect(applySubtasks(list, 4, { update: () => subtasks }, true)[0]).toBe(list[0])
+   })
+
+   it('timer seconds land on the running subtask, for synching copies too', () => {
+      const subtasks = [sub('a'), sub('b')]
+      const running = list.map(t => t.id <= 2 ? { ...t, subtasks, ...(t.id === 1 ? { runningSubtaskId: 'b' } : {}) } : t)
+      const next = trackSubtask(running, 1, 90)
+      expect(next[0].subtasks.map(s => s.trackedTime)).toEqual([undefined, 90])
+      expect(next[1].subtasks).toBe(next[0].subtasks)
+      expect(trackSubtask(list, 1, 90)).toBe(list)
+   })
+})
+
+describe('which subtask the timer runs on', () => {
+   const list = [sub('a', 5, true), sub('b'), sub('c')]
+
+   it('play takes the last one, else the first open one', () => {
+      expect(subtaskToStart({ subtasks: list, runningSubtaskId: 'c' }, true)).toBe('c')
+      expect(subtaskToStart({ subtasks: list, runningSubtaskId: 'a' }, true)).toBe('b')
+      expect(subtaskToStart({ subtasks: list, runningSubtaskId: 'c' }, false)).toBeNull()
+      expect(subtaskToStart({ subtasks: [list[0]] }, true)).toBeNull()
+      expect(subtaskToStart({}, true)).toBeNull()
+   })
+
+   it('ticking jumps to the next open one, then back up, then to the task', () => {
+      expect(subtaskAfter(list, 'b')).toBe('c')
+      expect(subtaskAfter(list, 'c')).toBe('b')
+      expect(subtaskAfter([list[0], list[1]], 'b')).toBeNull()
+   })
+})
+
+describe('timeSections', () => {
+   const parts = (task, running) => timeSections(task, running).map(s => [s.id, s.seconds, !!s.estimated])
+
+   it('splits the time by subtask, the rest is general', () => {
+      const subtasks = [{ ...sub('a'), trackedTime: 60 }, sub('b'), sub('c', 10, true)]
+      expect(parts({ trackedTime: 60, subtasks, runningSubtaskId: 'b' }, 30))
+         .toEqual([['a', 60, false], ['b', 30, false], ['c', 600, true]])
+      expect(parts({ trackedTime: 90, subtasks: subtasks.slice(0, 2) })).toEqual([['a', 60, false], [GENERAL, 30, false]])
+   })
+
+   it('general time already covers ticked subtasks, nothing counts twice', () => {
+      expect(parts({ trackedTime: 900, subtasks: [sub('a', 10, true), sub('b', 10, true)] }))
+         .toEqual([['b', 300, true], [GENERAL, 900, false]])
+   })
+
+   it('never shows more than the task itself has', () => {
+      expect(parts({ trackedTime: 60, subtasks: [{ ...sub('a'), trackedTime: 120 }] })).toEqual([['a', 60, false]])
+      expect(parts({})).toEqual([])
    })
 })
 

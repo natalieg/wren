@@ -31,7 +31,7 @@ export default function TaskEditModalBody({ task, closeModal, isRunning, tracked
                   onChange={(e) => handleFieldChange(id, 'label', e.target.value)}
                   onKeyDown={handleKeyDown} />
             </div>
-            {!isBlock(task) && <SubtaskList task={task} taskActions={taskActions} />}
+            {!isBlock(task) && <SubtaskList task={task} taskActions={taskActions} isRunning={isRunning} trackedSeconds={trackedSeconds} />}
             <TaskEditNotes task={task} taskActions={taskActions} hasCopies={hasCopies} notesOutOfSync={notesOutOfSync} onKeyDown={handleKeyDown} />
          </div>
          <TaskEditRail task={task} taskActions={taskActions} isRunning={isRunning} trackedSeconds={trackedSeconds}

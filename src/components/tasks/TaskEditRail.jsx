@@ -5,6 +5,7 @@ import { isRecurring, rhythmLabel, rhythmOf, startRecurring } from '../../utils/
 import { formatClockTime, timeValueToToday } from '../../utils/formatTime'
 import { logicalDayKey } from '../../utils/rollover'
 import { loadSettings } from '../../utils/settings'
+import { addedText } from '../../utils/taskAge'
 import Input from '../elements/Input'
 import ProjectBadge from './ProjectBadge'
 import RailItem from './RailItem'
@@ -56,6 +57,7 @@ export default function TaskEditRail({ task, taskActions, isRunning, trackedSeco
             </RailItem>
          </>}
          <TaskEditActions task={task} taskActions={taskActions} closeModal={closeModal} />
+         <p className='mt-auto pt-3 text-[11px] text-text-muted'>{addedText(task)}</p>
       </div>
    )
 }

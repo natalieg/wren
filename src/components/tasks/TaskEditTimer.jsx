@@ -3,9 +3,9 @@ import { ACTIVE, DONE } from '../../utils/constants'
 import { formatTime, formatTimeWithSeconds, minutesToSeconds, secondsToMinutes } from '../../utils/formatTime'
 import { isResting } from '../../utils/recurring'
 import { canRestToday, restsToday } from '../../utils/restDay'
-import { tickedMinutes } from '../../utils/subtasks'
-import Bar from '../elements/Bar'
+import { timeSections } from '../../utils/subtasks'
 import LabeledField from '../elements/LabeledField'
+import SubtaskBar from './SubtaskBar'
 
 // start button, progress and "done for today"
 export default function TaskEditTimer({ task, taskActions, isRunning, trackedSeconds, onKeyDown }) {
@@ -15,11 +15,13 @@ export default function TaskEditTimer({ task, taskActions, isRunning, trackedSec
 
    const seconds = trackedTime + (isRunning ? trackedSeconds : 0)
    // ticked subtasks move the bar too, tracked or not
-   const doneSeconds = Math.max(seconds, minutesToSeconds(tickedMinutes(task)))
+   const sections = timeSections(task, isRunning ? trackedSeconds : 0)
+   const doneSeconds = seconds + sections.reduce((sum, s) => sum + (s.estimated ? s.seconds : 0), 0)
    const doneText = isRunning && doneSeconds === seconds ? formatTimeWithSeconds(seconds) : formatTime(secondsToMinutes(doneSeconds))
 
    const canTrack = task.list !== DONE && !isResting(task)
    const rests = restsToday(task)
+   const runningSubtask = isRunning && task.subtasks?.find(s => s.id === task.runningSubtaskId)
 
    return (
       <div className='flex flex-col gap-2 pb-1'>
@@ -29,11 +31,12 @@ export default function TaskEditTimer({ task, taskActions, isRunning, trackedSec
                   ${isRunning ? 'bg-text-secondary' : 'bg-accent-primary'}`}>
                {isRunning ? 'Pause' : rests ? 'Keep going' : 'Start'}
             </button>}
-         <Bar percent={doneSeconds / minutesToSeconds(time) * 100} overflowEffect />
+         <SubtaskBar sections={sections} minutes={time} />
          <button type='button' aria-expanded={editing} title='Edit times' onClick={() => setEditing(!editing)}
             className='self-start text-xs text-text-secondary cursor-pointer hover:text-accent-primary'>
             {doneText} of {formatTime(time || 0)}
          </button>
+         {runningSubtask && <span className='truncate text-xs text-text-secondary'>on: {runningSubtask.label}</span>}
          {editing &&
             <div className='flex gap-2'>
                <LabeledField id={`plannedTime_${id}`} label='Planned' placeholder='min' type='number' value={time}

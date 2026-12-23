@@ -18,7 +18,8 @@ import { loadSettings } from '../utils/settings'
 import { addTrackedToday } from '../utils/trackedByDay'
 import { withActivationDate, reorderNextUp } from '../utils/nextUpLimit'
 import { withSoftDates, advanceDated } from '../utils/softDates'
-import { applySubtasks, setPlannedTime, setTimeSync, untickAll } from '../utils/subtasks'
+import { applySubtasks, setPlannedTime, setTimeSync, subtaskToStart, untickAll, withoutTracked } from '../utils/subtasks'
+import { withKnownSince } from '../utils/taskAge'
 import { BLOCK, isBlock, activeBlockIds, releaseOpenMembers, adoptIntoBlock, waitsForBlock, leaveForeignBlock } from '../utils/blocks'
 
 const NO_PROJECTS = new Set()
@@ -41,7 +42,7 @@ function normalizeTask(t) {
 
 const logicalToday = () => logicalDayKey(new Date(), loadSettings().rolloverHour)
 
-const parseTasks = (raw) => JSON.parse(raw).map(normalizeTask)
+const parseTasks = (raw) => JSON.parse(raw).map(t => withKnownSince(normalizeTask(t)))
 
 /** Composition root for everything task-shaped. The pieces that own their own state
  * or effects are their own hooks (tracking, rollover); the parts that are just
@@ -162,8 +163,8 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
       })
    }
 
-   // changes: { subtasks, notes? }, notes only when a line moved out of them
-   const setSubtasks = (id, changes) =>
+   // changes: { update: (subtasks) => subtasks, notes? }, notes only when a line moved out of them
+   const changeSubtasks = (id, changes) =>
       setTaskList(prev => applySubtasks(prev, id, changes, loadSettings().syncSubtaskTime))
    const setSubtaskTimeSync = (id, on) =>
       setTaskList(prev => prev.map(t => t.id === id ? setTimeSync(t, on) : t))
@@ -179,17 +180,20 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
    // end of any drag, see TaskDndArea: day list → backlog counts as postponed
    const finishDrag = (id, fromList) => setTaskList(prev => countDragPostpone(prev, id, fromList))
 
-   // starts tracking a task, moving it to active if it was parked
-   const startTracking = (id) => {
+   // starts tracking a task, moving it to active if it was parked.
+   // Without a subtaskId the setting decides, null = general time on purpose
+   const startTracking = (id, subtaskId) => {
+      const picked = subtaskId !== undefined ? subtaskId
+         : subtaskToStart(taskList.find(t => t.id === id), loadSettings().playStartsSubtask)
       moveTaskToList(id, ACTIVE)
-      beginTracking(id)
+      beginTracking(id, picked)
       setNewActionTime(new Date())
    }
 
    // options: { list, bucket } — used by Backlog to add tasks straight into 'backlog'/a bucket; atTop puts it first
    const handleAddTask = (label, time, { list = ACTIVE, bucket, project, blockId, atTop = false } = {}) => {
       if (!label?.trim()) return
-      const newTask = { id: newTaskId(), label, time, list }
+      const newTask = { id: newTaskId(), label, time, list, createdAt: new Date().toISOString() }
       if (list === BACKLOG) {
          newTask.backlog = { bucket: bucket || NEXTUP, activationDate: null }
       }
@@ -202,7 +206,7 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
    // a time block, for a project or a free topic; a project's loose day tasks move in right away
    const handleAddBlock = (project, label, time, { atTop = false } = {}) => {
       if (!label?.trim() || !(time > 0)) return
-      const block = { id: newTaskId(), kind: BLOCK, label, time, list: ACTIVE }
+      const block = { id: newTaskId(), kind: BLOCK, label, time, list: ACTIVE, createdAt: new Date().toISOString() }
       if (project) block.project = project
       setTaskList(prev => {
          const adopted = adoptIntoBlock(prev, block, { fromNextUp: false })
@@ -226,6 +230,8 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
          ...sourceTask,
          label: getNextCopyTitle(sourceTask.label, taskList),
          id: newTaskId(),
+         createdAt: new Date().toISOString(),
+         knownSince: undefined,
          trackedTime: 0,
          trackedByDay: undefined,
          finishedTimestamp: undefined,
@@ -234,7 +240,8 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
          postponed: undefined,
          ...(sourceTask.backlog ? { backlog: { ...sourceTask.backlog, activationDate: null, softDate: null, restDay: undefined } } : {}),
          // copying a finished task means doing it again
-         ...(sourceTask.list === DONE ? { list: ACTIVE, previousList: undefined, subtasks: untickAll(sourceTask.subtasks) } : {}),
+         ...(sourceTask.list === DONE ? { list: ACTIVE, previousList: undefined, subtasks: untickAll(sourceTask.subtasks) }
+            : sourceTask.noteSynch ? {} : { subtasks: withoutTracked(sourceTask.subtasks) }),
       }
       const copyIndex = getPrevCopyIndex(sourceTask.label, taskList)
       setTaskList(prev => {
@@ -421,7 +428,7 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
       toggleDone,
       toggleActive,
       toggleNoteSynch,
-      setSubtasks,
+      changeSubtasks,
       setSubtaskTimeSync,
       doneForToday,
       setActivationDate,
