@@ -7,13 +7,16 @@ import { isRecurring, carriesNotes } from '../../utils/recurring'
 import { pinStartToday } from '../../utils/pins'
 import { logicalDayKey } from '../../utils/rollover'
 import { loadSettings } from '../../utils/settings'
-import { DONE, ACTIVE, BACKLOG } from '../../utils/constants'
+import { DONE, ACTIVE, BACKLOG, PAUSED } from '../../utils/constants'
 import PlayBtn from '../elements/PlayBtn'
 import { secondsToMinutes, minutesToSeconds, formatTimeWithSeconds, formatClockTime, timeValueToToday } from '../../utils/formatTime'
 import Bar from '../elements/Bar'
 import LabeledField from '../elements/LabeledField'
 import CheckboxCount from '../CheckboxCount'
 import CheckboxWithLabel from '../elements/CheckboxWithLabel'
+import SimpleTag from '../elements/SimpleTag'
+import TaskEditSettings from './TaskEditSettings'
+import TaskEditActions from './TaskEditActions'
 
 //todo refine 'focus mode' styling
 export default function TaskEditModalBody({ task, closeModal, isRunning, trackedSeconds, taskActions, className, focusMode, notesOutOfSync }) {
@@ -45,7 +48,8 @@ export default function TaskEditModalBody({ task, closeModal, isRunning, tracked
       const fixedTime = task.recurring?.fixedTime ?? (task.fixedStart ? formatClockTime(task.fixedStart) : undefined)
       const newRecurring = task.recurring?.active
          ? { ...task.recurring, active: false }
-         : { active: true, interval: 1, unit: 'day', id: task.recurring?.id || crypto.randomUUID(), fixedTime,
+         // the old settings come back: rhythm, count, pauses
+         : { ...task.recurring, active: true, interval: 1, unit: 'day', id: task.recurring?.id || crypto.randomUUID(), fixedTime,
             startDate: task.recurring?.startDate ?? logicalDayKey(new Date(), loadSettings().rolloverHour) }
       handleFieldChange(id, 'recurring', newRecurring)
    }
@@ -78,10 +82,12 @@ export default function TaskEditModalBody({ task, closeModal, isRunning, tracked
                         active={task.recurring?.active}
                         title="Toggle Recurring" />
                      {/* active/inactive */}
-                     <SwitchTag label1='active' label2='inactive'
-                        onClick={() => toggleActive(id)}
-                        active={isActive}
-                        title="Active/Inactive" />
+                     {task.list === PAUSED
+                        ? <SimpleTag value='paused' />
+                        : <SwitchTag label1='active' label2='inactive'
+                           onClick={() => toggleActive(id)}
+                           active={isActive}
+                           title="Active/Inactive" />}
                      {isActive &&
                         <PlayBtn id={'toggleTracking_' + id}
                            backgroundColor={'bg-gradient-mutewarm'}
@@ -162,6 +168,8 @@ export default function TaskEditModalBody({ task, closeModal, isRunning, tracked
                </div>
             </div>
 
+            <TaskEditSettings task={task} taskActions={taskActions} />
+
             <div>
                <label className='text-[14px] ml-2 -mb-2'>Notes</label>
                <div className='flex gap-2 items-center justify-between mb-0'>
@@ -184,6 +192,8 @@ export default function TaskEditModalBody({ task, closeModal, isRunning, tracked
                   onKeyDown={handleKeyDown}
                />
             </div>
+
+            <TaskEditActions task={task} taskActions={taskActions} closeModal={closeModal} />
          </div>
       </div>
    )

@@ -55,6 +55,13 @@ describe('habitStrip', () => {
          .toEqual(['rest', 'rest', 'rest', 'rest', 'missed', 'missed', 'open'])
    })
 
+   it('paused days are rest, the day it resumes counts again', () => {
+      const pauses = [{ from: '2026-12-09', to: '2026-12-12' }]
+      expect(states(habitStrip(new Set(['2026-12-07']), { type: 'daily' }, TODAY, { pauses })))
+         .toEqual(['done', 'missed', 'rest', 'rest', 'rest', 'missed', 'open'])
+      expect(habitStrip(new Set(['2026-12-07']), { type: 'daily' }, TODAY, { pauses: [{ from: TODAY }] }).at(-1).state).toBe('rest')
+   })
+
    it('done today wins over open', () => {
       expect(habitStrip(new Set([TODAY]), { type: 'daily' }, TODAY).at(-1).state).toBe('done')
    })

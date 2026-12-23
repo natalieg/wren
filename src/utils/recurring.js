@@ -1,6 +1,7 @@
-import { ACTIVE, BACKLOG, DONE, NEXTUP, CHECKED, UNCHECKED } from './constants'
+import { ACTIVE, BACKLOG, DONE, PAUSED, NEXTUP, NEXTWEEK, CHECKED, UNCHECKED } from './constants'
 import { newTaskId } from './taskId'
-import { addDays, weekdayOf } from './rollover'
+import { addDays, logicalDayKey, weekdayOf } from './rollover'
+import { applyListChange } from './taskTransitions'
 
 /** Habit exists only as its tasks. `recurring.id` is the habit id; losing the last task loses recurrence settings. */
 
@@ -17,6 +18,7 @@ export function nextOccurrence(task, { list = ACTIVE, bucket = NEXTUP, activatio
       list,
       recurring: { ...task.recurring },
    }
+   if (task.project) next.project = task.project
    // notes carry over by default, checklists start fresh each day
    if (carriesNotes(task.recurring) && task.notes) next.notes = task.notes.replaceAll(CHECKED, UNCHECKED)
    if (list === BACKLOG) next.backlog = { bucket, activationDate }
@@ -84,7 +86,42 @@ export function hasOpenOccurrence(taskList, habitId) {
    return taskList.some(t => t.list !== DONE && t.recurring?.id === habitId)
 }
 
-/** One entry per active habit; the open task stands for it, else the last finished one. */
+/** Pauses a habit: its open task waits in the paused list, so rollover brings no new one. */
+export function pauseHabit(taskList, habitId, today) {
+   const tasks = taskList.filter(t => isRecurring(t) && t.recurring.id === habitId)
+   if (tasks.length === 0 || tasks.some(t => t.list === PAUSED)) return taskList
+   const openIds = new Set(tasks.filter(t => t.list !== DONE).map(t => t.id))
+   // already done today: a fresh task carries the pause
+   const next = openIds.size > 0
+      ? taskList.map(t => openIds.has(t.id) ? applyListChange(t, PAUSED) : t)
+      : [...taskList, nextOccurrence(tasks.at(-1), { list: PAUSED })]
+   return patchHabit(next, habitId, { pauses: [...(tasks[0].recurring.pauses ?? []), { from: today }] })
+}
+
+/** Closes the running pause; one that ended on its first day leaves no trace. */
+export function endPause(taskList, habitId, today) {
+   const pauses = taskList.find(t => t.recurring?.id === habitId)?.recurring.pauses ?? []
+   return patchHabit(taskList, habitId, {
+      pauses: pauses.map(p => p.to ? p : { ...p, to: today }).filter(p => p.from !== p.to),
+   })
+}
+
+/** Back from the pause: due today, unless it was done today or its weekdays say otherwise. */
+export function resumeHabit(taskList, habitId, today, rolloverHour) {
+   const rhythm = rhythmOf(taskList.find(t => t.recurring?.id === habitId)?.recurring)
+   const doneToday = taskList.some(t => t.recurring?.id === habitId && t.list === DONE &&
+      t.finishedTimestamp && logicalDayKey(new Date(t.finishedTimestamp), rolloverHour) === today)
+   const due = doneToday ? nextDueDay(rhythm, today)
+      : rhythm.type === 'weekdays' ? nextDueDay(rhythm, addDays(today, -1)) : today
+   const resumed = taskList.map(t => {
+      if (t.list !== PAUSED || t.recurring?.id !== habitId) return t
+      if (due <= today) return applyListChange(t, ACTIVE)
+      return { ...applyListChange(t, BACKLOG), backlog: { bucket: NEXTWEEK, activationDate: due } }
+   })
+   return endPause(resumed, habitId, today)
+}
+
+/** One entry per active habit; a paused task stands for it, else the open one, else the last finished one. */
 export function groupHabits(taskList) {
    const byId = new Map()
    for (const task of taskList) {
@@ -95,10 +132,18 @@ export function groupHabits(taskList) {
       byId.set(habitId, tasks)
    }
    return [...byId.entries()].map(([id, tasks]) => {
-      const task = tasks.find(t => t.list !== DONE) ?? tasks[tasks.length - 1]
+      const task = tasks.find(t => t.list === PAUSED) ?? tasks.find(t => t.list !== DONE) ?? tasks[tasks.length - 1]
       const count = Math.max(...tasks.map(t => t.recurring.count ?? 0))
       return { id, task, count }
    })
+}
+
+/** Ends a habit: open tasks go, finished ones stay as plain tasks so nothing grows back. */
+export function endHabit(taskList, habitId) {
+   const isOfHabit = (t) => isRecurring(t) && t.recurring.id === habitId
+   return taskList
+      .filter(t => !(isOfHabit(t) && t.list !== DONE))
+      .map(t => isOfHabit(t) ? { ...t, recurring: { ...t.recurring, active: false } } : t)
 }
 
 /** Returns replacement tasks for habits whose last task was removed. Prevents accidental recurrence deletion. */
@@ -109,7 +154,9 @@ export function reviveOrphanedHabits(remaining, removed, opts) {
       const habitId = task.recurring?.id
       if (!isRecurring(task) || alive.has(habitId)) continue
       alive.add(habitId) // several finished days of one habit produce one replacement
-      revived.push(nextOccurrence(task, opts))
+      // a paused habit stays paused
+      const wasPaused = removed.some(t => t.list === PAUSED && t.recurring?.id === habitId)
+      revived.push(nextOccurrence(task, wasPaused ? { list: PAUSED } : opts))
    }
    return revived
 }

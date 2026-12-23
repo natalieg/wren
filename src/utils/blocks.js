@@ -58,6 +58,14 @@ export function releaseOpenMembers(taskList, blockId) {
 export const canJoinBlock = (task, block) =>
    !isBlock(task) && (!block.project || !task.project || task.project === block.project)
 
+// a task that changed its project leaves a block of another project
+export function leaveForeignBlock(taskList, taskId) {
+   const task = taskList.find(t => t.id === taskId)
+   const block = task?.blockId && taskList.find(t => t.id === task.blockId)
+   if (!block || canJoinBlock(task, block)) return taskList
+   return taskList.map(t => t.id === taskId ? { ...t, blockId: undefined } : t)
+}
+
 // the project's loose day tasks (and its next-up ones, if asked) — a block without project has none
 export function fillCandidates(taskList, block, { fromNextUp }) {
    if (!block.project) return []

@@ -3,7 +3,7 @@ import Checkbox from '../../components/elements/Checkbox'
 import { BACKLOG, DONE } from '../../utils/constants'
 import { rhythmOf, rhythmLabel, WEEKDAYS } from '../../utils/recurring'
 import { weekdayOf } from '../../utils/rollover'
-import RhythmPicker from './RhythmPicker'
+import RhythmPicker from '../../components/tasks/RhythmPicker'
 import HabitStrip from './HabitStrip'
 
 export default function HabitRow({ habit, doneDays, today, onEdit, toggleDone, toggleHabitDay, changeHabitRhythm }) {
@@ -15,7 +15,9 @@ export default function HabitRow({ habit, doneDays, today, onEdit, toggleDone, t
    const waitingName = waitingDay && WEEKDAYS.find(w => w.day === weekdayOf(waitingDay)).name
 
    return (
-      <div className='w-full rounded-md border border-border-soft hover:border-accent-muted transition-colors'>
+      // the data attributes bring the right click menu and the task shortcuts
+      <div data-task-id={task.id} data-task-context='tasks'
+         className='w-full rounded-md border border-border-soft hover:border-accent-muted transition-colors'>
          <div onClick={onEdit} title='Edit habit' className='flex items-center justify-between gap-2 px-2 py-2 cursor-pointer'>
             <div className='flex items-center'>
                <Checkbox id={task.id} onToggle={toggleDone} checked={task.list === DONE} />
@@ -36,6 +38,7 @@ export default function HabitRow({ habit, doneDays, today, onEdit, toggleDone, t
             {/* {waitingName && <span className='text-xs text-text-muted' title={waitingDay}>next: {waitingName}</span>} */}
             <div className='flex items-center gap-2'>
                <HabitStrip doneDays={doneDays} rhythm={rhythm} today={today} startDate={task.recurring.startDate}
+                  pauses={task.recurring.pauses}
                   onToggleToday={() => toggleDone(task.id)} onToggleDay={day => toggleHabitDay(id, day)} />
                <span className='text-xs text-text-muted w-6 text-right' title='Completions'>✓ {count}</span>
             </div>

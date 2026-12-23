@@ -1,4 +1,4 @@
-import {DONE, ACTIVE, BACKLOG, NEXTUP, NEXTWEEK, SOMEDAY} from '../utils/constants'
+import {DONE, ACTIVE, BACKLOG, PAUSED, NEXTUP, NEXTWEEK, SOMEDAY} from '../utils/constants'
 
 const isHabit = (task) => task.recurring?.active === true
 const isRunning = (task, actions) => task.id === actions.runningTaskId
@@ -36,14 +36,16 @@ const taskShortcuts = [
         group: 'do',
         key: 'd',
         label: 'Duplicate',
-        condition: (task) => task.list === ACTIVE && !isHabit(task), // don't allow copying a recurring task
+        condition: (task) => !isHabit(task), // don't allow copying a recurring task
         action: (task, actions) => actions.handleCopyTask(task.id),
     },
     {
         context: 'tasks',
         group: 'move',
         key: 'a',
-        label: (task) => task.list === DONE ? 'Back to today' : 'Move to today',
+        label: (task) => task.list === DONE ? 'Mark as undone' : 'Move to today',
+        // a paused habit has "Resume habit" for that
+        hideInMenu: (task) => task.list === PAUSED,
         condition: (task) => task.list !== ACTIVE,
         action: (task, actions) => actions.toggleActive(task.id),
     },

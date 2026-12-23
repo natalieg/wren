@@ -3,8 +3,9 @@ import DocWrapper from '../../components/DocWrapper'
 import TasksContext from '../../context/TasksContext'
 import { groupHabits } from '../../utils/recurring'
 import HabitRow from './HabitRow'
-import { Divider } from '../../components/elements/Divider'
-import { BACKLOG } from '../../utils/constants'
+import PausedHabitRow from './PausedHabitRow'
+import CollapsableDiv from '../../components/CollapsableDiv'
+import { BACKLOG, PAUSED } from '../../utils/constants'
 import useHistoryContext from '../../hooks/useHistoryContext'
 import { doneDaysByHabit } from '../../utils/habitDays'
 import { logicalDayKey } from '../../utils/rollover'
@@ -21,8 +22,12 @@ export default function Habits() {
    const doneByHabit = doneDaysByHabit(history, rolloverHour)
 
    const habits = groupHabits(taskList)
-   const plannedHabits = habits.filter(habit => habit.task.list !== BACKLOG)
-   const unplannedHabits = habits.filter(habit => habit.task.list === BACKLOG)
+   // today's habits first, then the ones waiting for their day
+   const pausedHabits = habits.filter(habit => habit.task.list === PAUSED)
+   const runningHabits = [
+      ...habits.filter(habit => ![BACKLOG, PAUSED].includes(habit.task.list)),
+      ...habits.filter(habit => habit.task.list === BACKLOG),
+   ]
 
    const renderRow = habit => (
       <HabitRow key={habit.id} habit={habit} today={today}
@@ -38,9 +43,15 @@ export default function Habits() {
          {habits.length === 0
             ? <p className='text-sm text-text-muted'>No habits yet. Mark a task as recurring (↻) in its edit view.</p>
             : <div className='flex flex-col gap-2 w-full'>
-               {plannedHabits.map(renderRow)}
-               {unplannedHabits.length > 0 && <Divider label='Paused' />}
-               {unplannedHabits.map(renderRow)}
+               {runningHabits.map(renderRow)}
+               {pausedHabits.length > 0 &&
+                  <CollapsableDiv label={`Paused (${pausedHabits.length})`}>
+                     <div className='flex flex-col gap-2 pb-2'>
+                        {pausedHabits.map(habit =>
+                           <PausedHabitRow key={habit.id} habit={habit} resumeHabit={taskActions.resumeHabit}
+                              onEdit={() => taskActions.setEditingTaskId(habit.task.id)} />)}
+                     </div>
+                  </CollapsableDiv>}
             </div>}
       </DocWrapper>
    )

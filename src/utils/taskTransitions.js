@@ -1,4 +1,4 @@
-import { DONE, ACTIVE, BACKLOG, NEXTUP } from './constants'
+import { DONE, ACTIVE, BACKLOG, PAUSED, NEXTUP } from './constants'
 
 // List transition rules: enter/leave callbacks transform the task.
 // position: 'end' moves task to end of list. recurring.count tracks completions.
@@ -32,6 +32,9 @@ export const listRules = {
             activationDate: t.backlog?.activationDate ?? null,
          },
       }),
+   },
+   [PAUSED]: {
+      enter: (t) => ({ ...t, blockId: undefined, backlog: undefined }),
    },
 }
 

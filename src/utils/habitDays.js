@@ -1,6 +1,13 @@
 import { addDays, logicalDayKey, weekdayOf } from './rollover'
-import { nextDueDay } from './recurring'
+import { nextDueDay, WEEKDAYS } from './recurring'
 import { DONE } from './constants'
+
+// '2026-12-09' → 'We 09.12.'
+export function dayTitle(day) {
+   const [, month, date] = day.split('-')
+   const name = WEEKDAYS.find(w => w.day === weekdayOf(day)).name
+   return `${name} ${date}.${month}.`
+}
 
 /** History entry for a habit ticked afterwards: no tracked time, finished at noon of that day. */
 export function backfillEntry(task, day, id) {
@@ -33,14 +40,16 @@ export function doneDaysByHabit(history, rolloverHour) {
    return byHabit
 }
 
-/** Last `length` days up to today, each done / missed / rest (not due) / open (today, due). */
-export function habitStrip(doneDays, rhythm, today, { length = 7, startDate } = {}) {
+const inPause = (day, pauses) => pauses.some(p => day >= p.from && (!p.to || day < p.to))
+
+/** Last `length` days up to today, each done / missed / rest (not due or paused) / open (today, due). */
+export function habitStrip(doneDays, rhythm, today, { length = 7, startDate, pauses = [] } = {}) {
    const sortedDone = [...doneDays].sort()
    return Array.from({ length }, (_, i) => {
       const day = addDays(today, i - length + 1)
       const isToday = day === today
       if (doneDays.has(day)) return { day, isToday, state: 'done' }
-      const due = isDue(rhythm, day, sortedDone, startDate)
+      const due = !inPause(day, pauses) && isDue(rhythm, day, sortedDone, startDate)
       return { day, isToday, state: due ? (isToday ? 'open' : 'missed') : 'rest' }
    })
 }

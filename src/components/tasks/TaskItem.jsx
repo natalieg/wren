@@ -33,7 +33,7 @@ export function SortableTaskItem({ task, ...props }) {
 }
 
 // right click menu: TaskContextMenu, it finds the row through data-task-id
-export default function TaskItem({ index, task, toggleDone, onDelete, moveTaskToList, startTracking, stopTracking, runningTaskId, trackedSeconds, showEstimate, showProjectName = true, setEditingTaskId, dragProps, isDragging }) {
+export default function TaskItem({ index, task, toggleDone, onDelete, deleteHabit, moveTaskToList, startTracking, stopTracking, runningTaskId, trackedSeconds, showEstimate, showProjectName = true, setEditingTaskId, dragProps, isDragging }) {
    const { id, notes, trackedTime, estimate, finishedTimestamp, possibleEstimate } = task
    // a finished time block shows its general time only, its duration was never work done
    const label = isBlock(task) ? `▦ ${task.label}` : task.label
@@ -123,7 +123,7 @@ export default function TaskItem({ index, task, toggleDone, onDelete, moveTaskTo
          {finishedTimestamp &&
             <div className='w-18 text-text-muted/70 group-hover:text-text-secondary flex items-center justify-center text-center'>{formatClockTime(finishedTimestamp)}</div>}
          {confirmingDelete &&
-            <DeleteHabitModal task={task} onDelete={onDelete} moveTaskToList={moveTaskToList}
+            <DeleteHabitModal task={task} deleteHabit={deleteHabit} moveTaskToList={moveTaskToList}
                onClose={() => setConfirmingDelete(false)} />}
       </div>
    )

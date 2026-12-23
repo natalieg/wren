@@ -1,4 +1,15 @@
 
+- [x] BUG: 'delete habit' from the dialog doesnt actually delete a habit 
+	- 🤖 built, test in browser: own action `deleteHabit`, ends the habit for good, finished tasks stay as plain ones
+- [ ] DELETE PROJECT
+- [ ] ARCHIVE PROJECT
+
+- [x] ❗duplicate sollte nicht nur bei tasks funktionieren die auf 'active' stehen
+	- 🤖 built, test in browser: works in the backlog too, the copy of a finished task lands on today
+- [x] nachpflegen: tasks zu projekten hinzufuegen im edit window
+	- 🤖 built, test in browser: edit modal now has project, rhythm, pause/resume, duplicate and delete. Function first, the look comes later
+
+- [ ] nachdenken: task der laenger als 2h dauert, wie koennen die stunden ueber mehrere tage verteilt dargestellt werden, so dass auch die history die tasks richtig abbildet, und der task auch eine eigene history besitzt
 ### 🤖 Best of both: `visuals` branch — 2026-12-21
 Take the sidebar and the input row, keep my own list. One mini step at a time: small diff, look at it together, test, commit, then the next one. `visuals` stays untouched as reference.
 
@@ -46,6 +57,11 @@ Habits page above Projects lists every recurring task. Rhythm picker (daily / ev
 - [ ] 🤖 Figma ideas for the row: habit icon, "strength" score instead of streak (success rate of the last x weeks, only counted from `startDate` on), dots for the last days
 - [ ] 🤖 idea, later: a day simulator in dev settings to jump days back/forward, rollover things are hard to test
 
+### Backlog Bereich:
+- [ ] wochenview
+- [ ] monatsview
+- [ ] 🤖 later: a "later" area for plans with a start ("yoga every day from next year on")
+
 ### 🤖 Habit ideas, sorted — 2026-12-13
 Small but visible as often as possible, so nothing gets lost. Per-day habit data already exists: every finish lands in `history` with its full `recurring` block, even when finished tasks get auto-deleted.
 
@@ -57,7 +73,9 @@ Now (no data-model change):
 	- [ ] think about the "0 min" on backfilled history entries, might not be what we want later (planned time? ask on tick?)
 - [ ] 🤖 mark habits with a full strip special (7/7 successful days, or however many the rhythm asked for)
 - [ ] 🤖 add habits right on the habits page, not only through the task list
-- [ ] 🤖 later: a real "paused" state for habits (on break in general, not just unplanned for today)
+- [ ] 🤖 a real "paused" state for habits (on break in general, not just unplanned for today)
+	- 🤖 built, test in browser: "Pause habit" in the right click menu and the edit modal, "Resume" in the folded Paused section. Own list `paused`, only visible on the habits page; paused days count as rest
+- [ ] 🤖 next: "Retire" with its own folded section and "Bring back". End goals and end dates ("until end of March") retire by themselves. No archive for now, maybe later
 - [ ] 🤖 emoji per habit (`recurring.emoji` via `patchHabit`), clicking it ticks the habit, replaces the checkbox
 
 Soon (design first, then build):

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import taskShortcuts from '../../config/taskShortcuts'
-import { DONE } from '../../utils/constants'
+import { PAUSED } from '../../utils/constants'
 import { isRecurring } from '../../utils/recurring'
 import { matchesTaskId } from '../../utils/taskId'
 import ContextMenu from '../elements/ContextMenu'
@@ -17,12 +17,18 @@ function buildItems(task, actions, askDeleteHabit) {
       danger: s.group === 'delete',
       onClick: () => s.action(task, actions),
    }))
-   // no shortcut for habits, an open one asks first
-   if (isRecurring(task)) items.push({
-      label: 'Delete habit', divider: true, danger: true,
-      onClick: () => task.list === DONE ? actions.onDelete(task.id) : askDeleteHabit(task.id),
-   })
-   return items
+   return isRecurring(task) ? [...items, ...habitItems(task, actions, askDeleteHabit)] : items
+}
+
+// no shortcuts for these, deleting the whole habit asks first
+function habitItems(task, actions, askDeleteHabit) {
+   const habitId = task.recurring.id
+   return [
+      task.list === PAUSED
+         ? { label: 'Resume habit', divider: true, onClick: () => actions.resumeHabit(habitId) }
+         : { label: 'Pause habit', divider: true, onClick: () => actions.pauseHabit(habitId) },
+      { label: 'Delete habit', divider: true, danger: true, onClick: () => askDeleteHabit(task.id) },
+   ]
 }
 
 /** Right click menu for every task row in the app, mounted once in TasksProvider. */
@@ -50,7 +56,7 @@ export default function TaskContextMenu({ taskList, actions }) {
       {task &&
          <ContextMenu x={menu.x} y={menu.y} items={buildItems(task, actions, setDeletingId)} onClose={() => setMenu(null)} />}
       {deleting &&
-         <DeleteHabitModal task={deleting} onDelete={actions.onDelete} moveTaskToList={actions.moveTaskToList}
+         <DeleteHabitModal task={deleting} deleteHabit={actions.deleteHabit} moveTaskToList={actions.moveTaskToList}
             onClose={() => setDeletingId(null)} />}
    </>
 }

@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import useTasks from './useTasks'
 import HistoryProvider from '../context/HistoryProvider'
-import { ACTIVE, BACKLOG, NEXTUP, SOMEDAY, DONE, } from '../utils/constants'
+import { ACTIVE, BACKLOG, NEXTUP, SOMEDAY, DONE, PAUSED } from '../utils/constants'
+import { BLOCK } from '../utils/blocks'
 
 describe('useTasks', () => {
   beforeEach(() => {
@@ -304,6 +305,171 @@ describe('useTasks', () => {
 
       expect(result.current.openTasks.map(t => t.id)).toEqual([id])
       expect(result.current.waitingTasks).toHaveLength(0)
+    })
+  })
+
+  describe('deleting habits', () => {
+    const recurring = { active: true, id: 'h', count: 3 }
+    const load = (tasks) => {
+      localStorage.setItem('tasks', JSON.stringify(tasks))
+      return renderHook(() => useTasks(), { wrapper: HistoryProvider })
+    }
+
+    afterEach(() => { vi.useRealTimers() })
+
+    it('deleteHabit removes the open task and nothing comes back', () => {
+      const { result } = load([
+        { id: 1, label: 'Yoga', time: 15, list: ACTIVE, recurring },
+        { id: 2, label: 'Plain', time: 15, list: ACTIVE },
+        { id: 3, label: 'Read', time: 15, list: ACTIVE, recurring: { ...recurring, id: 'other' } },
+      ])
+      act(() => { result.current.taskActions.deleteHabit('h') })
+      expect(result.current.taskList.map(t => t.id)).toEqual([2, 3])
+      expect(result.current.taskList[1].recurring.active).toBe(true)
+    })
+
+    it('deleteHabit keeps finished tasks, but they bring nothing back the next day', () => {
+      vi.useFakeTimers()
+      vi.setSystemTime(new Date('2026-08-05T12:00:00'))
+      localStorage.setItem('startedAt', new Date('2026-08-05T10:00:00').toISOString())
+      const first = load([
+        { id: 1, label: 'Yoga', time: 15, list: DONE, finishedTimestamp: new Date('2026-08-05T11:00:00').toISOString(), recurring },
+        { id: 2, label: 'Yoga', time: 15, list: ACTIVE, recurring },
+      ])
+      act(() => { first.result.current.taskActions.deleteHabit('h') })
+      expect(first.result.current.taskList.map(t => t.id)).toEqual([1])
+      first.unmount()
+
+      vi.setSystemTime(new Date('2026-08-06T10:00:00'))
+      localStorage.setItem('startedAt', new Date('2026-08-05T10:00:00').toISOString())
+      const { result } = renderHook(() => useTasks(), { wrapper: HistoryProvider })
+      expect(result.current.taskList.filter(t => t.list !== DONE)).toEqual([])
+    })
+
+    it('deleteHabit stops the timer when the habit is running', () => {
+      const { result } = load([{ id: 1, label: 'Yoga', time: 15, list: ACTIVE, recurring }])
+      act(() => { result.current.taskActions.startTracking(1) })
+      act(() => { result.current.taskActions.deleteHabit('h') })
+      expect(result.current.runningTaskId).toBeNull()
+      expect(result.current.taskList).toEqual([])
+    })
+
+    it('onDelete on a finished habit task still keeps the habit alive', () => {
+      const { result } = load([{ id: 1, label: 'Yoga', time: 15, list: DONE, recurring }])
+      act(() => { result.current.taskActions.onDelete(1) })
+      expect(result.current.taskList).toHaveLength(1)
+      expect(result.current.taskList[0]).toMatchObject({ list: BACKLOG, recurring: { id: 'h', active: true } })
+    })
+  })
+
+  describe('editing in the modal', () => {
+    const load = (tasks) => {
+      localStorage.setItem('tasks', JSON.stringify(tasks))
+      return renderHook(() => useTasks(), { wrapper: HistoryProvider })
+    }
+
+    it('duplicating a finished task puts a fresh one on the day list', () => {
+      const { result } = load([{ id: 1, label: 'A', time: 10, list: DONE, previousList: BACKLOG, trackedTime: 60, finishedTimestamp: new Date().toISOString() }])
+      act(() => { result.current.taskActions.handleCopyTask(1) })
+      const copy = result.current.taskList.find(t => t.id !== 1)
+      expect(copy).toMatchObject({ list: ACTIVE, trackedTime: 0 })
+      expect(copy.finishedTimestamp).toBeUndefined()
+      expect(copy.previousList).toBeUndefined()
+    })
+
+    it('a task leaves its block when it moves to another project', () => {
+      const { result } = load([
+        { id: 'b', kind: BLOCK, label: 'B', time: 60, list: ACTIVE, project: 'p1' },
+        { id: 1, label: 'A', time: 10, list: ACTIVE, project: 'p1', blockId: 'b' },
+      ])
+      const task = () => result.current.taskList.find(t => t.id === 1)
+      act(() => { result.current.taskActions.handleFieldChange(1, 'project', undefined) })
+      expect(task().blockId).toBe('b')
+      act(() => { result.current.taskActions.handleFieldChange(1, 'project', 'p2') })
+      expect(task()).toMatchObject({ project: 'p2', blockId: undefined })
+    })
+  })
+
+  describe('pausing habits', () => {
+    const recurring = { active: true, id: 'h', count: 3 }
+    const open = { id: 1, label: 'Yoga', time: 15, list: ACTIVE, recurring }
+    const doneToday = { ...open, id: 2, list: DONE, finishedTimestamp: new Date('2026-08-05T11:00:00').toISOString() }
+    // 2026-08-05 is a Wednesday
+    const loadOn = (day, tasks) => {
+      vi.setSystemTime(new Date(`${day}T12:00:00`))
+      if (tasks) localStorage.setItem('tasks', JSON.stringify(tasks))
+      return renderHook(() => useTasks(), { wrapper: HistoryProvider })
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers()
+      localStorage.setItem('startedAt', new Date('2026-08-05T10:00:00').toISOString())
+      localStorage.setItem('settings', JSON.stringify({ rolloverHour: 4, rolloverActive: true, autoDeleteFinished: true }))
+    })
+    afterEach(() => { vi.useRealTimers() })
+
+    it('leaves day list and backlog and stays away over the next days, then comes back', () => {
+      const first = loadOn('2026-08-05', [open])
+      act(() => { first.result.current.taskActions.pauseHabit('h') })
+      expect(first.result.current.openTasks).toEqual([])
+      expect(first.result.current.backlogTasks).toEqual([])
+      first.unmount()
+
+      const { result } = loadOn('2026-08-08')
+      expect(result.current.taskList.map(t => t.list)).toEqual([PAUSED])
+      act(() => { result.current.taskActions.resumeHabit('h') })
+      expect(result.current.taskList).toHaveLength(1)
+      expect(result.current.taskList[0]).toMatchObject({
+        list: ACTIVE, recurring: { count: 3, pauses: [{ from: '2026-08-05', to: '2026-08-08' }] },
+      })
+    })
+
+    it('can be paused after it was done today, the finished task stays', () => {
+      const first = loadOn('2026-08-05', [doneToday])
+      act(() => { first.result.current.taskActions.pauseHabit('h') })
+      expect(first.result.current.taskList.map(t => t.list)).toEqual([DONE, PAUSED])
+      first.unmount()
+
+      const { result } = loadOn('2026-08-06')
+      expect(result.current.taskList.map(t => t.list)).toEqual([PAUSED])
+    })
+
+    it('resumed on the day it was done waits for its next day', () => {
+      const { result } = loadOn('2026-08-05', [doneToday])
+      act(() => { result.current.taskActions.pauseHabit('h') })
+      act(() => { result.current.taskActions.resumeHabit('h') })
+      expect(result.current.taskList[1]).toMatchObject({
+        list: BACKLOG, backlog: { activationDate: '2026-08-06' }, recurring: { pauses: [] },
+      })
+    })
+
+    it('resumed on a rest day waits for the next chosen weekday', () => {
+      const friday = { ...recurring, rhythm: { type: 'weekdays', days: [5] } }
+      const { result } = loadOn('2026-08-05', [{ ...open, recurring: friday }])
+      act(() => { result.current.taskActions.pauseHabit('h') })
+      act(() => { result.current.taskActions.resumeHabit('h') })
+      expect(result.current.taskList[0]).toMatchObject({ list: BACKLOG, backlog: { activationDate: '2026-08-07' } })
+    })
+
+    it('starting it ends the pause, un-finishing never puts it back into one', () => {
+      const { result } = loadOn('2026-08-05', [{ ...open, list: PAUSED, recurring: { ...recurring, pauses: [{ from: '2026-08-01' }] } }])
+      act(() => { result.current.taskActions.toggleDone(1) })
+      expect(result.current.taskList[0].recurring.pauses).toEqual([{ from: '2026-08-01', to: '2026-08-05' }])
+      act(() => { result.current.taskActions.toggleDone(1) })
+      expect(result.current.taskList[0].list).toBe(ACTIVE)
+    })
+
+    it('switching the recurrence off while paused brings the task back into the backlog', () => {
+      const { result } = loadOn('2026-08-05', [{ ...open, list: PAUSED }])
+      act(() => { result.current.taskActions.handleFieldChange(1, 'recurring', { ...recurring, active: false }) })
+      expect(result.current.backlogTasks).toHaveLength(1)
+    })
+
+    it('stays paused when its project is deleted with all tasks', () => {
+      const { result } = loadOn('2026-08-05', [{ ...doneToday, project: 'p' }, { ...open, list: PAUSED, project: 'p' }])
+      act(() => { result.current.taskActions.deleteProjectTasks('p') })
+      expect(result.current.taskList.map(t => t.list)).toEqual([PAUSED])
+      expect(result.current.taskList[0].project).toBeUndefined()
     })
   })
 
