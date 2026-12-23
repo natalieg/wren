@@ -41,7 +41,7 @@ export default function TaskEditRail({ task, taskActions, isRunning, trackedSeco
 
    return (
       <div className='flex flex-col bg-bg-base border-l border-border-soft px-4 pt-5 pb-3'>
-         <TaskEditTimer task={task} taskActions={taskActions} isRunning={isRunning} trackedSeconds={trackedSeconds} onKeyDown={onKeyDown} />
+         <TaskEditTimer task={task} taskActions={taskActions} isRunning={isRunning} trackedSeconds={trackedSeconds} onKeyDown={onKeyDown} showPlan={!focusMode} />
          <RailItem icon='clock' label='Starts at' value={pinValue ? `Starts at ${pinValue}` : 'No fixed start'} quiet={!pinValue} {...toggle('start')}>
             <div className='flex items-center gap-2'>
                <Input slim type='time' width='w-28' aria-label='Starts at' value={pinValue}

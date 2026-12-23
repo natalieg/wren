@@ -42,6 +42,14 @@ describe('useTimeAlert', () => {
       expect(run(used, 1, 2)).toBe(0)
    })
 
+   it('with the rest planned for later days it rings at the end of the whole task', () => {
+      const today = logicalDayKey(new Date(), 4)
+      // 20 min planned, 4:00 worked, the other 16 on tomorrow
+      const later = task({ time: 20, trackedTime: 240, trackedByDay: { [dayKeyToString(today)]: 240 }, dayPlan: { [addDays(today, 1)]: 16 } })
+      expect(run(later, 1, 2, 959)).toBe(0)
+      expect(run(later, 1, 2, 961)).toBe(1)
+   })
+
    it('more planned time while running makes it ring again at the new end', () => {
       expect(run(task(), 601, { t: task({ time: 20 }), s: 602 }, { t: task({ time: 20 }), s: 1201 })).toBe(2)
    })

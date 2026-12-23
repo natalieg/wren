@@ -94,6 +94,15 @@ export function onDay(task, day) {
    return { ...task, trackedTime: (task.trackedTime || 0) - before, time }
 }
 
+/** Today as the task row and the timer sound see it. Once the time without a day is used up, more work
+ * comes off the later sessions, so the whole task is the goal again. A part planned for today stays one. */
+export function goalToday(task) {
+   const [today] = onTheirDay([task])
+   const isUsedUp = minutesToSeconds(parseInt(today.time) || 0) <= (today.trackedTime || 0)
+   if (!isUsedUp || sessionsOf(task)[0]?.day === todayKey()) return today
+   return onTheirDay([{ ...task, dayPlan: undefined }])[0]
+}
+
 /** onDay for a whole list: finished tasks on their finish day, the rest today. */
 export function onTheirDay(tasks, now = Date.now()) {
    const { rolloverHour } = loadSettings()

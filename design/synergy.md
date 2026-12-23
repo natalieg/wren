@@ -105,6 +105,7 @@ A task always has its own planned time. It's only empty when someone clears it o
 - **"Suggest days"** fills the emptiest days. The load per day (`utils/dayLoad.js`) is an estimate: day list, sessions, Next Up forecast, habits.
 - **Copies** start without a plan.
 - Spreading replaces copies across days, not copies on the same day.
+- **Worked on today without a part for today:** once the time without a day is used up, the row and the timer sound go by the whole task (`goalToday`), the finish time still leaves the later sessions out.
 - **Day plan:** with a part planned for today, only that part counts for the finish time. Without a plan everything stays as it is.
 - **More than planned today:** the timer just keeps running, the extra time comes off what has no day yet, then off the next sessions.
 - **"Done for today":** the task waits for its next planned session. Without one it goes to the top of Next Up.
