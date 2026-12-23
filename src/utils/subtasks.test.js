@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { GENERAL, applySubtasks, countCheckboxes, extractCheckboxes, isTimeSynced, parseSubtask, setPlannedTime, setTimeSync, subtaskAfter, subtaskToStart, takeCheckboxLine, timeSections, trackSubtask, withEmptyBox, withoutEmptyBoxes, withSyncedTime } from './subtasks'
+import { GENERAL, applySubtasks, countCheckboxes, extractCheckboxes, isTimeSynced, parseSubtask, setPlannedTime, setSubtaskTracked, setTimeSync, subtaskAfter, subtaskToStart, takeCheckboxLine, timeSections, trackSubtask, withEmptyBox, withoutEmptyBoxes, withSyncedTime } from './subtasks'
 import { nextOccurrence } from './recurring'
 import { ACTIVE, DONE } from './constants'
 
@@ -123,7 +123,18 @@ describe('timeSections', () => {
       const subtasks = [{ ...sub('a'), trackedTime: 60 }, sub('b'), sub('c', 10, true)]
       expect(parts({ trackedTime: 60, subtasks, runningSubtaskId: 'b' }, 30))
          .toEqual([['a', 60, false], ['b', 30, false], ['c', 600, true]])
-      expect(parts({ trackedTime: 90, subtasks: subtasks.slice(0, 2) })).toEqual([['a', 60, false], [GENERAL, 30, false]])
+      expect(parts({ trackedTime: 150, subtasks: subtasks.slice(0, 2) })).toEqual([['a', 60, false], [GENERAL, 90, false]])
+      // under a minute it's not worth a line
+      expect(parts({ trackedTime: 69, subtasks: subtasks.slice(0, 2) })).toEqual([['a', 60, false]])
+   })
+
+   it('time typed by hand counts for the task and today too', () => {
+      const now = new Date(2026, 11, 23, 12).getTime()
+      const list = [{ id: 1, label: 'A', list: ACTIVE, trackedTime: 100, subtasks: [{ ...sub('a'), trackedTime: 60 }, sub('b')] }]
+      const [more] = setSubtaskTracked(list, 1, 'b', 600, now, 4)
+      expect(more).toMatchObject({ trackedTime: 700, subtasks: [{ trackedTime: 60 }, { trackedTime: 600 }], trackedByDay: { 'Wed Dec 23 2026': 600 } })
+      const [less] = setSubtaskTracked([more], 1, 'b', 0, now, 4)
+      expect(less).toMatchObject({ trackedTime: 100, trackedByDay: { 'Wed Dec 23 2026': 0 } })
    })
 
    it('general time already covers ticked subtasks, nothing counts twice', () => {

@@ -1,8 +1,9 @@
 import { useContext, useState } from 'react'
 import TasksContext from '../../context/TasksContext'
-import { ACTIVE } from '../../utils/constants'
+import { ACTIVE, BACKLOG } from '../../utils/constants'
 import { dayLoads, fullDayMinutes } from '../../utils/dayLoad'
-import { minutesWithoutDay, sessionsOf, suggestPlan, waitsForSession } from '../../utils/dayPlan'
+import { minutesWithoutDay, sessionsOf, suggestPlan } from '../../utils/dayPlan'
+import { restsToday } from '../../utils/restDay'
 import { formatTime, secondsToMinutes } from '../../utils/formatTime'
 import { dayName } from '../../utils/nextUpLimit'
 import { addDays, dayKeyToString, logicalDayKey } from '../../utils/rollover'
@@ -20,7 +21,6 @@ export default function DayPlan({ task, taskActions, isRunning, trackedSeconds }
    const { taskList = [] } = useContext(TasksContext)
    const { rolloverHour, nextUpLimitMode, nextUpLimit } = loadSettings()
    const today = logicalDayKey(new Date(), rolloverHour)
-   const onDayList = task.list === ACTIVE
 
    const sessions = sessionsOf(task, today)
    const planOf = Object.fromEntries(sessions.map(s => [s.day, s.minutes]))
@@ -37,13 +37,14 @@ export default function DayPlan({ task, taskActions, isRunning, trackedSeconds }
 
    const limit = { mode: nextUpLimitMode, limit: nextUpLimit }
    const days = Array.from({ length: DAYS_AHEAD }, (_, i) => addDays(today, i))
+   // a waiting task was taken off today, a suggestion doesn't bring it back
+   const suggestable = task.list === ACTIVE ? days : days.slice(1)
    const loads = dayLoads(taskList, task.id, days, limit)
    const workedToday = secondsToMinutes(secondsOn(task, dayKeyToString(today)) + (isRunning ? trackedSeconds : 0))
    const undated = minutesWithoutDay(task, today)
 
-   // a waiting task starts tomorrow at the earliest, sessions further out stay visible
-   const pickable = onDayList ? days : days.slice(1)
-   const planDays = [...new Set([...pickable, ...sessions.map(s => s.day)])].sort()
+   // sessions further out stay visible
+   const planDays = [...new Set([...days, ...sessions.map(s => s.day)])].sort()
       .filter(day => allDays || planOf[day] || (day === today && workedToday))
    const save = (plan) => taskActions.setDayPlan(task.id, plan)
    const change = (day, delta) => {
@@ -91,17 +92,15 @@ export default function DayPlan({ task, taskActions, isRunning, trackedSeconds }
 
          <div className='flex flex-wrap gap-2'>
             <button type='button' className={quietButton} data-tip='Puts what is left on your emptiest days'
-               onClick={() => { save(suggestPlan(task, pickable, loads, today)); setAllDays(false) }}>Suggest days</button>
+               onClick={() => { save(suggestPlan(task, suggestable, loads, today)); setAllDays(false) }}>Suggest days</button>
             {!allDays && <button type='button' className={quietButton} onClick={() => setAllDays(true)}>+ pick days</button>}
             {sessions.length > 0 &&
                <button type='button' className='px-2 text-sm font-medium text-text-secondary cursor-pointer hover:underline'
                   onClick={() => { save({}); setAllDays(false) }}>Clear plan</button>}
          </div>
-         {waitsForSession(task, today) && !isRunning &&
-            <button type='button' className='self-start text-sm font-medium text-accent-primary cursor-pointer hover:underline'
-               onClick={() => taskActions.waitForSession(task.id)}>
-               Nothing planned today, bring it back on {dayName(sessions[0].day, today)}
-            </button>}
+         {/* the "done for today" box at the top says it already */}
+         {task.list === BACKLOG && sessions[0]?.day > today && !restsToday(task) &&
+            <p className='text-sm text-text-secondary'>Nothing planned today, next session on {dayName(sessions[0].day, today)}</p>}
       </section>
    )
 }

@@ -5,7 +5,7 @@ const PLAY_OPTIONS = [
    { value: true, label: 'open subtask' },
    { value: false, label: 'task in general' },
 ]
-const SYNC_OPTIONS = [
+const SWITCH_OPTIONS = [
    { value: true, label: 'on' },
    { value: false, label: 'off' },
 ]
@@ -19,7 +19,10 @@ export default function TasklistSettings() {
             <Choice options={PLAY_OPTIONS} value={settings.playStartsSubtask} onChange={v => updateSetting('playStartsSubtask', v)} />
          </PageSetting>
          <PageSetting label='Sync subtask times' info='Planned time = sum of the subtasks. You can still change it for a single task.'>
-            <Choice options={SYNC_OPTIONS} value={settings.syncSubtaskTime} onChange={v => updateSetting('syncSubtaskTime', v)} />
+            <Choice options={SWITCH_OPTIONS} value={settings.syncSubtaskTime} onChange={v => updateSetting('syncSubtaskTime', v)} />
+         </PageSetting>
+         <PageSetting label='Warn about open subtasks' info='Asks before you finish a task with open subtasks. Off only shows a short hint afterwards.'>
+            <Choice options={SWITCH_OPTIONS} value={settings.warnOpenSubtasks} onChange={v => updateSetting('warnOpenSubtasks', v)} />
          </PageSetting>
       </PageSettings>
    )

@@ -14,7 +14,8 @@
 	- 🤖 built, test in browser: the list shows today's time and what's left, the history shows a task on every day it was worked on
 	- 🤖 bug, found on the way: finishing a running task lost its last minutes (up to 5) in the history
 	- 🤖 built, test in browser: big mode with day plan ("spread over several days", "Suggest days", what each day already holds)
-	- [ ] 🤖 hint / warning when ticking off a task with open subtasks
+	- [x] 🤖 ticking a task with open subtasks: hint with "Done for today", setting "Warn about open subtasks" asks first, test in browser
+	- [x] 🤖 tracked time of a subtask is editable, progress bar grows without jumping, fully planned tasks leave today on their own
 - [x] 🤖 backlog: Tomorrow box shows the weekday like the other days, "Show days as" in the backlog settings
 - [x] 🤖 `synergy.md`: what affects what, with a checklist for new features
 - [x] 🤖 bug, found on the way: undoing or removing any finished task also deleted every day from the history that only has breaks (`removeFromHistory` in `useHistory.js`)

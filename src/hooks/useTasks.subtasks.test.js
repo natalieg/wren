@@ -95,9 +95,16 @@ describe('useTasks: subtasks and done for today', () => {
 
    it('a spread task waits for its next session, without counting as postponed', () => {
       const tomorrow = addDays(logicalDayKey(new Date(), 4), 1)
+      const today = addDays(tomorrow, -1)
       const { result, run } = setup([task(1), task(2)])
+      // half of it has no day yet, so it stays on today
       run('setDayPlan', 1, { [tomorrow]: 30 })
-      run('waitForSession', 1)
+      expect(result.current.backlogTasks).toEqual([])
+      run('setDayPlan', 1, { [tomorrow]: 60 })
+      expect(result.current.backlogTasks[0].backlog.restDay).toBeUndefined()
+      run('setDayPlan', 1, { [today]: 30, [tomorrow]: 30 })
+      expect(result.current.backlogTasks).toEqual([])
+      run('setDayPlan', 1, { [tomorrow]: 60 })
       expect(result.current.backlogTasks[0]).toMatchObject({ id: 1, backlog: { activationDate: tomorrow } })
       expect(result.current.backlogTasks[0].postponed).toBeUndefined()
       run('moveTaskToList', 1, ACTIVE)
@@ -105,6 +112,29 @@ describe('useTasks: subtasks and done for today', () => {
       expect(result.current.backlogTasks[0].backlog.activationDate).toBe(tomorrow)
       run('handleCopyTask', 1)
       expect(result.current.taskList.find(t => t.id !== 1 && t.id !== 2).dayPlan).toBeUndefined()
+   })
+
+   it('finishing can tick the open subtasks, or turn into done for today afterwards', () => {
+      const open = [{ id: 'a', label: 'a', done: false }]
+      const history = () => JSON.parse(localStorage.getItem('history')).flatMap(d => d.tasks)
+      const { result, run } = setup([task(1, { subtasks: open }), task(2, { subtasks: open }), task(3, { list: BACKLOG, backlog: { bucket: NEXTUP } })])
+      run('finishWithSubtasks', 1)
+      expect(result.current.finishedTasks[0].subtasks[0].done).toBe(true)
+      expect(history()[0].subtasks[0].done).toBe(true)
+      run('toggleDone', 2)
+      run('doneForToday', 2)
+      expect(history().map(t => t.id)).toEqual([1])
+      expect(result.current.backlogTasks.map(t => t.id)).toEqual([2, 3])
+      expect(result.current.backlogTasks[0].subtasks[0].done).toBe(false)
+   })
+
+   it('changing later days leaves a task done for today where it is', () => {
+      const tomorrow = addDays(logicalDayKey(new Date(), 4), 1)
+      const today = addDays(tomorrow, -1)
+      const { result, run } = setup([task(1, { dayPlan: { [today]: 30, [tomorrow]: 30 } })])
+      run('doneForToday', 1)
+      run('setDayPlan', 1, { [today]: 30, [tomorrow]: 15 })
+      expect(result.current.backlogTasks.map(t => t.id)).toEqual([1])
    })
 
    it('copying a finished task starts its subtasks fresh', () => {

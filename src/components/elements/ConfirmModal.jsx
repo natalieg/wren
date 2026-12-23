@@ -7,6 +7,7 @@ export default function ConfirmModal({
     confirmLabel = 'Delete',
     cancelLabel = 'Keep it',
     alternatives = [], // [{ label, onClick }]
+    danger = true,
     onConfirm,
     onCancel,
 }) {
@@ -21,7 +22,7 @@ export default function ConfirmModal({
                     <button key={label} type='button' className='softButton min-w-24' onClick={onClick}>
                         {label}
                     </button>)}
-                <button type='button' className='softButton min-w-24 text-failure' onClick={onConfirm}>
+                <button type='button' className={`softButton min-w-24 ${danger ? 'text-failure' : 'text-accent-primary'}`} onClick={onConfirm}>
                     {confirmLabel}
                 </button>
             </div>

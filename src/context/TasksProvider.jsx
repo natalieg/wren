@@ -15,6 +15,8 @@ import { activeBufferMinutes } from '../utils/buffer'
 import Modal from '../components/elements/Modal'
 import TaskContextMenu from '../components/tasks/TaskContextMenu'
 import TaskEditModalBody from '../components/tasks/TaskEditModalBody'
+import OpenSubtaskCheck from '../components/tasks/OpenSubtaskCheck'
+import useOpenSubtaskCheck from '../hooks/useOpenSubtaskCheck'
 
 function TasksProvider({ children }) {
    const { projects } = useProjectsContext()
@@ -31,7 +33,8 @@ function TasksProvider({ children }) {
       breakActions: breaks,
       setNewActionTime,
    })
-   const taskActions = { ...tasks.taskActions, startTracking, stopTracking }
+   const { toggleDone, check, closeCheck } = useOpenSubtaskCheck(taskList, tasks.taskActions.toggleDone)
+   const taskActions = { ...tasks.taskActions, startTracking, stopTracking, toggleDone }
    const TasksContextValue = { ...tasks, taskActions }
    const [modalBig, setModalBig] = useState(false)
 
@@ -77,6 +80,9 @@ function TasksProvider({ children }) {
                   notesOutOfSync={notesOutOfSync}
                   closeModal={() => taskActions.setEditingTaskId(null)} />
             </Modal>}
+         {check &&
+            <OpenSubtaskCheck task={taskList.find(t => t.id === check.id)} asking={check.asking}
+               taskActions={taskActions} onClose={closeCheck} />}
       </TrackingContext.Provider>
    </TasksContext.Provider>
 }

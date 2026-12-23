@@ -1,0 +1,35 @@
+import { useState } from 'react'
+import { formatTimeWithSeconds } from '../../utils/formatTime'
+
+// '25' = minutes, '1:30' = minutes and seconds, null when it's neither
+function parseTracked(text) {
+   const match = text.trim().match(/^(\d+)(?::([0-5]?\d))?$/)
+   return match && Number(match[1]) * 60 + Number(match[2] ?? 0)
+}
+
+// tracked time of a subtask, a click makes it editable. Read-only while its timer runs
+export default function SubtaskTracked({ label, seconds, isRunning, onChange }) {
+   const [draft, setDraft] = useState(null)
+   const text = formatTimeWithSeconds(seconds)
+   if (isRunning) return <span className='text-xs text-text-secondary tnum'>{text} ▴</span>
+
+   const save = () => {
+      const next = draft.trim() === '' ? 0 : parseTracked(draft)
+      if (next !== null && next !== seconds) onChange(next)
+      setDraft(null)
+   }
+   if (draft !== null) return (
+      <input autoFocus aria-label={`Tracked time for ${label}`} value={draft} placeholder='min'
+         className='w-14 rounded-sm bg-bg-base px-1 text-right text-xs outline-none tnum'
+         onFocus={(e) => e.target.select()} onChange={(e) => setDraft(e.target.value)} onBlur={save}
+         onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+   )
+   return (
+      <button type='button' aria-label={`Edit tracked time for ${label}`} data-tip='Edit tracked time' onClick={() => setDraft(seconds ? text : '')}
+         // nothing tracked yet: only there when the row is
+         className={`text-xs text-text-secondary tnum cursor-pointer hover:text-accent-primary
+            ${seconds ? '' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'}`}>
+         {text} ▴
+      </button>
+   )
+}

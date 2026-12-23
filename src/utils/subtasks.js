@@ -1,6 +1,7 @@
 import { getOpenCopies } from '../hooks/useTaskCopy'
 import { CHECKED, UNCHECKED } from './constants'
 import { newTaskId } from './taskId'
+import { addTrackedToday } from './trackedByDay'
 
 /** task.subtasks: [{ id, label, time, done, trackedTime? }], time in minutes (null when it has none),
  * trackedTime in seconds. task.runningSubtaskId only counts while the task's timer runs. */
@@ -97,7 +98,9 @@ export function timeSections(task, runningSeconds = 0) {
       covered = Math.max(covered - planned, 0)
       return { id, label, seconds: left, estimated: true }
    })
-   return [...sections, { id: GENERAL, label: 'general', seconds: general }].filter(s => s.seconds > 0)
+   return [...sections, { id: GENERAL, label: 'general', seconds: general }]
+      // a few general seconds, e.g. from switching, would only be noise
+      .filter(s => s.id === GENERAL ? s.seconds >= 60 : s.seconds > 0)
 }
 
 export const withoutTracked = (subtasks) => subtasks?.map(s => ({ ...s, trackedTime: undefined }))
@@ -139,6 +142,24 @@ export function trackSubtask(taskList, taskId, seconds) {
    const copyIds = synchingCopyIds(task, taskList)
    return taskList.map(t => t.id === taskId || copyIds.has(t.id) ? { ...t, subtasks } : t)
 }
+
+/** Sets a subtask's tracked seconds by hand, the difference counts for the task too (booked on today). */
+export function setSubtaskTracked(taskList, taskId, subtaskId, seconds, now, rolloverHour) {
+   const task = taskList.find(t => t.id === taskId)
+   const subtask = task?.subtasks?.find(s => s.id === subtaskId)
+   if (!subtask) return taskList
+   const delta = seconds - (subtask.trackedTime || 0)
+   const subtasks = task.subtasks.map(s => s.id === subtaskId ? { ...s, trackedTime: seconds } : s)
+   const copyIds = synchingCopyIds(task, taskList)
+   return taskList.map(t => {
+      if (t.id === taskId) {
+         return addTrackedToday({ ...t, subtasks, trackedTime: Math.max((t.trackedTime || 0) + delta, 0) }, delta, now, rolloverHour)
+      }
+      return copyIds.has(t.id) ? { ...t, subtasks } : t
+   })
+}
+
+export const openSubtasks = (task) => (task?.subtasks ?? []).filter(s => !s.done)
 
 /** Changes the subtasks, and notes if given, on the task and on its synching copies.
  * update: (subtasks) => subtasks, so timer seconds booked a moment earlier aren't lost. */

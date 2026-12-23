@@ -84,7 +84,8 @@ A task always has its own planned time. It's only empty when someone clears it o
 - **Subtasks:** a real list on the task (`subtasks`), own times are optional. Blocks have none.
 - **Timer:** there is one, a running subtask (`runningSubtaskId`) counts for its task too. Ticking it moves the timer to the next open one.
 - **Play on the task** starts the subtask worked on last, else the first open one. Setting on the task list: "Play starts: open subtask / task in general".
-- **General time** belongs to no subtask. It only shows when there is any.
+- **General time** belongs to no subtask. It shows from one minute on, grey in the bar.
+- **Tracked time by hand:** changing it on a subtask changes the task's by the same amount, booked on today.
 - **Sync time:** planned time = sum of the subtasks, `ownTime` keeps the old one. On by default, off per task, or by typing a planned time.
 - **Copies** with "Sync with copies" share notes and subtasks, ticks included. They keep their own time, so sync time is off for them by default.
 - **Next habit round:** keeps them unticked, unless "Sync Notes" is off.
@@ -100,14 +101,14 @@ A task always has its own planned time. It's only empty when someone clears it o
 `dayPlan: { day: minutes }` on the task, logic in `utils/dayPlan.js`. Optional, planned in the big edit modal. Not for habits and blocks.
 
 - **Missed session:** past days don't count, the time is "without a day" again. Nothing gets moved around on its own.
-- **No session today:** the task waits in the backlog, dated to its next session. Doesn't count as postponed.
+- **No session today:** once all the time has a day and none of it is today, the task leaves today at once and waits in the backlog, dated to its next session. Doesn't count as postponed. Planning a part for today brings it back.
 - **"Suggest days"** fills the emptiest days. The load per day (`utils/dayLoad.js`) is an estimate: day list, sessions, Next Up forecast, habits.
 - **Copies** start without a plan.
 - Spreading replaces copies across days, not copies on the same day.
 - **Day plan:** with a part planned for today, only that part counts for the finish time. Without a plan everything stays as it is.
 - **More than planned today:** the timer just keeps running, the extra time comes off what has no day yet, then off the next sessions.
 - **"Done for today":** the task waits for its next planned session. Without one it goes to the top of Next Up.
-- 💭 **Ticking off with open subtasks:** the big tick finishes the whole task. Setting "warn when a task has unfinished subtasks" on/off, in the task list's panel. Its default is still open.
+- **Ticking off with open subtasks:** the big tick finishes the whole task, a short hint offers "Done for today" instead. With "Warn about open subtasks" on (task list settings, off by default) Wren asks first.
 - **Affects:** estimates of the day, done / left, timer sound (rings after today's part), the task's date in the backlog, the Next Up hour limit
 - **Affected by:** planned and tracked time, finishing (frees the days)
 

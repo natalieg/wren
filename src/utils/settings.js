@@ -23,6 +23,8 @@ export const DEFAULT_SETTINGS = {
    syncSubtaskTime: true,
    // play on a task starts its open subtask, off = time only counts for the task
    playStartsSubtask: true,
+   // ticking a task with open subtasks: true asks first, false only shows a short hint
+   warnOpenSubtasks: false,
    // off = plan mode: estimates count from the last action, not from now
    liveEstimates: false,
    // breather between tasks, minutes are changed in the add-task row

@@ -4,6 +4,7 @@ import { isResting } from '../../utils/recurring'
 import { loadSettings } from '../../utils/settings'
 import { GENERAL, isTimeSynced, subtaskAfter, subtaskMinutes, timeSections, withEmptyBox } from '../../utils/subtasks'
 import Checkbox from '../elements/Checkbox'
+import SubtaskTracked from './SubtaskTracked'
 
 const plainInput = 'min-w-0 bg-transparent outline-none rounded-sm px-1 focus:bg-bg-base'
 
@@ -58,7 +59,8 @@ export default function SubtaskList({ task, taskActions, isRunning, trackedSecon
                <input aria-label='Subtask' value={s.label}
                   className={`${plainInput} grow ${s.done ? 'line-through text-text-muted' : ''}`}
                   onChange={(e) => patch(s.id, { label: e.target.value })} />
-               {secondsOf(s) > 0 && <span className='text-xs text-text-secondary tnum'>{formatTimeWithSeconds(secondsOf(s))} ▴</span>}
+               <SubtaskTracked label={s.label} seconds={secondsOf(s)} isRunning={runs(s)}
+                  onChange={(seconds) => taskActions.setSubtaskTime(task.id, s.id, seconds)} />
                <input aria-label={`Minutes for ${s.label}`} inputMode='numeric' placeholder='–' value={s.time ?? ''}
                   className={`${plainInput} w-10 text-right text-sm`}
                   onChange={(e) => patch(s.id, { time: parseInt(e.target.value) || null })} />

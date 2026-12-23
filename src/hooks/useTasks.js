@@ -4,7 +4,7 @@ import useTimeTracking from './useTimeTracking'
 import useTaskRollover from './useTaskRollover'
 import { DONE, ACTIVE, BACKLOG, NEXTUP } from '../utils/constants'
 import reorderTasks, { groupKey, isGroupKey } from '../utils/reorderTasks'
-import { applyListChange, entersAtEnd, entersAtStart, countDragPostpone } from '../utils/taskTransitions'
+import { applyListChange, entersAtEnd, entersAtStart, countDragPostpone, planTask } from '../utils/taskTransitions'
 import calculateEstimates from '../utils/taskEstimates'
 import { newTaskId } from '../utils/taskId'
 import { reviveOrphanedHabits, setHabitRhythm, patchHabit, carriesNotes, shiftHabitCount, endHabit, isResting, pauseHabit, retireHabit, resumeHabit, endPause, setPauseUntil } from '../utils/recurring'
@@ -18,9 +18,8 @@ import { loadSettings } from '../utils/settings'
 import { addTrackedToday } from '../utils/trackedByDay'
 import { withActivationDate, reorderNextUp } from '../utils/nextUpLimit'
 import { withSoftDates, advanceDated } from '../utils/softDates'
-import { applySubtasks, setPlannedTime, setTimeSync, subtaskToStart, untickAll, withoutTracked } from '../utils/subtasks'
+import { applySubtasks, setPlannedTime, setSubtaskTracked, setTimeSync, subtaskToStart, untickAll, withoutTracked } from '../utils/subtasks'
 import { withKnownSince } from '../utils/taskAge'
-import { withDayPlan } from '../utils/dayPlan'
 import { BLOCK, isBlock, activeBlockIds, releaseOpenMembers, adoptIntoBlock, waitsForBlock, leaveForeignBlock } from '../utils/blocks'
 
 const NO_PROJECTS = new Set()
@@ -94,6 +93,7 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
       // a block lives on the day list only, it never parks
       if (isBlock(task) && target === BACKLOG) return
       let next = applyListChange(task, target, opts)
+      if (opts.tickAll) next = { ...next, subtasks: next.subtasks?.map(s => ({ ...s, done: true })) }
       // un-finishing into a block that's gone makes it a plain task again
       if (next.blockId && !isBlock(next) && !activeBlockIds(taskList).has(next.blockId)) {
          next = { ...next, blockId: undefined }
@@ -114,7 +114,7 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
       setTaskList(currentTaskList => {
          const rest = currentTaskList.filter(t => t.id !== id)
          const moved = entersAtEnd(target) ? [...rest, next]
-            : entersAtStart(target, task.list) ? [next, ...rest]
+            : entersAtStart(target, task.list) || opts.restDay ? [next, ...rest]
                : currentTaskList.map(t => t.id === id ? next : t)
          // started or finished from the edit modal, that ends pause or retirement too
          if (isResting(task)) return endPause(moved, task.recurring?.id, logicalToday())
@@ -174,11 +174,16 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
 
    // worked on but not finished: waits for its next session, without one at the top of Next Up
    const doneForToday = (id) => moveTaskToList(id, BACKLOG, { bucket: NEXTUP, restDay: logicalToday() })
-   // nothing planned for today: off the day list until its next session
-   const waitForSession = (id) => moveTaskToList(id, BACKLOG, { bucket: NEXTUP, planned: true })
-   // plan: { 'YYYY-MM-DD': minutes }, see utils/dayPlan
+   // plan: { 'YYYY-MM-DD': minutes }, see utils/dayPlan. Moves the task to or off today to match
    const setDayPlan = (id, plan) =>
-      setTaskList(prev => prev.map(t => t.id === id ? withDayPlan(t, plan, logicalToday()) : t))
+      setTaskList(prev => planTask(prev, id, plan, logicalToday(), { isRunning: id === runningTaskId }))
+   const setSubtaskTime = (id, subtaskId, seconds) =>
+      setTaskList(prev => setSubtaskTracked(prev, id, subtaskId, seconds, Date.now(), loadSettings().rolloverHour))
+   // ticks the open subtasks along with the task
+   const finishWithSubtasks = (id) => {
+      changeSubtasks(id, { update: list => list.map(s => ({ ...s, done: true })) }) // reaches synching copies
+      moveTaskToList(id, DONE, { tickAll: true })
+   }
 
    // fixed day a backlog task comes into the day list, null clears it
    const setActivationDate = (id, date) => setTaskList(prev => withActivationDate(prev, id, date))
@@ -440,7 +445,8 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
       changeSubtasks,
       setSubtaskTimeSync,
       doneForToday,
-      waitForSession,
+      setSubtaskTime,
+      finishWithSubtasks,
       setDayPlan,
       setActivationDate,
       reorderNextUpShown,

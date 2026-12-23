@@ -1,5 +1,7 @@
 import { DONE, ACTIVE, BACKLOG, PAUSED, RETIRED, NEXTUP } from './constants'
-import { nextSession } from './dayPlan'
+import { minutesWithoutDay, nextSession, sessionsOf, waitsForSession, withDayPlan } from './dayPlan'
+import { dayKeyToString } from './rollover'
+import { secondsOn } from './trackedByDay'
 
 // a paused or retired habit leaves everything that plans it
 const rest = (t) => ({ ...t, blockId: undefined, backlog: undefined })
@@ -54,6 +56,23 @@ export function applyListChange(task, target, opts = {}) {
    next = listRules[from]?.leave?.(next, target) ?? next
    next = listRules[target]?.enter?.(next, from, opts) ?? next
    return next
+}
+
+/** Saves a day plan and puts the task where it belongs: a session today brings it onto the day list,
+ * with everything planned for later days it waits for the first of them. A running task stays. */
+export function planTask(taskList, id, plan, today, { isRunning = false } = {}) {
+   const task = taskList.find(t => t.id === id)
+   if (!task) return taskList
+   const next = withDayPlan(task, plan, today)
+   const rest = taskList.filter(t => t.id !== id)
+   // only when today got more: a leftover part of today must not undo "done for today"
+   const moreToday = (plan[today] ?? 0) > (task.dayPlan?.[today] ?? 0)
+   if (next.list === BACKLOG && moreToday && sessionsOf(next, today)[0]?.day === today) return [...rest, applyListChange(next, ACTIVE)]
+   if (!isRunning && waitsForSession(next, today) && minutesWithoutDay(next, today) === 0) {
+      const restDay = secondsOn(next, dayKeyToString(today)) > 0 ? today : undefined
+      return [applyListChange(next, BACKLOG, { bucket: NEXTUP, planned: true, restDay }), ...rest]
+   }
+   return taskList.map(t => t.id === id ? next : t)
 }
 
 // Check if target list positions task at end
