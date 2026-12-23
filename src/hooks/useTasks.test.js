@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import useTasks from './useTasks'
 import HistoryProvider from '../context/HistoryProvider'
-import { ACTIVE, BACKLOG, NEXTUP, SOMEDAY, DONE, PAUSED } from '../utils/constants'
+import { ACTIVE, BACKLOG, NEXTUP, SOMEDAY, DONE, PAUSED, RETIRED } from '../utils/constants'
 import { BLOCK } from '../utils/blocks'
 
 describe('useTasks', () => {
@@ -489,6 +489,43 @@ describe('useTasks', () => {
       const { result } = loadOn('2026-08-05', [{ ...open, list: PAUSED }])
       act(() => { result.current.taskActions.handleFieldChange(1, 'recurring', { ...recurring, active: false }) })
       expect(result.current.backlogTasks).toHaveLength(1)
+    })
+
+    it('retired stays away with its count, brought back is due again without missed days', () => {
+      const first = loadOn('2026-08-05', [open])
+      act(() => { first.result.current.taskActions.retireHabit('h') })
+      expect(first.result.current.openTasks).toEqual([])
+      first.unmount()
+
+      const { result } = loadOn('2026-08-20')
+      expect(result.current.taskList).toHaveLength(1)
+      expect(result.current.taskList[0]).toMatchObject({ list: RETIRED, recurring: { count: 3 } })
+      act(() => { result.current.taskActions.resumeHabit('h') })
+      expect(result.current.taskList[0]).toMatchObject({
+        list: ACTIVE, recurring: { count: 3, pauses: [{ from: '2026-08-05', to: '2026-08-20' }] },
+      })
+    })
+
+    it('retiring a paused habit drops its "back on" day', () => {
+      const pauses = [{ from: '2026-08-01', until: '2026-08-10' }]
+      const first = loadOn('2026-08-05', [{ ...open, list: PAUSED, recurring: { ...recurring, pauses } }])
+      act(() => { first.result.current.taskActions.retireHabit('h') })
+      expect(first.result.current.taskList[0].recurring.pauses)
+        .toEqual([{ from: '2026-08-01', to: '2026-08-05' }, { from: '2026-08-05' }])
+      first.unmount()
+
+      const { result } = loadOn('2026-08-10')
+      expect(result.current.taskList.map(t => t.list)).toEqual([RETIRED])
+    })
+
+    it('can be retired after it was done today', () => {
+      const first = loadOn('2026-08-05', [doneToday])
+      act(() => { first.result.current.taskActions.retireHabit('h') })
+      expect(first.result.current.taskList.map(t => t.list)).toEqual([DONE, RETIRED])
+      first.unmount()
+
+      const { result } = loadOn('2026-08-06')
+      expect(result.current.taskList.map(t => t.list)).toEqual([RETIRED])
     })
 
     it('stays paused when its project is deleted with all tasks', () => {

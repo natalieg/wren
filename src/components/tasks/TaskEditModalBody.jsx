@@ -3,11 +3,11 @@ import Checkbox from '../elements/Checkbox'
 import SwitchTag from '../elements/SwitchTag'
 import MultiSwitchFlag from '../elements/MultiSwitchFlag'
 import { bucketOptions } from '../../utils/buckets'
-import { isRecurring, carriesNotes } from '../../utils/recurring'
+import { isRecurring, isResting, carriesNotes } from '../../utils/recurring'
 import { pinStartToday } from '../../utils/pins'
 import { logicalDayKey } from '../../utils/rollover'
 import { loadSettings } from '../../utils/settings'
-import { DONE, ACTIVE, BACKLOG, PAUSED } from '../../utils/constants'
+import { DONE, ACTIVE, BACKLOG } from '../../utils/constants'
 import PlayBtn from '../elements/PlayBtn'
 import { secondsToMinutes, minutesToSeconds, formatTimeWithSeconds, formatClockTime, timeValueToToday } from '../../utils/formatTime'
 import Bar from '../elements/Bar'
@@ -82,8 +82,8 @@ export default function TaskEditModalBody({ task, closeModal, isRunning, tracked
                         active={task.recurring?.active}
                         title="Toggle Recurring" />
                      {/* active/inactive */}
-                     {task.list === PAUSED
-                        ? <SimpleTag value='paused' />
+                     {isResting(task)
+                        ? <SimpleTag value={task.list} />
                         : <SwitchTag label1='active' label2='inactive'
                            onClick={() => toggleActive(id)}
                            active={isActive}

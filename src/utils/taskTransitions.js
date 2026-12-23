@@ -1,4 +1,7 @@
-import { DONE, ACTIVE, BACKLOG, PAUSED, NEXTUP } from './constants'
+import { DONE, ACTIVE, BACKLOG, PAUSED, RETIRED, NEXTUP } from './constants'
+
+// a paused or retired habit leaves everything that plans it
+const rest = (t) => ({ ...t, blockId: undefined, backlog: undefined })
 
 // List transition rules: enter/leave callbacks transform the task.
 // position: 'end' moves task to end of list. recurring.count tracks completions.
@@ -36,9 +39,8 @@ export const listRules = {
       // postponed tasks were picked for a day once, so they go back to the front
       startFrom: ACTIVE,
    },
-   [PAUSED]: {
-      enter: (t) => ({ ...t, blockId: undefined, backlog: undefined }),
-   },
+   [PAUSED]: { enter: rest },
+   [RETIRED]: { enter: rest },
 }
 
 // Apply list change to task (pure function)

@@ -92,7 +92,9 @@ Now (no data-model change):
 - [ ] 🤖 add habits right on the habits page, not only through the task list
 - [ ] 🤖 a real "paused" state for habits (on break in general, not just unplanned for today)
 	- 🤖 built, test in browser: "Pause habit" in the right click menu and the edit modal, "Resume" in the folded Paused section. Own list `paused`, only visible on the habits page; paused days count as rest
-- [ ] 🤖 next: "Retire" with its own folded section and "Bring back". End goals and end dates ("until end of March") retire by themselves. No archive for now, maybe later
+- [x] 🤖 "Retire" with its own folded section and "Bring back"
+	- 🤖 built, test in browser: right click menu, edit modal, and "Retire instead" in the delete dialog
+- [ ] 🤖 later: end goals and end dates ("until end of March") retire a habit by themselves. No archive for now, maybe later
 - [ ] 🤖 emoji per habit (`recurring.emoji` via `patchHabit`), clicking it ticks the habit, replaces the checkbox
 
 Soon (design first, then build):

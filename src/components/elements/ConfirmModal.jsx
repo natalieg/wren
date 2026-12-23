@@ -6,10 +6,9 @@ export default function ConfirmModal({
     message,
     confirmLabel = 'Delete',
     cancelLabel = 'Keep it',
-    altLabel,
+    alternatives = [], // [{ label, onClick }]
     onConfirm,
     onCancel,
-    onAlt,
 }) {
     return (
         <Modal title={title} onClose={onCancel} width='w-120'>
@@ -18,11 +17,10 @@ export default function ConfirmModal({
                 <button type='button' className='softButton min-w-24' onClick={onCancel}>
                     {cancelLabel}
                 </button>
-                {/* alternative action primary action */}
-                {altLabel &&
-                    <button type='button' className='softButton min-w-24' onClick={onAlt}>
-                        {altLabel}
-                    </button>}
+                {alternatives.map(({ label, onClick }) =>
+                    <button key={label} type='button' className='softButton min-w-24' onClick={onClick}>
+                        {label}
+                    </button>)}
                 <button type='button' className='softButton min-w-24 text-failure' onClick={onConfirm}>
                     {confirmLabel}
                 </button>

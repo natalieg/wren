@@ -32,7 +32,7 @@
 - 🤖 Idee: Programm als eigene Liste (Titel + Länge), pro Session Minuten eintragen, Balken pro Video und fürs ganze Programm. Braucht keine API.
 
 ### ⏸ Habit pausieren
-- ✅ 🤖 23.12.: echte Pause mit optionalem "Back on"-Datum, siehe `decisions.md`. Als Nächstes: Retire.
+- ✅ 🤖 23.12.: echte Pause mit optionalem "Back on"-Datum, siehe `decisions.md`. Dazu Retire mit "Bring back".
 - 🤖 Wartende Habit-Kopien liegen weiter in Next Week mit `activationDate`. Das ist ein Workaround, sie gehören auf die Habits-Seite (beschlossen beim Backlog-Umbau 22.12., siehe `decisions.md`).
 
 ### 🎨 Später

@@ -73,7 +73,8 @@ A real pause, built before the DB after all.
 
 - **`paused` is a fourth list** next to active, backlog and done, not a flag on the habit. Every page already filters by list, so paused habits vanish from the day, the backlog and the projects without extra checks, and old habits need no migration.
 - **"Paused" means paused.** Habits waiting for their next day are active, they only wait ("'paused' sollen wirklich nur habits sein die aktiv den flag 'paused' haben").
-- **Same date field for both:** "From" on backlog tasks and "Back on" on paused habits play the same role, so they share place and look. Without a date the pause is open-ended.
+- **Same date field for both:** "Date" on backlog tasks and "Back on" on paused habits play the same role, so they share place and look. Without a date the pause is open-ended.
 - **Pause periods are saved** (`recurring.pauses`), so the strip shows those days as rest instead of missed.
 - **Delete habit** ends it for good. Before, the safety net for cleared tasks brought it right back.
-- **No archive for now:** pause, retire (planned) and delete cover it.
+- **Retire is a list too** (`retired`), built on the pause: a finished chapter that keeps its count and settings. No keyboard shortcuts on retired habits, a stray key would bring one back.
+- **No archive for now:** pause, retire and delete cover it.

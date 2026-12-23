@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import taskShortcuts from '../../config/taskShortcuts'
-import { PAUSED } from '../../utils/constants'
+import { PAUSED, RETIRED } from '../../utils/constants'
 import { isRecurring } from '../../utils/recurring'
 import { matchesTaskId } from '../../utils/taskId'
 import ContextMenu from '../elements/ContextMenu'
@@ -23,10 +23,13 @@ function buildItems(task, actions, askDeleteHabit) {
 // no shortcuts for these, deleting the whole habit asks first
 function habitItems(task, actions, askDeleteHabit) {
    const habitId = task.recurring.id
+   const first = {
+      [PAUSED]: { label: 'Resume habit', onClick: () => actions.resumeHabit(habitId) },
+      [RETIRED]: { label: 'Bring back', onClick: () => actions.resumeHabit(habitId) },
+   }[task.list] ?? { label: 'Pause habit', onClick: () => actions.pauseHabit(habitId) }
    return [
-      task.list === PAUSED
-         ? { label: 'Resume habit', divider: true, onClick: () => actions.resumeHabit(habitId) }
-         : { label: 'Pause habit', divider: true, onClick: () => actions.pauseHabit(habitId) },
+      { ...first, divider: task.list !== RETIRED }, // nothing above it there
+      ...(task.list === RETIRED ? [] : [{ label: 'Retire habit', onClick: () => actions.retireHabit(habitId) }]),
       { label: 'Delete habit', divider: true, danger: true, onClick: () => askDeleteHabit(task.id) },
    ]
 }
@@ -56,7 +59,7 @@ export default function TaskContextMenu({ taskList, actions }) {
       {task &&
          <ContextMenu x={menu.x} y={menu.y} items={buildItems(task, actions, setDeletingId)} onClose={() => setMenu(null)} />}
       {deleting &&
-         <DeleteHabitModal task={deleting} deleteHabit={actions.deleteHabit} moveTaskToList={actions.moveTaskToList}
+         <DeleteHabitModal task={deleting} deleteHabit={actions.deleteHabit} retireHabit={actions.retireHabit} moveTaskToList={actions.moveTaskToList}
             onClose={() => setDeletingId(null)} />}
    </>
 }

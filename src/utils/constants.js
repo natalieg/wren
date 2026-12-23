@@ -9,7 +9,9 @@ export const SECONDS = 'seconds'
 export const DONE = 'done'
 export const ACTIVE = 'active'
 export const BACKLOG = 'backlog'
-export const PAUSED = 'paused' // habits only, shown nowhere but on the habits page
+// habits only, shown nowhere but on the habits page
+export const PAUSED = 'paused'
+export const RETIRED = 'retired'
 export const NEXTUP = 'nextUp'
 export const NEXTWEEK = 'nextWeek'
 export const SOMEDAY = 'someday'

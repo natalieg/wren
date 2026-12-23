@@ -1,7 +1,9 @@
-import {DONE, ACTIVE, BACKLOG, PAUSED, NEXTUP, NEXTWEEK, SOMEDAY} from '../utils/constants'
+import {DONE, ACTIVE, BACKLOG, PAUSED, RETIRED, NEXTUP, NEXTWEEK, SOMEDAY} from '../utils/constants'
 
 const isHabit = (task) => task.recurring?.active === true
 const isRunning = (task, actions) => task.id === actions.runningTaskId
+// a retired habit has no keys, a stray one would bring it back
+const isOpen = (task) => task.list !== DONE && task.list !== RETIRED
 // the running task is pinned to the top, so moving it does nothing
 const canReorder = (task, actions) => task.list === ACTIVE && !isRunning(task, actions)
 
@@ -20,7 +22,7 @@ const taskShortcuts = [
         // the key also stops a running task, the menu has no entry for that
         hideInMenu: isRunning,
         // works from the backlog too — starting tracking pulls the task into 'active' (see useTasks.startTracking)
-        condition: (task) => task.list !== DONE,
+        condition: isOpen,
         action: (task, actions) => isRunning(task, actions) ? actions.stopTracking() : actions.startTracking(task.id),
     },
     {
@@ -28,7 +30,7 @@ const taskShortcuts = [
         group: 'do',
         key: 'c',
         label: 'Mark as done',
-        condition: (task) => task.list !== DONE,
+        condition: isOpen,
         action: (task, actions) => actions.toggleDone(task.id),
     },
     {
@@ -46,7 +48,7 @@ const taskShortcuts = [
         label: (task) => task.list === DONE ? 'Mark as undone' : 'Move to today',
         // a paused habit has "Resume habit" for that
         hideInMenu: (task) => task.list === PAUSED,
-        condition: (task) => task.list !== ACTIVE,
+        condition: (task) => task.list !== ACTIVE && task.list !== RETIRED,
         action: (task, actions) => actions.toggleActive(task.id),
     },
     {

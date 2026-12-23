@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import Habits from './Habits'
 import TasksContext from '../../context/TasksContext'
 import HistoryProvider from '../../context/HistoryProvider'
-import { ACTIVE, BACKLOG, NEXTWEEK, PAUSED } from '../../utils/constants'
+import { ACTIVE, BACKLOG, NEXTWEEK, PAUSED, RETIRED } from '../../utils/constants'
 
 afterEach(cleanup)
 
@@ -30,6 +30,15 @@ describe('Habits', () => {
       open([habit('Yoga', ACTIVE), habit('Read', PAUSED)])
       const rowOf = (label) => screen.getByText(label).closest('[data-task-context="tasks"]')?.dataset.taskId
       expect([rowOf('Yoga'), rowOf('Read')]).toEqual(['Yoga', 'Read'])
+   })
+
+   it('retired habits have their own section', () => {
+      const actions = open([habit('Yoga', ACTIVE), habit('Read', RETIRED, { pauses: [{ from: '2026-12-09' }] })])
+      expect(screen.queryByText(/Paused/)).toBeNull()
+      expect(screen.getByText(/Retired \(1\)/)).toBeTruthy()
+      expect(screen.getByText(/retired since We 09\.12\./)).toBeTruthy()
+      fireEvent.click(screen.getByText('Bring back'))
+      expect(actions.resumeHabit).toHaveBeenCalledWith('h-Read')
    })
 
    it('resumes by habit id without opening the edit modal', () => {

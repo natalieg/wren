@@ -2,12 +2,12 @@ import { useState, useEffect, useCallback } from 'react'
 import useHistoryContext from './useHistoryContext'
 import useTimeTracking from './useTimeTracking'
 import useTaskRollover from './useTaskRollover'
-import { DONE, ACTIVE, BACKLOG, PAUSED, NEXTUP } from '../utils/constants'
+import { DONE, ACTIVE, BACKLOG, NEXTUP } from '../utils/constants'
 import reorderTasks, { groupKey, isGroupKey } from '../utils/reorderTasks'
 import { applyListChange, entersAtEnd, entersAtStart, countDragPostpone } from '../utils/taskTransitions'
 import calculateEstimates from '../utils/taskEstimates'
 import { newTaskId } from '../utils/taskId'
-import { reviveOrphanedHabits, setHabitRhythm, patchHabit, carriesNotes, shiftHabitCount, endHabit, pauseHabit, resumeHabit, endPause, setPauseUntil } from '../utils/recurring'
+import { reviveOrphanedHabits, setHabitRhythm, patchHabit, carriesNotes, shiftHabitCount, endHabit, isResting, pauseHabit, retireHabit, resumeHabit, endPause, setPauseUntil } from '../utils/recurring'
 import { backfillEntry, habitEntriesOn } from '../utils/habitDays'
 import { logicalDayKey } from '../utils/rollover'
 import { getNextCopyTitle, getPrevCopyIndex, getOpenCopies } from './useTaskCopy'
@@ -111,8 +111,8 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
          const moved = entersAtEnd(target) ? [...rest, next]
             : entersAtStart(target, task.list) ? [next, ...rest]
                : currentTaskList.map(t => t.id === id ? next : t)
-         // started or finished from the edit modal, that ends the pause too
-         if (task.list === PAUSED) return endPause(moved, task.recurring?.id, logicalToday())
+         // started or finished from the edit modal, that ends pause or retirement too
+         if (isResting(task)) return endPause(moved, task.recurring?.id, logicalToday())
          // a finished block lets its open tasks go back onto the day list
          return isBlock(task) && target === DONE ? releaseOpenMembers(moved, id) : moved
       })
@@ -135,7 +135,7 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
       const task = taskList.find(t => t.id === id)
       if (!task) return
       if (task.list !== DONE) return moveTaskToList(id, DONE)
-      const back = task.previousList && ![DONE, PAUSED].includes(task.previousList) ? task.previousList : ACTIVE
+      const back = task.previousList === BACKLOG ? BACKLOG : ACTIVE
       moveTaskToList(id, back)
    }
 
@@ -240,9 +240,10 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
       setTaskList(prev => setHabitRhythm(prev, habitId, rhythm, logicalToday()))
    }
 
-   const handlePauseHabit = (habitId) => {
+   // rest: pauseHabit or retireHabit
+   const putToRest = (rest) => (habitId) => {
       const running = taskList.find(t => t.id === runningTaskId)
-      setTaskList(prev => pauseHabit(prev, habitId, logicalToday()))
+      setTaskList(prev => rest(prev, habitId, logicalToday()))
       if (running?.recurring?.id === habitId) stopIfRunning(running.id)
       updateActionTime()
    }
@@ -280,8 +281,8 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
       // a hand-edited trackedTime books the difference on today, so weekly numbers stay in sync
       const change = (t) => field === 'trackedTime'
          ? addTrackedToday({ ...t, trackedTime: value }, value - (t.trackedTime || 0), Date.now(), rolloverHour)
-         // recurrence switched off while paused: a plain task has to show up somewhere again
-         : field === 'recurring' && !value?.active && t.list === PAUSED
+         // recurrence switched off while resting: a plain task has to show up somewhere again
+         : field === 'recurring' && !value?.active && isResting(t)
             ? applyListChange(endPause([{ ...t, recurring: value }], value?.id, logicalToday())[0], BACKLOG)
             : { ...t, [field]: value }
       setTaskList(prev => {
@@ -420,7 +421,8 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
       handleCopyTask,
       onDelete: handleDeleteTask,
       deleteHabit,
-      pauseHabit: handlePauseHabit,
+      pauseHabit: putToRest(pauseHabit),
+      retireHabit: putToRest(retireHabit),
       resumeHabit: handleResumeHabit,
       setPauseUntil: handlePauseUntil,
       handleFieldChange,

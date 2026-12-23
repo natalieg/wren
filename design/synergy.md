@@ -21,6 +21,7 @@ A task is always in exactly one list (`task.list`).
 | `active` | day list, project | goes to the end, loses bucket and dates |
 | `backlog` | backlog, project | leaves its block. From active: `postponed` +1, goes to the front |
 | `paused` | habits page only | habits only. Leaves its block, loses bucket and dates |
+| `retired` | habits page only | like `paused`, but never comes back by itself. Ends a running pause |
 | `done` | finished tasks | history entry, habit count +1. Undoing takes both back |
 
 Rules: `utils/taskTransitions.js`. Changing the list any other way skips them.
@@ -40,10 +41,10 @@ Rules: `utils/taskTransitions.js`. Changing the list any other way skips them.
 A habit has no object of its own, it only exists as its tasks. `recurring.id` is the habit, the task id is one round.
 
 - **Affects:** day list (one new task per round), history (its data for the 7-day strip), backlog (waiting rounds, hidden by default)
-- **Affected by:** rollover, rhythm, pause
+- **Affected by:** rollover, rhythm, pause, retire. Goals and end dates could retire a habit on their own later.
 - **Next round keeps:** name, time, project, rhythm, count, notes (checklist reset). Everything else starts fresh.
 - **Losing the last task** would end the habit, so deleting or clearing brings a new one to Next Up. Only "Delete habit" really ends it.
-- **Paused days** count as rest, not as missed.
+- **Paused and retired days** count as rest, not as missed. Both are saved in `recurring.pauses`.
 
 ## ✅ Time blocks
 A block is a task with `kind: 'block'`, its members point to it with `blockId`.
@@ -75,9 +76,6 @@ Runs once when Wren is opened on a new day, not while it stays open. Order (`use
 8. expired pins move into the notes
 
 6 has to come before 7: the next round is copied from the finished task.
-
-## 💭 Retire
-A finished chapter: like a pause without a way back by itself, own folded section on the habits page. Goals and end dates can retire a habit on their own.
 
 ## 💭 Goals
 "Draw a tree 100 times", "200 pages until March".

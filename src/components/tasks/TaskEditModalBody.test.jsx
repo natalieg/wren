@@ -3,7 +3,7 @@ import { render, cleanup, fireEvent, screen } from '@testing-library/react'
 import TaskEditModalBody from './TaskEditModalBody'
 import ProjectsContext from '../../context/ProjectsContext'
 import { BLOCK } from '../../utils/blocks'
-import { ACTIVE, BACKLOG, DONE, NEXTWEEK, PAUSED, SOMEDAY } from '../../utils/constants'
+import { ACTIVE, BACKLOG, DONE, NEXTWEEK, PAUSED, RETIRED, SOMEDAY } from '../../utils/constants'
 
 afterEach(cleanup)
 
@@ -11,7 +11,7 @@ const habit = { active: true, id: 'h', count: 3 }
 
 function open(extra = {}) {
    const names = ['handleFieldChange', 'toggleDone', 'toggleActive', 'toggleNoteSynch', 'toggleHabitNotes', 'startTracking', 'stopTracking',
-      'changeHabitRhythm', 'pauseHabit', 'resumeHabit', 'handleCopyTask', 'onDelete', 'deleteHabit', 'moveTaskToList', 'setActivationDate', 'setPauseUntil']
+      'changeHabitRhythm', 'pauseHabit', 'retireHabit', 'resumeHabit', 'handleCopyTask', 'onDelete', 'deleteHabit', 'moveTaskToList', 'setActivationDate', 'setPauseUntil']
    const actions = Object.fromEntries(names.map(name => [name, vi.fn()]))
    const closeModal = vi.fn()
    render(<ProjectsContext.Provider value={{ projects: [{ id: 'p1', name: 'Wren' }] }}>
@@ -60,6 +60,20 @@ describe('TaskEditModalBody', () => {
       click('Resume habit')
       expect(actions.resumeHabit).toHaveBeenCalledWith('h')
    })
+
+   it('a habit can be retired and brought back', () => {
+      const first = open({ recurring: habit })
+      first.click('Retire habit')
+      expect(first.actions.retireHabit).toHaveBeenCalledWith('h')
+      expect(first.closeModal).toHaveBeenCalled()
+      cleanup()
+      const { actions, click } = open({ recurring: habit, list: RETIRED })
+      expect(screen.queryByText('Retire habit')).toBeNull()
+      expect(screen.queryByLabelText('Back on')).toBeNull()
+      click('Bring back')
+      expect(actions.resumeHabit).toHaveBeenCalledWith('h')
+   })
+
 
    it('plans a backlog task and ends a pause with the same field', () => {
       const { actions } = open({ list: BACKLOG, backlog: { bucket: SOMEDAY } })
