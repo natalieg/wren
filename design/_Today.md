@@ -1,4 +1,31 @@
 
+### 🤖 Live test: `feat/habit-pause` — 2026-12-24
+Best with real tasks over the day. Something feels off: write it right below the point.
+
+**Subtasks**
+- [ ] 🤖 sound: starting a subtask is silent, it only rings when the task's planned time (or today's part) runs out while the timer is on
+- [ ] 🤖 tracked and planned time of a subtask: typing, arrow keys, scrolling (click into the field first)
+- [ ] 🤖 progress bar: with two subtasks worked on, track the first one. The second part should move along evenly
+- [ ] 🤖 tick the running subtask: the timer jumps to the next open one
+- [ ] 🤖 `[] sketch 30m` + Enter in the notes, and "Turn x checkboxes into subtasks" on an old task
+- [ ] 🤖 "Sync time with subtasks" on and off, the old time comes back
+- [ ] 🤖 duplicate with "Sync with copies": ticks show up in both
+
+**Finishing**
+- [ ] 🤖 tick a task with open subtasks: hint at the bottom, "Done for today" brings it to Next Up
+- [ ] 🤖 same with "Warn about open subtasks" on (gear on the task list): Cancel, Done for today, Finish all
+
+**Several days**
+- [ ] 🤖 big mode: spread a long task, "Suggest days", "Clear plan"
+- [ ] 🤖 plan everything for later days: the task leaves today, "When" shows the date. + on Today brings it back
+- [ ] 🤖 plan 30 min for today: list and finish time only count those 30
+- [ ] 🤖 the day after: a planned task comes back on its day, a missed part is "without a day" again
+- [ ] 🤖 history with real data: a task shows on every day it was worked on, the week bars look right
+
+**Habits**
+- [ ] 🤖 pause (with and without "Back on"), resume, retire, "Bring back", delete
+- [ ] 🤖 the day after: subtasks of a habit are unticked again
+
 - [x] BUG: 'delete habit' from the dialog doesnt actually delete a habit 
 	- 🤖 built, test in browser: own action `deleteHabit`, ends the habit for good, finished tasks stay as plain ones
 - [ ] DELETE PROJECT

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { formatTimeWithSeconds } from '../../utils/formatTime'
+import StepInput from '../elements/StepInput'
 
 // '25' = minutes, '1:30' = minutes and seconds, null when it's neither
 function parseTracked(text) {
@@ -18,8 +19,14 @@ export default function SubtaskTracked({ label, seconds, isRunning, onChange }) 
       if (next !== null && next !== seconds) onChange(next)
       setDraft(null)
    }
+   // lands on full minutes: 1:30 goes up to 2:00 or down to 1:00
+   const stepBy = (direction) => {
+      const minutes = (parseTracked(draft) ?? 0) / 60
+      const next = direction > 0 ? Math.floor(minutes) + 1 : Math.max(Math.ceil(minutes) - 1, 0)
+      setDraft(formatTimeWithSeconds(next * 60))
+   }
    if (draft !== null) return (
-      <input autoFocus aria-label={`Tracked time for ${label}`} value={draft} placeholder='min'
+      <StepInput autoFocus onStep={stepBy} aria-label={`Tracked time for ${label}`} value={draft} placeholder='min'
          className='w-14 rounded-sm bg-bg-base px-1 text-right text-xs outline-none tnum'
          onFocus={(e) => e.target.select()} onChange={(e) => setDraft(e.target.value)} onBlur={save}
          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />

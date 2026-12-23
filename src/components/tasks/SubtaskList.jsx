@@ -4,6 +4,7 @@ import { isResting } from '../../utils/recurring'
 import { loadSettings } from '../../utils/settings'
 import { GENERAL, isTimeSynced, subtaskAfter, subtaskMinutes, timeSections, withEmptyBox } from '../../utils/subtasks'
 import Checkbox from '../elements/Checkbox'
+import StepInput from '../elements/StepInput'
 import SubtaskTracked from './SubtaskTracked'
 
 const plainInput = 'min-w-0 bg-transparent outline-none rounded-sm px-1 focus:bg-bg-base'
@@ -61,7 +62,8 @@ export default function SubtaskList({ task, taskActions, isRunning, trackedSecon
                   onChange={(e) => patch(s.id, { label: e.target.value })} />
                <SubtaskTracked label={s.label} seconds={secondsOf(s)} isRunning={runs(s)}
                   onChange={(seconds) => taskActions.setSubtaskTime(task.id, s.id, seconds)} />
-               <input aria-label={`Minutes for ${s.label}`} inputMode='numeric' placeholder='–' value={s.time ?? ''}
+               <StepInput aria-label={`Minutes for ${s.label}`} inputMode='numeric' placeholder='–' value={s.time ?? ''}
+                  onStep={(direction) => patch(s.id, { time: Math.max((s.time || 0) + direction, 0) || null })}
                   className={`${plainInput} w-10 text-right text-sm`}
                   onChange={(e) => patch(s.id, { time: parseInt(e.target.value) || null })} />
                <span className='text-xs text-text-secondary'>min</span>

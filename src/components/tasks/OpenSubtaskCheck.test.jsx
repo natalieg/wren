@@ -64,6 +64,20 @@ describe('SubtaskTracked', () => {
       return onChange
    }
 
+   it('arrow keys and scrolling step in full minutes', () => {
+      const onChange = vi.fn()
+      render(<SubtaskTracked label='refs' seconds={90} onChange={onChange} />)
+      fireEvent.click(screen.getByLabelText('Edit tracked time for refs'))
+      const input = screen.getByLabelText('Tracked time for refs')
+      fireEvent.keyDown(input, { key: 'ArrowUp' })
+      expect(input.value).toBe('2:00')
+      fireEvent.wheel(input, { deltaY: -100 })
+      expect(input.value).toBe('3:00')
+      fireEvent.keyDown(input, { key: 'ArrowDown' })
+      fireEvent.blur(input)
+      expect(onChange).toHaveBeenCalledWith(120)
+   })
+
    it('takes minutes or m:ss, ignores the rest', () => {
       expect(edit('25')).toHaveBeenCalledWith(1500)
       expect(edit('1:30')).toHaveBeenCalledWith(90)
