@@ -1,5 +1,6 @@
 import { ACTIVE, BACKLOG, DONE, NEXTUP } from './constants'
 import { minutesToSeconds } from './formatTime'
+import { onTheirDay } from './dayPlan'
 import { pinStartToday } from './pins'
 import { isBlock, activeBlockIds, blockIdOf, blockStats } from './blocks'
 
@@ -16,10 +17,12 @@ function baseTimeOf(taskList, startedAt, newActionTime, bufferMs) {
    return Math.max(startedAt.getTime(), ...validFinishedTimestamps, newActionTime)
 }
 
-function estimateFinishTime(task, runningTime, { runningTaskId, trackedSeconds, now }) {
+function estimateFinishTime(task, runningTime, { runningTaskId, trackedSeconds, now, todayOf }) {
    const isRunning = task.id === runningTaskId
-   const trackedOrElapsed = (task.trackedTime || 0) + (isRunning ? trackedSeconds : 0)
-   const estimateSeconds = minutesToSeconds(task.time)
+   // only today's part counts, see utils/dayPlan
+   const { trackedTime, time } = todayOf.get(task.id) ?? task
+   const trackedOrElapsed = (trackedTime || 0) + (isRunning ? trackedSeconds : 0)
+   const estimateSeconds = minutesToSeconds(time)
    const isOverEstimate = trackedOrElapsed > estimateSeconds
    // a running task that already blew its budget can only finish now, never in the past
    if (isOverEstimate && isRunning) return now
@@ -117,7 +120,8 @@ export default function calculateEstimates({ taskList, startedAt, newActionTime,
    const baseTime = baseTimeOf(taskList, startedAt, newActionTime, bufferMs)
    const activeTasks = taskList.filter(t => t.list === ACTIVE)
 
-   const openTasksResult = scheduleActiveTasks(activeTasks, baseTime, { runningTaskId, trackedSeconds, now, taskList, bufferMs })
+   const todayOf = new Map(onTheirDay(activeTasks, now).map(t => [t.id, t]))
+   const openTasksResult = scheduleActiveTasks(activeTasks, baseTime, { todayOf, runningTaskId, trackedSeconds, now, taskList, bufferMs })
 
    // 'possibleEstimate' anchors after the last active task's estimate, or after now if
    // that already passed. 'nextUp' bucket only — mirrors the old parked-tasks list

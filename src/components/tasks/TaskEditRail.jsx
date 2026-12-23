@@ -6,7 +6,9 @@ import { formatClockTime, timeValueToToday } from '../../utils/formatTime'
 import { logicalDayKey } from '../../utils/rollover'
 import { loadSettings } from '../../utils/settings'
 import { addedText } from '../../utils/taskAge'
+import { canSpread } from '../../utils/dayPlan'
 import Input from '../elements/Input'
+import DayPlan from './DayPlan'
 import ProjectBadge from './ProjectBadge'
 import RailItem from './RailItem'
 import RhythmPicker from './RhythmPicker'
@@ -15,7 +17,7 @@ import TaskEditTimer from './TaskEditTimer'
 import TaskEditWhen from './TaskEditWhen'
 
 // right side of the edit modal: timer, settings as plain text, actions
-export default function TaskEditRail({ task, taskActions, isRunning, trackedSeconds, closeModal, onKeyDown }) {
+export default function TaskEditRail({ task, taskActions, isRunning, trackedSeconds, closeModal, onKeyDown, focusMode }) {
    const [openItem, setOpenItem] = useState(null)
    const { handleFieldChange, changeHabitRhythm } = taskActions
    const toggle = (name) => ({ isOpen: openItem === name, onToggle: () => setOpenItem(openItem === name ? null : name) })
@@ -56,6 +58,8 @@ export default function TaskEditRail({ task, taskActions, isRunning, trackedSeco
                <RhythmPicker withOnce className='' rhythm={rhythm} onChange={changeRhythm} />
             </RailItem>
          </>}
+         {focusMode && canSpread(task) &&
+            <DayPlan task={task} taskActions={taskActions} isRunning={isRunning} trackedSeconds={trackedSeconds} />}
          <TaskEditActions task={task} taskActions={taskActions} closeModal={closeModal} />
          <p className='mt-auto pt-3 text-[11px] text-text-muted'>{addedText(task)}</p>
       </div>

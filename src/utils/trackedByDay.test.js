@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { ACTIVE, DONE } from './constants'
-import { addTrackedToday, minutesOpen, onDay } from './trackedByDay'
+import { onDay } from './dayPlan'
+import { addTrackedToday, minutesOpen } from './trackedByDay'
 
 describe('onDay', () => {
    const task = { time: 180, list: ACTIVE, trackedTime: 6000, trackedByDay: { 'Mon Oct 19 2026': 3600, 'Tue Oct 20 2026': 1800, 'Wed Oct 21 2026': 600 } }

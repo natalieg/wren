@@ -69,7 +69,7 @@ Runs once when Wren is opened on a new day, not while it stays open. Order (`use
 
 1. dated tasks move to closer buckets
 2. Next Up fills the day, up to the limit
-3. tasks and waiting habits whose date has come
+3. tasks and waiting habits whose date has come, then spread tasks without a session today go back to waiting
 4. soft dates return to Next Up
 5. pauses that are over
 6. finished habits get their next round
@@ -96,16 +96,20 @@ A task always has its own planned time. It's only empty when someone clears it o
 - **Affects:** day total (done / left), time blocks, the Next Up hour limit
 - Time from before the split existed has no day and counts as today's.
 
-## 💭 Spreading a task over days
-- **Settings:** the sync default belongs to the task list's own settings panel (like on the backlog), not the general settings.
+## ✅ Spreading a task over days
+`dayPlan: { day: minutes }` on the task, logic in `utils/dayPlan.js`. Optional, planned in the big edit modal. Not for habits and blocks.
+
+- **Missed session:** past days don't count, the time is "without a day" again. Nothing gets moved around on its own.
+- **No session today:** the task waits in the backlog, dated to its next session. Doesn't count as postponed.
+- **"Suggest days"** fills the emptiest days. The load per day (`utils/dayLoad.js`) is an estimate: day list, sessions, Next Up forecast, habits.
+- **Copies** start without a plan.
 - Spreading replaces copies across days, not copies on the same day.
 - **Day plan:** with a part planned for today, only that part counts for the finish time. Without a plan everything stays as it is.
-- **More than planned today:** the timer just keeps running, the extra time comes off the next sessions.
+- **More than planned today:** the timer just keeps running, the extra time comes off what has no day yet, then off the next sessions.
 - **"Done for today":** the task waits for its next planned session. Without one it goes to the top of Next Up.
-- **Ticking off with open subtasks:** the big tick finishes the whole task. Setting "warn when a task has unfinished subtasks" on/off, in the task list's panel. Its default is still open.
-- Open: what happens to a missed session?
-- **Would affect:** planned time, estimates of the day, history (one entry per day worked), day load for planning
-- **Would be affected by:** the Next Up limit, dates, habits (subtask ticks reset each round)
+- 💭 **Ticking off with open subtasks:** the big tick finishes the whole task. Setting "warn when a task has unfinished subtasks" on/off, in the task list's panel. Its default is still open.
+- **Affects:** estimates of the day, done / left, timer sound (rings after today's part), the task's date in the backlog, the Next Up hour limit
+- **Affected by:** planned and tracked time, finishing (frees the days)
 
 ## 💭 Goals
 "Draw a tree 100 times", "200 pages until March".

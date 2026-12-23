@@ -1,4 +1,5 @@
 import { DONE, ACTIVE, BACKLOG, PAUSED, RETIRED, NEXTUP } from './constants'
+import { nextSession } from './dayPlan'
 
 // a paused or retired habit leaves everything that plans it
 const rest = (t) => ({ ...t, blockId: undefined, backlog: undefined })
@@ -29,12 +30,12 @@ export const listRules = {
       // parking takes a task out of its time block; leaving the day list counts as postponed
       enter: (t, from, opts = {}) => ({
          ...t,
-         // done for today (restDay) isn't postponed, it was worked on
-         ...(from === ACTIVE && !opts.restDay ? { postponed: (t.postponed ?? 0) + 1 } : {}),
+         // done for today (restDay) or waiting for its next session (planned) isn't postponed
+         ...(from === ACTIVE && !opts.restDay && !opts.planned ? { postponed: (t.postponed ?? 0) + 1 } : {}),
          blockId: undefined,
          backlog: {
             bucket: opts.bucket ?? t.backlog?.bucket ?? NEXTUP,
-            activationDate: t.backlog?.activationDate ?? null,
+            activationDate: t.backlog?.activationDate ?? nextSession(t)?.day ?? null,
             ...(opts.restDay ? { restDay: opts.restDay } : {}),
          },
       }),

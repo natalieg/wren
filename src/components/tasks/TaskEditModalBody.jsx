@@ -21,7 +21,7 @@ export default function TaskEditModalBody({ task, closeModal, isRunning, tracked
    return (
       // -m-2 lets the rail reach the window edge
       <div id={`taskEditModalBody_${id}`} className={`-m-2 grid overflow-y-auto scrollbar-thin scrollbar-thumb-purple-400/60
-         ${focusMode ? 'h-[75vh] grid-cols-[minmax(0,1fr)_20rem]' : 'max-h-[80vh] grid-cols-[minmax(0,1fr)_14.5rem]'} ${className}`}>
+         ${focusMode ? 'h-[75vh] grid-cols-[minmax(0,1fr)_25rem]' : 'max-h-[80vh] grid-cols-[minmax(0,1fr)_14.5rem]'} ${className}`}>
          <div className={`flex flex-col gap-4 ${focusMode ? 'px-8 py-6' : 'px-6 py-5'}`}>
             <div className='flex gap-3 items-start'>
                <div className='pt-2'>
@@ -35,7 +35,7 @@ export default function TaskEditModalBody({ task, closeModal, isRunning, tracked
             <TaskEditNotes task={task} taskActions={taskActions} hasCopies={hasCopies} notesOutOfSync={notesOutOfSync} onKeyDown={handleKeyDown} />
          </div>
          <TaskEditRail task={task} taskActions={taskActions} isRunning={isRunning} trackedSeconds={trackedSeconds}
-            closeModal={closeModal} onKeyDown={handleKeyDown} />
+            closeModal={closeModal} onKeyDown={handleKeyDown} focusMode={focusMode} />
       </div>
    )
 }

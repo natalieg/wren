@@ -159,6 +159,22 @@ describe('recurring tasks on rollover', () => {
    })
 
    // the settings "simulate rollover" button: startedAt 25h back, task finished today
+   it('a spread task stays on days with a session and waits on the others', () => {
+      const base = { label: 'Poster', time: 120, list: ACTIVE }
+      seedTasks([
+         { ...base, id: 1, dayPlan: { '2026-08-10': 30, '2026-08-13': 30 } },
+         { ...base, id: 2, dayPlan: { '2026-08-11': 30, '2026-08-13': 30 } },
+         { ...base, id: 3, dayPlan: { '2026-08-10': 30 } },
+         { ...base, id: 4, list: BACKLOG, backlog: { bucket: NEXTUP, activationDate: '2026-08-11' }, dayPlan: { '2026-08-11': 30 } },
+      ])
+      const { result } = rollOver()
+      const open = result.current.taskList.filter(t => t.list === ACTIVE).map(t => t.id)
+      expect(open).toEqual([2, 3, 4])
+      const waiting = result.current.backlogTasks[0]
+      expect(waiting).toMatchObject({ id: 1, backlog: { activationDate: '2026-08-13' } })
+      expect(waiting.postponed).toBeUndefined()
+   })
+
    it('simulated rollover: a habit finished today waits for tomorrow', () => {
       vi.setSystemTime(new Date('2026-08-11T20:00:00'))
       localStorage.setItem('startedAt', new Date('2026-08-10T19:00:00').toISOString())

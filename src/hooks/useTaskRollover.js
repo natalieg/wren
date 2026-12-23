@@ -4,6 +4,7 @@ import { ACTIVE, BACKLOG, DONE, NEXTUP, NEXTWEEK } from '../utils/constants'
 import { applyListChange } from '../utils/taskTransitions'
 import { isRecurring, nextOccurrence, hasOpenOccurrence, reviveOrphanedHabits, nextDueDay, rhythmOf, resumeDueHabits } from '../utils/recurring'
 import { logicalDayKey, addDays } from '../utils/rollover'
+import { waitsForSession } from '../utils/dayPlan'
 import { clearStalePins } from '../utils/pins'
 import { planNextUp, isNextUp } from '../utils/nextUpLimit'
 import { returnSoftDated, advanceDated } from '../utils/softDates'
@@ -66,6 +67,19 @@ function useTaskRollover(setTaskList) {
     })
   }
 
+  // Spread tasks without a session today wait for their next one
+  const parkPlannedTasks = () => {
+    const today = logicalDayKey(new Date(), loadSettings().rolloverHour)
+    setTaskList(currentTaskList => {
+      const waiting = currentTaskList.filter(t => waitsForSession(t, today))
+      if (waiting.length === 0) return currentTaskList
+      return [
+        ...waiting.map(t => applyListChange(t, BACKLOG, { bucket: NEXTUP, planned: true })),
+        ...currentTaskList.filter(t => !waiting.includes(t)),
+      ]
+    })
+  }
+
   // Delete finished tasks if autoDeleteFinished is enabled, revive orphaned habits
   const deleteFinishedTasksOnRollover = () => {
     if (!loadSettings().autoDeleteFinished) return
@@ -104,7 +118,7 @@ function useTaskRollover(setTaskList) {
   return useDayActions({
     // Order matters: copy before delete so source tasks exist for copying
     // returning after promoting: a task back from Next Week waits in Next Up for planning first
-    onRollover: () => { advanceDatedTasks(); promoteNextUpTasks(); activateDueTasks(); returnSoftDatedTasks(); resumePausedHabits(); copyRecurringTasks(); deleteFinishedTasksOnRollover(); clearExpiredPins(); }
+    onRollover: () => { advanceDatedTasks(); promoteNextUpTasks(); activateDueTasks(); parkPlannedTasks(); returnSoftDatedTasks(); resumePausedHabits(); copyRecurringTasks(); deleteFinishedTasksOnRollover(); clearExpiredPins(); }
   })
 }
 

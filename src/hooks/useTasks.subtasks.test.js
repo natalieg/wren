@@ -3,6 +3,7 @@ import { renderHook, act } from '@testing-library/react'
 import useTasks from './useTasks'
 import HistoryProvider from '../context/HistoryProvider'
 import { ACTIVE, BACKLOG, DONE, NEXTUP } from '../utils/constants'
+import { addDays, logicalDayKey } from '../utils/rollover'
 
 const setup = (tasks) => {
    localStorage.setItem('tasks', JSON.stringify(tasks))
@@ -90,6 +91,20 @@ describe('useTasks: subtasks and done for today', () => {
       expect(first.postponed).toBeUndefined()
       run('moveTaskToList', 1, ACTIVE)
       expect(result.current.taskList.find(t => t.id === 1).backlog).toBeUndefined()
+   })
+
+   it('a spread task waits for its next session, without counting as postponed', () => {
+      const tomorrow = addDays(logicalDayKey(new Date(), 4), 1)
+      const { result, run } = setup([task(1), task(2)])
+      run('setDayPlan', 1, { [tomorrow]: 30 })
+      run('waitForSession', 1)
+      expect(result.current.backlogTasks[0]).toMatchObject({ id: 1, backlog: { activationDate: tomorrow } })
+      expect(result.current.backlogTasks[0].postponed).toBeUndefined()
+      run('moveTaskToList', 1, ACTIVE)
+      run('doneForToday', 1)
+      expect(result.current.backlogTasks[0].backlog.activationDate).toBe(tomorrow)
+      run('handleCopyTask', 1)
+      expect(result.current.taskList.find(t => t.id !== 1 && t.id !== 2).dayPlan).toBeUndefined()
    })
 
    it('copying a finished task starts its subtasks fresh', () => {

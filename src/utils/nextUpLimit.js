@@ -1,6 +1,7 @@
 import { BACKLOG, NEXTUP } from './constants'
 import { addDays } from './rollover'
 import { isRecurring } from './recurring'
+import { nextSession } from './dayPlan'
 import { minutesOpen } from './trackedByDay'
 
 export const LIMIT_TASKS = 'tasks'
@@ -8,8 +9,8 @@ export const LIMIT_HOURS = 'hours'
 
 export const isNextUp = (t) => t.list === BACKLOG && (t.backlog?.bucket ?? NEXTUP) === NEXTUP
 const dateOf = (t) => t.backlog?.activationDate ?? null
-// a task that's half done only needs its other half
-const minutesOf = minutesOpen
+// a spread task takes its next session, a half done one its other half
+const minutesOf = (t) => nextSession(t)?.minutes ?? minutesOpen(t)
 
 // takes from the front of the queue what fits next to the day's dated tasks, never skips ahead
 function takeForDay(queue, dated, mode, limit) {

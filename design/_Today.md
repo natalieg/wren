@@ -13,7 +13,7 @@
 	- 🤖 built, test in browser: play per subtask. One timer, the seconds count for the subtask and the task
 	- 🤖 built, test in browser: the list shows today's time and what's left, the history shows a task on every day it was worked on
 	- 🤖 bug, found on the way: finishing a running task lost its last minutes (up to 5) in the history
-	- [ ] 🤖 next step: big mode with day plan
+	- 🤖 built, test in browser: big mode with day plan ("spread over several days", "Suggest days", what each day already holds)
 	- [ ] 🤖 hint / warning when ticking off a task with open subtasks
 - [x] 🤖 backlog: Tomorrow box shows the weekday like the other days, "Show days as" in the backlog settings
 - [x] 🤖 `synergy.md`: what affects what, with a checklist for new features

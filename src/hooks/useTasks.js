@@ -20,6 +20,7 @@ import { withActivationDate, reorderNextUp } from '../utils/nextUpLimit'
 import { withSoftDates, advanceDated } from '../utils/softDates'
 import { applySubtasks, setPlannedTime, setTimeSync, subtaskToStart, untickAll, withoutTracked } from '../utils/subtasks'
 import { withKnownSince } from '../utils/taskAge'
+import { withDayPlan } from '../utils/dayPlan'
 import { BLOCK, isBlock, activeBlockIds, releaseOpenMembers, adoptIntoBlock, waitsForBlock, leaveForeignBlock } from '../utils/blocks'
 
 const NO_PROJECTS = new Set()
@@ -171,8 +172,13 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
    const setSubtaskTimeSync = (id, on) =>
       setTaskList(prev => prev.map(t => t.id === id ? setTimeSync(t, on) : t))
 
-   // worked on but not finished: waits at the top of Next Up
+   // worked on but not finished: waits for its next session, without one at the top of Next Up
    const doneForToday = (id) => moveTaskToList(id, BACKLOG, { bucket: NEXTUP, restDay: logicalToday() })
+   // nothing planned for today: off the day list until its next session
+   const waitForSession = (id) => moveTaskToList(id, BACKLOG, { bucket: NEXTUP, planned: true })
+   // plan: { 'YYYY-MM-DD': minutes }, see utils/dayPlan
+   const setDayPlan = (id, plan) =>
+      setTaskList(prev => prev.map(t => t.id === id ? withDayPlan(t, plan, logicalToday()) : t))
 
    // fixed day a backlog task comes into the day list, null clears it
    const setActivationDate = (id, date) => setTaskList(prev => withActivationDate(prev, id, date))
@@ -240,6 +246,7 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
          runningTaskId: undefined,
          // a copy starts unplanned: no postponed count, no dates
          postponed: undefined,
+         dayPlan: undefined,
          ...(sourceTask.backlog ? { backlog: { ...sourceTask.backlog, activationDate: null, softDate: null, restDay: undefined } } : {}),
          // copying a finished task means doing it again
          ...(sourceTask.list === DONE ? { list: ACTIVE, previousList: undefined, subtasks: untickAll(sourceTask.subtasks) }
@@ -433,6 +440,8 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
       changeSubtasks,
       setSubtaskTimeSync,
       doneForToday,
+      waitForSession,
+      setDayPlan,
       setActivationDate,
       reorderNextUpShown,
       finishDrag,

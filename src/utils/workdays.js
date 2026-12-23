@@ -1,7 +1,8 @@
 import { isBlock } from './blocks'
 import { DONE } from './constants'
 import { effectiveMinutes, secondsToMinutes } from './formatTime'
-import { onDay, secondsBefore } from './trackedByDay'
+import { onDay } from './dayPlan'
+import { secondsBefore } from './trackedByDay'
 
 /** History for display: a task shows up on every day it was worked on, not only where it was finished.
  * Only computed, nothing of it gets stored. Rows get minutes (that day's), and

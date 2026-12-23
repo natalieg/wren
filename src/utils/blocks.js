@@ -1,13 +1,13 @@
 import { ACTIVE, BACKLOG, NEXTUP, DONE } from './constants'
 import { secondsToMinutes, minutesToSeconds, effectiveMinutes } from './formatTime'
-import { onTheirDay } from './trackedByDay'
+import { BLOCK, isBlock } from './blockKind'
+import { onTheirDay } from './dayPlan'
 
-export const BLOCK = 'block'
+export { BLOCK, isBlock }
 export const BLOCK_PREFIX = `${BLOCK}:`
 // planned within ±10m of the duration still counts as a full block
 export const GRACE_MINUTES = 10
 
-export const isBlock = (task) => task?.kind === BLOCK
 export const blockGroupKey = (blockId) => `${BLOCK_PREFIX}${blockId}`
 
 // only an active block holds tasks — a finished or deleted one leaves a stale blockId behind
