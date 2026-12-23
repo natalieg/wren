@@ -97,6 +97,7 @@ Plan in `design/unified-activity-model.md`, phases tracked in `_Today.md`. Needs
 ### PUSHED UP: Habits/Recurring MVP
 
 ### Trello integration cont.
+- ✅ 2026-12-21 (0.10.0): lists start open and remember when they were folded; "Aktualisieren" opens all of them again.
 - move cards
 - transform to tasks
 
@@ -104,6 +105,7 @@ Plan in `design/unified-activity-model.md`, phases tracked in `_Today.md`. Needs
 Pulled forward out of Phase 14's shell restyle (2026-08-06) — waiting until then risks every component built in between (Areas, gamification tab) needing dark-mode styling retrofitted later, which compounds into real pain. Design system already spec'd dual-theme via `[data-theme]` (see Design system section above); this phase is just wiring it up app-wide, not new design work.
 - 🔷 Implement the `[data-theme]` dark variant across existing components using the tokens already defined in the design system import.
 - Toggle control — placement TBD, likely lands alongside Phase 14's shell restyle.
+- 🔷 Maybe later: two themes, pastel and witchy, with more of the occult vibe and own symbols. Reference for the old look: commit `87c2557`.
 
 ### 🔷 Phase x — Areas
 - Area Tab 
@@ -159,6 +161,7 @@ The smallest possible slice of `design/wren-idle-konzept.md`, deliberately scope
 - task can be split if user can only handle x subtasks for the day into a new bundle for tomorrow or parking  
 - tasks holds 'created date' 
 	- can display how many days you've been procrastinating a task. this is ony true for tasks that are either in 'active' or 'parking', if a task is put into backlog this 'prcorastination days' resets on new planning
+	- 🟥 2026-12-22: probably a setting: "count procrastination: always / only on moving to backlog / never". Right now only moving to the backlog counts (`2×`), tasks that stay in Today over the rollover don't. That matters for tasks that sit in Today for two weeks and never get done.
 - ~~Move tasks from parking into backlog: (before i wasnt sure if i want backlog AND parking, but i think parking is more for the day itself, backlog is for long term planning and idea dumping)~~ — resolved 2026-08-05: parking *is* backlog now, `nextUp` bucket specifically (see Phase 12). No separate migration step needed.
 	- Still open — offer re-evaluation:
 		- is important?
@@ -193,6 +196,7 @@ Check if there are more features in  [[day-planning]]
 
 ### Phase 11 — View different Days, pre planning
 - 🔷 Week overview — needed soon ("i need some kind of 'week overview' feature soon").
+	- 🟥 Balancing (2026-12-22): the week preview has to show projects, habits and free backlog tasks together, because they affect each other. Otherwise it's chaos ("wenn ich zb montag 5h habits hab und mittwoch 10h projekte aber beides nicht in der backlog sicht habe"). A big topic of its own, not part of the Next Up limit.
 - Plan tomorrow
 - view yesterday etc
 - Weekview
@@ -206,7 +210,11 @@ Check if there are more features in  [[day-planning]]
 - ✅ 2026-08-07: rollover automation — the day boundary is a configurable hour now (default 4am, picked as a time nobody's actually working) instead of midnight. Crossing it runs day actions: `nextUp` tasks auto-activate, treating that bucket as "for tomorrow", and finished tasks optionally auto-delete (safe because they're already archived in History). Both are individually switchable in settings. A new day also starts at the later of *now* and a configurable default start time, so planning at 08:00 still cascades estimates from 09:00 — with a manual reset for when reality diverges. Day logic lives in `useDayActions.js` (owns `startedAt`, the boundary check, the reset); what happens to *tasks* on rollover is passed in as `onRollover`, so task logic stays in `useTasks`. History groups by the same logical day, so a task finished at 02:00 still files under the previous day.
 - ✅ 2026-08-07: list and bucket names moved to `utils/constants.js` — no raw `'backlog'`/`'nextUp'` strings left in the app code. Hover shortcuts extended and documented in `design/Shortcuts.md`: `b` parks (was `p`, renamed to match the backlog wording), `1`/`2`/`3` set buckets, `↓` pushes a task to the bottom, `space` toggles tracking.
 - ✅ 2026-09-16: "Clear day" — right-click the active list to send every non-running Active task back to Next Up (`moveAllTasksToNextUp`, new `ContextMenu.jsx` mirroring `Modal.jsx`'s portal/escape pattern). Non-destructive by design, for mental clarity on an overwhelming day rather than losing tasks; the currently-tracked task is excluded so it never interrupts what's running.
+- ✅ 2026-12-21 (0.10.0): new input row — task/block switch, ↑/↓ arrow for the position, time field with a min/h toggle and mouse wheel steps. It lines up with the task list, which got a narrow fixed time column.
+- ✅ 2026-12-21 (0.10.0): right-click menu for tasks and hover info with the matching shortcut. Menu and keys share one config (`config/taskShortcuts.js`) and only offer what is possible for that task.
+- ✅ 2026-12-22 (0.11.0): Next Up limit — only x tasks / x hours move into the next day, with a Tomorrow box, a forecast for waiting tasks, fixed and soft dates and buckets as date horizons. Settings live on the Backlog page. Details: `decisions.md` (2026-12-22), prototype: https://claude.ai/artifact/U1ft859wAwndztGe3wKwTv
 - 🔷 Open: move the parked-tasks panel from above the active list to beside it (collapsible sidebar) — the original ask, deferred since the MVP works without it.
+- 🔷 Open: how the "today" area above the list should look (small panel, wide bar or something in between).
 - 🔷 Quick-add icon (+) on Next Up items — one click moves the task straight to Active, no modal or drag needed.
 - #taskSplitting split longer tasks into smaller sections, allowing the user to move those into the next x days or into the parking area 
 	- could have functions like: split this `4h tasks` into `4 bites` and schedule them for the next `4 days` 
@@ -220,6 +228,7 @@ A first, deliberately simpler version of "projects" than the original fuller des
 - ✅ 2026-09-16: `deleteProjectTasks`/`unassignProjectTasks` exist for the planned delete-project confirm ("keep tasks without project" vs. "delete tasks too") — not wired to a UI yet, no delete button exists.
 - ✅ 2026-10-19 (v0.8.10, ⚠️ largely untested): time blocks in the day list — a `kind: 'block'` entry in `taskList`, tasks join via `blockId`; the block reserves max(duration, its tasks) in the cascade and tracks its own "general" time. Project blocks or free topic blocks; logic in `utils/blocks.js`, UI in `pages/tasklist/timeblock/`. Mockup: `design/timeblock/Wren Time Block.html`.
 - ✅ 2026-10-19 (v0.8.10): project cards show this week's tracked time (`utils/projectTime.js`) — history since Monday plus open tasks, a stand-in until the session log exists.
+- ✅ 2026-12-21 (0.10.0): project dropdown in the block input — pick a project (shown as a flag), use a free topic, or create a new project right there.
 - 🔷 Open: project picker on the general task/edit-modal view, so a task can be (re)tagged from outside the project page.
 - 🔷 Open: delete-project confirm modal, once there's a delete button to hang it on.
 - 🔷 Rework how projects are handled — look at the current version first ("i need to look and rework how projects are handled right now").
@@ -229,9 +238,11 @@ A first, deliberately simpler version of "projects" than the original fuller des
 - 🔷 Soon after the matrix: the meta week plan from the same artifact, either as a subtab of projects or its own page (still open).
 - 🔷 MVP 1 of the day-planning trio (2026-11-03): weekly hour target per project (Solverint 13h, PlayLife 8h, Bootcamp project 2.5h, Sport…) next to the tracked time on the card, plus "x h left over y days → z h/day" so a lost day redistributes instead of failing ("most planners are too rigid. i need something that can adapt at any moment"). Keep the hours easy to export for the Obsidian week file (Plan → Ist).
 - 🔷 Project time blocks (near future): a project setting auto-blocks x hours every day / every x days in the daily view ("i know that i want to work x hours on a project every day... but i dont always know 'what'"). Per project, the block is either empty (click it, grab tasks from the project's backlog) or auto-filled with the next tasks. Related: the timeblock thoughts in `_Today.md` ("Wandering Subtasks"), and pinned tasks as a possible fixed slot for the block.
+- 🟥 Decided 2026-12-22: project time blocks get their own quota and don't count toward the Next Up limit. Long-term, projects get their own planning, separate from the backlog, so the two aren't chained together. Until then, project rows only show the backlog date chips (`ab`, `~ab`, `wieder`), and the shared Next Up order is fine ("wenn das ueberall die selbe wahrheit traegt ist das ja sogar gut").
 
 ### Phase 14 — Shell layout alignment
 Restyle `Sidebar.jsx` / project view shell to match the `ui_kits/app` mockups (nav treatment, logo lockup). Dark theming itself is Phase 4 now — this phase just needs the toggle control once that lands.
+- ✅ 2026-12-21 (0.10.0): sidebar restyled, designed by Desi.
 
 ### Phase 15 — First mini-app migration
 Pick one reference app to fully migrate as a proof of the pattern — likely a simple day-planning one (`tagesliste.html` or `dayplan-picnic.html`) since that's closest to the Tasklist. Delete the source file once done.
@@ -252,6 +263,7 @@ Work through the habit-tracker group, then the goals/curricula group, one at a t
 - ✅ 2026-08-13/14: sound settings — a `timerSound` (plays when a running task passes its time estimate) and a fixed `finishedSound` for completed tasks, each independently on/off, plus one `soundVolume` applied everywhere a sound plays. Sounds are real audio files under `assets/sounds/`, catalogued via `utils/sounds.js` (`import.meta.glob`) rather than synthesized tones. `SoundPickerRow` (select + preview button, optional enable checkbox) is shared between the timer-sound picker and the finished-sound toggle — built to take a break sound too once that exists.
 - With more tabs and functionality potential, there is a real need to have tabs/features optional for a user
 - small settings too like tracking behaviour, default sort etc
+- 🔷 Switch for the hover info, plus list settings: column header, step size of the time fields.
 
 ### Phase 18 — In-app roadmap view (revised 2026-07-27)
 Originally: recreate this roadmap as a Wren project object and retire this file. Reconsidered — (once planning data lives only in Wren's own storage, Claude can't read or co-edit it directly the way a repo file works in conversation), which breaks the actual point of a *shared, collaborative* roadmap. **`ROADMAP.md` stays the canonical planning doc indefinitely**, regardless of anything else built in Wren itself. If an in-app view ever makes sense, it should be a display/mirror generated from this file, not a replacement that retires it.
@@ -259,6 +271,9 @@ Originally: recreate this roadmap as a Wren project object and retire this file.
 ### Unsorted Micro Tasks
  - Word→emoji auto-replace, configurable in Settings (2026-08-17): user-defined list of trigger words that become an emoji (replace or append) while typing, generalizing the `[]` → 🟦 auto-convert already built (`convertBrackets`, `utils/checklistToggle.js`). Purely visual, no click behavior needed like the checklist emojis have — main design question is a word-boundary check so a trigger doesn't fire mid-word. ("immer wenn ich 'wren' in meine todoliste schreibe waere es eigentlich cute wenn ein vogel davor auftaucht")
  - `KeyboardSensor` for mouse-free reordering (moved out of Phase 3, 2026-08-10). Not blocked on code — it claims Space/Enter on a focused row and Space is already start/stop tracking, which stays.
+ - `Escape` leaves the add field, since task shortcuts do nothing while the cursor is in it.
+ - Ask before deleting a task that already has tracked time ("x minutes tracked, really delete?").
+ - Bring the new hover info to the other pages, they still use the plain browser `title`.
  - Fill-up progress bar for the running task's own card, not just the modal.
    - Rename `time` → `timeLeft` once the data model needs to distinguish planned time from remaining time.
    - `TimeFlagTracking` has been unused since `LabeledField` took over the modal badge (2026-08-09) — kept for now, drop it if nothing claims it.

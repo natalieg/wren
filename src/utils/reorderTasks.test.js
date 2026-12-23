@@ -163,6 +163,14 @@ describe('reorderTasks — dropping on a list instead of a row', () => {
         expect(result[1].backlog.bucket).toBe(SOMEDAY)
     })
 
+    it('puts a task from the day list at the front of a backlog bucket, like postponing does', () => {
+        const taskList = [backlog(1), backlog(2), active(3)]
+        const result = reorderTasks(taskList, 3, `${BACKLOG}:${NEXTUP}`)
+
+        expect(ids(result)).toEqual([3, 1, 2])
+        expect(result[0]).toMatchObject({ id: 3, list: BACKLOG })
+    })
+
     it('reads a drop on its own list as "move to the end"', () => {
         const taskList = [active(1), active(2), active(3)]
         expect(ids(reorderTasks(taskList, 1, ACTIVE))).toEqual([2, 3, 1])

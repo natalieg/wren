@@ -51,3 +51,18 @@ Rejected: always falling back to the estimate as "actual." Simple, but throws aw
 ## Backend/database: Python + FastAPI over a hosted option (2026-07-27)
 
 Considered Supabase (faster, less to learn) vs. Python + FastAPI + SQLite. Chose FastAPI deliberately, not as the easy default — Natalie wants real backend skills for career reasons, already has Python from another project, and works alongside a backend dev she wants to understand better. Full writeup: `design/data-architecture.md`.
+
+## Backlog: Next Up limit, dates and bucket horizons (2026-12-22)
+
+Next Up stops pushing everything into the next day ("nicht auch noch einen eimer voll tasks vorgesetzt bekommen nur weil man die 'aufgeschoben' hat"). Prototype: https://claude.ai/artifact/U1ft859wAwndztGe3wKwTv
+
+- **Limit:** per day, switchable between x tasks and x hours. Every task has an estimate (default value), so hours always work. Tasks with a fixed date take their slots first, Next Up fills the rest in list order without skipping. One exception: a single task bigger than the whole limit still comes along if the day would otherwise be empty.
+- **Layout:** Next Up starts with a "Morgen" box (with the limit controls on it), below it "wartet". A line with a label underneath read upside down, because a labelled divider reads as a heading for what follows.
+- **Prognose:** waiting tasks show `~ab Fr`, and "wartet" shows "alles durch bis Mo". Both move with the limit, so you can see at a glance whether an intense week needs 4h a day instead of 2h. Next Up is sorted as a timeline: by day, with fixed dates at the top of their day.
+- **Fixed date** (set by you): the task comes into the day on that date and counts toward the limit. Dragging a task into the Morgen box sets it to tomorrow ("das ist ja eine bewusste entscheidung in dem moment"). Dragging a dated task inside Next Up changes its date, and a hint says so while you drag.
+- **Soft date** (from Next Week): the task goes back to Next Up on that day, at the end, and queues behind the limit like any other task. Next Week defaults to "in 7 Tagen", because next Monday would pile everything onto Monday. Can be switched to next Monday.
+- **Buckets as horizons:** dated tasks only ever move closer, never further out than where you put them: Someday → Next Week at ≤7 days → Next Up at ≤3 days → day. A small notice like "→ Next Up" shows the jump. Undated tasks stay where you put them. Nothing moves because of the limit forecast, since tasks jumping around with every turn of the slider would make the buckets unreadable.
+- **Postponed:** tasks pushed out of today land at the top of Next Up and count up a quiet `2×` counter (from the 2nd time on, ↻ already means recurring).
+- **Backlog settings live on the Backlog page** (inline panel), not only in /settings ("das sind settings die nur 'backlog' was angehen"): limit, what Next Week means, the 3/7 day thresholds.
+- **Later:** custom buckets (name + horizon, e.g. Next Month 30d, Next Quarter 90d). Build buckets as a list with horizons from the start so this stays cheap. Open questions there: what happens to tasks when a bucket is deleted, and shortcuts 1/2/3.
+- **Habits stay out of this.** Waiting habit copies currently sit in Next Week with an `activationDate`. That's a workaround: they belong on the habit page, and a real "pause habit" goes to the habits roadmap.
