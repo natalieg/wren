@@ -73,6 +73,22 @@ describe('useHistory', () => {
         expect(result.current.history).toHaveLength(0)
     })
 
+    it('keeps days with breaks when a task is removed, its own day and others', () => {
+        const pause = (id, finishedTimestamp) => ({ id, type: 'break', name: 'break', trackedTime: 300, finishedTimestamp })
+        const { result } = renderHook(() => useHistory())
+
+        act(() => {
+            result.current.addBreakToHistory(pause(1, new Date('2026-08-06T10:00:00')))
+            result.current.addBreakToHistory(pause(2, new Date('2026-08-07T10:00:00')))
+            result.current.addToHistory(finishedTask(1, 'Task', new Date('2026-08-07T14:00:00')))
+        })
+        act(() => {
+            result.current.removeFromHistory(1)
+        })
+
+        expect(result.current.history.map(e => [e.tasks.length, e.breakTime])).toEqual([[0, 300], [0, 300]])
+    })
+
     describe('breakTime', () => {
         const breakSession = (id, type, trackedTime, finishedTimestamp) =>
             ({ id, type, name: type, emoji: '🍵', trackedTime, finishedTimestamp })
