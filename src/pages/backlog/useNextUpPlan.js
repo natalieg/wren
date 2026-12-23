@@ -93,6 +93,6 @@ export default function useNextUpPlan(backlogTasks, taskActions) {
 
    return {
       ...plan, coming, waiting, hiddenHabits, showHabits, toggleHabits,
-      mode, limit, setLimit, today, tomorrow, dropDateFor, reorder, bumpToWaiting, skipHabit, setDate, notice,
+      mode, limit, setLimit, dayStyle: settings.backlogDayStyle, today, tomorrow, dropDateFor, reorder, bumpToWaiting, skipHabit, setDate, notice,
    }
 }

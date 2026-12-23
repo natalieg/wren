@@ -1,13 +1,13 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, cleanup, fireEvent, screen } from '@testing-library/react'
 import TaskContextMenu from './TaskContextMenu'
-import { ACTIVE, BACKLOG, DONE, NEXTWEEK } from '../../utils/constants'
+import { ACTIVE, BACKLOG, DONE, PAUSED, RETIRED, NEXTWEEK } from '../../utils/constants'
 
 afterEach(cleanup)
 
 function open(task, extra = {}) {
    const actions = {
-      toggleDone: vi.fn(), toggleActive: vi.fn(), handleCopyTask: vi.fn(), onDelete: vi.fn(), moveTaskToList: vi.fn(),
+      toggleDone: vi.fn(), toggleActive: vi.fn(), handleCopyTask: vi.fn(), onDelete: vi.fn(), deleteHabit: vi.fn(), pauseHabit: vi.fn(), retireHabit: vi.fn(), resumeHabit: vi.fn(), moveTaskToList: vi.fn(),
       handleFieldChange: vi.fn(), pushToTop: vi.fn(), pushToBottom: vi.fn(), startTracking: vi.fn(), stopTracking: vi.fn(), ...extra,
    }
    const listMenu = vi.fn()
@@ -32,16 +32,16 @@ describe('TaskContextMenu', () => {
 
    it('offers only the other buckets in the backlog', () => {
       const { labels } = open({ id: '1', label: 'A', list: BACKLOG, backlog: { bucket: NEXTWEEK } })
-      expect(labels()).toEqual(['Start tracking', 'Mark as done', 'Move to today', 'Move to Next up', 'Move to Someday', 'Delete'])
+      expect(labels()).toEqual(['Start tracking', 'Mark as done', 'Duplicate', 'Move to today', 'Move to Next up', 'Move to Someday', 'Delete'])
    })
 
    it('keeps it short for a running task', () => {
       expect(open({ id: '1', label: 'A', list: ACTIVE }, { runningTaskId: '1' }).labels())
-         .toEqual(['Mark as done', 'Duplicate', 'Park in Next up', 'Delete'])
+         .toEqual(['Mark as done', 'Done for today', 'Duplicate', 'Park in Next up', 'Delete'])
    })
 
    it('knows a finished task', () => {
-      expect(open({ id: '1', label: 'A', list: DONE }).labels()).toEqual(['Back to today', 'Delete'])
+      expect(open({ id: '1', label: 'A', list: DONE }).labels()).toEqual(['Duplicate', 'Mark as undone', 'Delete'])
    })
 
    it('parks a habit with "Not today"', () => {
@@ -54,9 +54,45 @@ describe('TaskContextMenu', () => {
    it('asks before deleting a habit', () => {
       const { actions } = open({ id: '1', label: 'A', list: ACTIVE, recurring: habit })
       fireEvent.click(screen.getByText('Delete habit'))
-      expect(actions.onDelete).not.toHaveBeenCalled()
+      expect(actions.deleteHabit).not.toHaveBeenCalled()
       fireEvent.click(screen.getByText('Delete habit'))
-      expect(actions.onDelete).toHaveBeenCalledWith('1')
+      expect(actions.deleteHabit).toHaveBeenCalledWith('h')
+      expect(actions.onDelete).not.toHaveBeenCalled()
+   })
+
+   it('knows a habit finished for today', () => {
+      const { labels } = open({ id: '1', label: 'A', list: DONE, recurring: habit })
+      expect(labels()).toEqual(['Mark as undone', 'Pause habit', 'Retire habit', 'Delete habit'])
+   })
+
+   it('retires a habit, a retired one can only come back or go', () => {
+      const first = open({ id: '1', label: 'A', list: ACTIVE, recurring: habit })
+      fireEvent.click(screen.getByText('Retire habit'))
+      expect(first.actions.retireHabit).toHaveBeenCalledWith('h')
+      cleanup()
+      const { actions, labels } = open({ id: '1', label: 'A', list: RETIRED, recurring: habit })
+      expect(labels()).toEqual(['Bring back', 'Delete habit'])
+      fireEvent.click(screen.getByText('Bring back'))
+      expect(actions.resumeHabit).toHaveBeenCalledWith('h')
+   })
+
+   it('offers retiring instead of deleting', () => {
+      const { actions } = open({ id: '1', label: 'A', list: ACTIVE, recurring: habit })
+      fireEvent.click(screen.getByText('Delete habit'))
+      fireEvent.click(screen.getByText('Retire instead'))
+      expect(actions.retireHabit).toHaveBeenCalledWith('h')
+      expect(actions.deleteHabit).not.toHaveBeenCalled()
+   })
+
+   it('pauses an open habit and resumes a paused one', () => {
+      const first = open({ id: '1', label: 'A', list: ACTIVE, recurring: habit })
+      fireEvent.click(screen.getByText('Pause habit'))
+      expect(first.actions.pauseHabit).toHaveBeenCalledWith('h')
+      cleanup()
+      const { actions, labels } = open({ id: '1', label: 'A', list: PAUSED, recurring: habit })
+      expect(labels()).toEqual(['Start tracking', 'Mark as done', 'Resume habit', 'Retire habit', 'Delete habit'])
+      fireEvent.click(screen.getByText('Resume habit'))
+      expect(actions.resumeHabit).toHaveBeenCalledWith('h')
    })
 
    it('takes the shown key once and does not pass it on to the hover shortcuts', () => {

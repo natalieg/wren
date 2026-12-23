@@ -133,7 +133,7 @@ Inbetween Broswerstorage and real Database, there is a need to save the json and
 - ✅ 2026-08-10: daily recurring tasks. A finished recurring task is *copied* into a new one on rollover rather than resurrected, so yesterday's completion keeps its tracked time and its history entry. `recurring.id` is the habit, the task id is one occurrence; `recurring.count` is incremented by `listRules[DONE]`, so it counts completions and un-ticking takes one back. Deleting can't end a habit by accident — every delete path replaces a habit whose last task is in the batch, and deleting an *unfinished* one asks first (with "park for tomorrow" as the third option).
 - ✅ 2026-08-10: task ids are `crypto.randomUUID()`. `Math.max + 1` reused the ids of deleted tasks while history keeps them forever, so a new task could inherit an old one's archive — which daily habit copies would have made routine.
 - ✅ 2026-12-13 (0.9.1): 7-day glyph strip per habit on the habits page (✦ done, ✧ missed, · rest day), read from history. Clicking a past day ticks it afterwards as a `backfilled` history entry; today's glyph works like the checkbox.
-- 🟥 Open: two ways to pause a habit now exist (`recurring.active: false`, or parking it in a bucket). Both are correct; the recurring page needs to show both or a stalled habit is unexplainable.
+- ✅ 2026-12-24 (0.12.0): real pause (with an optional "Back on" day), retire and delete for habits. Only paused habits show as paused, a parked one stays with the others.
 - Only `frame: 'day'` is handled — `week`/`month` drop into the same field when this phase proper gets built.
 - 🔷 MVP 2 of the day-planning trio (2026-11-03): recurrence patterns (weekdays, every x days/weeks) plus an optional fixed time via `fixedStart`, so appointments are just recurrings marked as such, no new data type. Test set: Bootcamp Mon/Sat/Sun 23:00, Tue 12:30, Roland Wed 16:00, Benni bi-weekly 20:00 (flexible), client Fri 11:00.
 - Set Tasks to Recurring [maybe stikc to the name 'habits' for clarity]
@@ -157,6 +157,9 @@ The smallest possible slice of `design/wren-idle-konzept.md`, deliberately scope
 - The full idle-game vision (day/night loop, dungeon expeditions, narrative, pets, bosses, sprites/outfits, collections) stays exactly where `design/wren-idle-konzept.md` sequences it (its Phase 2–4) — explicitly *not* pulled forward. That's real scope, comparable to everything else in this roadmap combined; building it now would repeat the "perfect one thing, everything else dies" pattern this whole roadmap exists to counter.
 
 ### Phase 9 — Subtasks, Tasks extendet
+- ✅ 2026-12-24 (0.12.0): subtasks as a real list in the new edit modal, with own times, own play and "Sync time with subtasks". Typed as `[] sketch 30m` in the notes
+- ✅ 2026-12-24 (0.12.0): spread a long task over several days, with "Done for today", time left in the day list and history by day worked. Rules: `synergy.md`
+- evaluate: own input fields for adding subtasks, or keep typing them in the notes? Until then "+ add a subtask" puts a `[]` box into the notes
 - tasks can hold subtasks with own est time, this will overwrite the task est time and acc the subtask leftTime instead 
 - task can be split if user can only handle x subtasks for the day into a new bundle for tomorrow or parking  
 - tasks holds 'created date' 

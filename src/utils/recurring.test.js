@@ -45,6 +45,10 @@ describe('nextOccurrence', () => {
       expect(next.recurring.id).toBe('habit-1')
    })
 
+   it('stays in its project', () => {
+      expect(nextOccurrence(habitTask({ project: 'p1' })).project).toBe('p1')
+   })
+
    it('can be parked in a bucket instead of going straight to the day list', () => {
       const next = nextOccurrence(habitTask(), { list: BACKLOG, bucket: NEXTUP })
       expect(next).toMatchObject({ list: BACKLOG, backlog: { bucket: NEXTUP, activationDate: null } })

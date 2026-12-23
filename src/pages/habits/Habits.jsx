@@ -1,10 +1,11 @@
 import { useContext } from 'react'
 import DocWrapper from '../../components/DocWrapper'
 import TasksContext from '../../context/TasksContext'
-import { groupHabits } from '../../utils/recurring'
+import { groupHabits, isResting } from '../../utils/recurring'
 import HabitRow from './HabitRow'
-import { Divider } from '../../components/elements/Divider'
-import { BACKLOG } from '../../utils/constants'
+import RestingHabitRow from './RestingHabitRow'
+import CollapsableDiv from '../../components/CollapsableDiv'
+import { BACKLOG, PAUSED, RETIRED } from '../../utils/constants'
 import useHistoryContext from '../../hooks/useHistoryContext'
 import { doneDaysByHabit } from '../../utils/habitDays'
 import { logicalDayKey } from '../../utils/rollover'
@@ -21,8 +22,11 @@ export default function Habits() {
    const doneByHabit = doneDaysByHabit(history, rolloverHour)
 
    const habits = groupHabits(taskList)
-   const plannedHabits = habits.filter(habit => habit.task.list !== BACKLOG)
-   const unplannedHabits = habits.filter(habit => habit.task.list === BACKLOG)
+   // today's habits first, then the ones waiting for their day
+   const runningHabits = [
+      ...habits.filter(habit => habit.task.list !== BACKLOG && !isResting(habit.task)),
+      ...habits.filter(habit => habit.task.list === BACKLOG),
+   ]
 
    const renderRow = habit => (
       <HabitRow key={habit.id} habit={habit} today={today}
@@ -33,14 +37,27 @@ export default function Habits() {
          changeHabitRhythm={taskActions.changeHabitRhythm} />
    )
 
+   // folded section, only there when it has habits
+   const renderResting = (label, list) => {
+      const resting = habits.filter(habit => habit.task.list === list)
+      return resting.length > 0 &&
+         <CollapsableDiv label={`${label} (${resting.length})`}>
+            <div className='flex flex-col gap-2 pb-2'>
+               {resting.map(habit =>
+                  <RestingHabitRow key={habit.id} habit={habit} resumeHabit={taskActions.resumeHabit}
+                     onEdit={() => taskActions.setEditingTaskId(habit.task.id)} />)}
+            </div>
+         </CollapsableDiv>
+   }
+
    return (
       <DocWrapper header='Habits' className='w-full lg:w-1/2 xl:w-[40%] min-w-150 mx-auto'>
          {habits.length === 0
             ? <p className='text-sm text-text-muted'>No habits yet. Mark a task as recurring (↻) in its edit view.</p>
             : <div className='flex flex-col gap-2 w-full'>
-               {plannedHabits.map(renderRow)}
-               {unplannedHabits.length > 0 && <Divider label='Paused' />}
-               {unplannedHabits.map(renderRow)}
+               {runningHabits.map(renderRow)}
+               {renderResting('Paused', PAUSED)}
+               {renderResting('Retired', RETIRED)}
             </div>}
       </DocWrapper>
    )

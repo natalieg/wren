@@ -19,6 +19,9 @@ const fromDayKey = (key) => {
     return new Date(y, m - 1, d)
 }
 
+// 'YYYY-MM-DD' -> 'Wed Dec 23 2026', the key of history days and trackedByDay
+export const dayKeyToString = (key) => fromDayKey(key).toDateString()
+
 // calendar math on day keys, setDate keeps it DST-safe
 export function addDays(key, n) {
     const d = fromDayKey(key)

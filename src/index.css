@@ -112,6 +112,22 @@
   border-radius: var(--radius-sm);
 }
 
+/* title in the edit modal: a heading that turns into a field on focus */
+.task-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+  padding: 2px 6px;
+  border-color: transparent;
+}
+
+/* a suggested value that isn't saved yet */
+.input-estimate {
+  border-style: dashed;
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
 /* Read-only twin of .input — same box metrics, badge look instead of a field.
    Keeping the metrics identical is the point: swapping a field to view mode and
    back must not shift the layout. Same layer reasoning as .input-slim above. */

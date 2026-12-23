@@ -1,6 +1,7 @@
 import useTracker from './useTracker'
 import { loadSettings } from '../utils/settings'
 import { addTrackedToday } from '../utils/trackedByDay'
+import { trackSubtask } from '../utils/subtasks'
 
 // Owns everything about the running task timer on top of the generic useTracker:
 // where flushed seconds land (trackedTime on the task) and the "running task stays
@@ -14,7 +15,7 @@ function useTimeTracking(setTaskList) {
   // (`task.sessions || []` style guard, same pattern as normalizeTask in useTasks.js).
   const handleFlush = (taskId, secondsToFlush) => {
     const { rolloverHour } = loadSettings()
-    setTaskList(currentTaskList => currentTaskList.map(task => {
+    setTaskList(currentTaskList => trackSubtask(currentTaskList, taskId, secondsToFlush).map(task => {
       if (task.id !== taskId) return task
       // the per-day split rides along, so weekly numbers know when the time happened
       const next = { ...task, trackedTime: (task.trackedTime || 0) + secondsToFlush }
@@ -31,7 +32,8 @@ function useTimeTracking(setTaskList) {
     stopIfRunning,
   } = useTracker(handleFlush)
 
-  const startTracking = (id) => {
+  // subtaskId: the time counts for this subtask too, null = general time
+  const startTracking = (id, subtaskId) => {
     if (runningTaskId) {
       flushTrackedTime()
       // sortedActiveTasks() always pulls whichever task is running to top
@@ -42,7 +44,7 @@ function useTimeTracking(setTaskList) {
       })
     }
     setTaskList(currentTaskList => currentTaskList.map(t => t.id === id
-      ? { ...t, startedAt: t.startedAt || new Date() }
+      ? { ...t, startedAt: t.startedAt || new Date(), runningSubtaskId: subtaskId }
       : t))
     start(id)
   }

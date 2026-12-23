@@ -1,20 +1,17 @@
 import { WEEKDAYS } from '../../utils/recurring'
+import ChipGroup from '../elements/ChipGroup'
+import { chipClass } from '../elements/chipStyles'
 
 const MODES = [
-   { type: 'daily', label: 'daily' },
-   { type: 'everyN', label: 'every x days' },
-   { type: 'weekdays', label: 'weekdays' },
+   { value: 'daily', label: 'daily' },
+   { value: 'everyN', label: 'every x days' },
+   { value: 'weekdays', label: 'weekdays' },
 ]
+const ONCE = { value: 'once', label: 'once' }
 
-const chip = (active) =>
-   `px-3 py-0.5 rounded-md text-xs border transition-colors ${active
-      ? 'bg-accent-muted border-accent-muted'
-      : 'border-border-soft hover:border-accent-muted'}`
-
-// changes apply right away, like the settings page
-export default function RhythmPicker({ rhythm, onChange }) {
+// changes apply right away, like the settings page. withOnce adds "doesn't repeat" as { type: 'once' }
+export default function RhythmPicker({ rhythm, onChange, withOnce = false, className = 'px-4 py-3' }) {
    const pickMode = (type) => {
-      if (type === rhythm.type) return
       if (type === 'everyN') onChange({ type, n: 2 })
       else if (type === 'weekdays') onChange({ type, days: [1, 3, 5] })
       else onChange({ type })
@@ -26,13 +23,8 @@ export default function RhythmPicker({ rhythm, onChange }) {
    }
 
    return (
-      <div className='flex flex-col gap-2 px-4 py-3' onClick={e => e.stopPropagation()}>
-         <div className='flex gap-2'>
-            {MODES.map(m => (
-               <button key={m.type} type='button' className={chip(rhythm.type === m.type)}
-                  onClick={() => pickMode(m.type)}>{m.label}</button>
-            ))}
-         </div>
+      <div className={`flex flex-col gap-2 ${className}`} onClick={e => e.stopPropagation()}>
+         <ChipGroup label='Repeat' options={withOnce ? [ONCE, ...MODES] : MODES} value={rhythm.type} onChange={pickMode} />
          {rhythm.type === 'everyN' && (
             <label className='flex items-center gap-2 text-sm'>
                every
@@ -43,9 +35,9 @@ export default function RhythmPicker({ rhythm, onChange }) {
             </label>
          )}
          {rhythm.type === 'weekdays' && (
-            <div className='flex gap-1'>
+            <div className='flex flex-wrap gap-1'>
                {WEEKDAYS.map(w => (
-                  <button key={w.day} type='button' className={chip(rhythm.days.includes(w.day))}
+                  <button key={w.day} type='button' className={chipClass(rhythm.days.includes(w.day))}
                      onClick={() => toggleDay(w.day)}>{w.name}</button>
                ))}
             </div>

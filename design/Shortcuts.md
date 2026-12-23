@@ -12,14 +12,14 @@ approach.
 Right click on a task shows the same actions as a menu, only the ones possible right
 now. The keys also work while the menu is open (`src/components/tasks/TaskContextMenu.jsx`).
 
-## `tasks` context (Tasklist, Backlog)
+## `tasks` context (Tasklist, Backlog, Projects, Habits)
 
 | Key | Effect | Condition |
 |---|---|---|
 | `c` | Mark task done | task isn't already done |
 | `a` | Mark task active | task isn't already active |
 | `b` | Park in Next up, for habits "Not today" | task is active |
-| `d` | Duplicate task | task is active and not a habit |
+| `d` | Duplicate task | not a habit; the copy of a finished task lands on today |
 | `x` | Delete task | not a habit, those ask first in the right click menu |
 | `1` | Move to backlog bucket: Next up | task is in another backlog bucket |
 | `2` | Move to backlog bucket: Next week | task is in another backlog bucket |

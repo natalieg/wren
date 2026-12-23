@@ -99,7 +99,7 @@ function useHistory() {
       const updatedHistory = currentHistory.map(entry => {
         const updatedTasks = entry.tasks.filter(t => t.id !== taskId)
         return { ...entry, tasks: updatedTasks }
-      }).filter(entry => entry.tasks.length > 0) // Remove empty days
+      }).filter(entry => entry.tasks.length > 0 || entry.breaks?.length > 0) // Remove empty days, breaks count too
       return updatedHistory
     })
   }

@@ -49,7 +49,7 @@ function BufferGap({ minutes }) {
 // renderExtra(task) adds a small chip to a row, e.g. the Next Up forecast.
 // placeholder={false} for lists split over several groups: a placeholder would shift the others
 // mid-drag, so they get a thin line instead
-export default function TaskGroup({ tasks, groupId, toggleDone, onDelete, moveTaskToList, startTracking, stopTracking, runningTaskId, trackedSeconds, showEstimate, setEditingTaskId, showProjectName, renderBlock, renderExtra, accepts, placeholder = true, bufferMinutes = 0, bufferBeforeFirst = false }) {
+export default function TaskGroup({ tasks, groupId, toggleDone, onDelete, deleteHabit, retireHabit, moveTaskToList, startTracking, stopTracking, runningTaskId, trackedSeconds, showEstimate, setEditingTaskId, showProjectName, renderBlock, renderExtra, accepts, placeholder = true, bufferMinutes = 0, bufferBeforeFirst = false }) {
    // Drop target and frame live in TaskDropZone
    const { active, over } = useDndContext()
    const draggedTask = active?.data?.current?.task
@@ -83,6 +83,8 @@ export default function TaskGroup({ tasks, groupId, toggleDone, onDelete, moveTa
                   // task actions
                   toggleDone={toggleDone}
                   onDelete={onDelete}
+                  deleteHabit={deleteHabit}
+                  retireHabit={retireHabit}
                   moveTaskToList={moveTaskToList}
                   startTracking={startTracking}
                   stopTracking={stopTracking}

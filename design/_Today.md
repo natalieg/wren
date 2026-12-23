@@ -1,4 +1,58 @@
 
+### 🤖 Live test: 0.12.0 (`feat/habit-pause`) — 2026-12-24
+Best with real tasks over the day. Something feels off: write it right below the point.
+
+**Subtasks**
+- [ ] 🤖 sound: starting a subtask is silent, it only rings when the task's planned time (or today's part) runs out while the timer is on
+- [ ] 🤖 tracked and planned time of a subtask: typing, arrow keys, scrolling (click into the field first)
+- [ ] 🤖 progress bar: with two subtasks worked on, track the first one. The second part should move along evenly
+- [ ] 🤖 tick the running subtask: the timer jumps to the next open one
+- [ ] 🤖 `[] sketch 30m` + Enter in the notes, and "Turn x checkboxes into subtasks" on an old task
+- [ ] 🤖 "Sync time with subtasks" on and off, the old time comes back
+- [ ] 🤖 duplicate with "Sync with copies": ticks show up in both
+
+**Finishing**
+- [ ] 🤖 tick a task with open subtasks: hint at the bottom, "Done for today" brings it to Next Up
+- [ ] 🤖 same with "Warn about open subtasks" on (gear on the task list): Cancel, Done for today, Finish all
+
+**Several days**
+- [ ] 🤖 big mode: spread a long task, "Suggest days", "Clear plan"
+- [ ] 🤖 plan everything for later days: the task leaves today, "When" shows the date. + on Today brings it back
+- [ ] 🤖 plan 30 min for today: list and finish time only count those 30
+- [ ] 🤖 the day after: a planned task comes back on its day, a missed part is "without a day" again
+- [ ] 🤖 history with real data: a task shows on every day it was worked on, the week bars look right
+
+**Habits**
+- [ ] 🤖 pause (with and without "Back on"), resume, retire, "Bring back", delete
+- [ ] 🤖 the day after: subtasks of a habit are unticked again
+
+- [x] BUG: 'delete habit' from the dialog doesnt actually delete a habit 
+	- 🤖 built, test in browser: own action `deleteHabit`, ends the habit for good, finished tasks stay as plain ones
+- [ ] DELETE PROJECT
+- [ ] ARCHIVE PROJECT
+
+- [x] ❗duplicate sollte nicht nur bei tasks funktionieren die auf 'active' stehen
+	- 🤖 built, test in browser: works in the backlog too, the copy of a finished task lands on today
+- [x] nachpflegen: tasks zu projekten hinzufuegen im edit window
+	- 🤖 built, test in browser: edit modal now has project, date ("Date" / "Back on"), rhythm, pause/resume, duplicate and delete. Function first, the look comes later
+	- 🤖 new look after design round 3, test in browser: subtasks + notes left, timer and settings as plain text right. A new option is one more `RailItem`
+	- 🤖 real subtasks (`utils/subtasks.js`), `[] sketch 30m` + Enter, "Turn x checkboxes into subtasks", "Sync time", "Done for today" (modal + right click)
+	- 🤖 built, test in browser: play per subtask. One timer, the seconds count for the subtask and the task
+	- 🤖 built, test in browser: the list shows today's time and what's left, the history shows a task on every day it was worked on
+	- 🤖 bug, found on the way: finishing a running task lost its last minutes (up to 5) in the history
+	- 🤖 built, test in browser: big mode with day plan ("spread over several days", "Suggest days", what each day already holds)
+	- [x] 🤖 ticking a task with open subtasks: hint with "Done for today", setting "Warn about open subtasks" asks first, test in browser
+	- [x] 🤖 tracked time of a subtask is editable, progress bar grows without jumping, fully planned tasks leave today on their own
+- [x] 🤖 backlog: Tomorrow box shows the weekday like the other days, "Show days as" in the backlog settings
+- [x] 🤖 `synergy.md`: what affects what, with a checklist for new features
+- [x] 🤖 bug, found on the way: undoing or removing any finished task also deleted every day from the history that only has breaks (`removeFromHistory` in `useHistory.js`)
+
+- [ ] nachdenken: task der laenger als 2h dauert, wie koennen die stunden ueber mehrere tage verteilt dargestellt werden, so dass auch die history die tasks richtig abbildet, und der task auch eine eigene history besitzt
+	- 🤖 design round 3 on the canvas: subtasks, spreading over days, "left" in the list. Decided so far: `synergy.md`
+- [x] 🤖 settings panel on the task list itself (like the backlog): "Play starts" and "Sync subtask times"
+	- 🤖 built, test in browser: play picks an open subtask, "on: …" in the row, progress bar split by subtask, "general" time
+- [x] 🤖 "Added … · 3 months ago" at the bottom of the edit modal. Older tasks only say "Added before …", the date was never stored
+
 ### 🤖 Next Up limit: `feat/nextup-limit` — 2026-12-22 · PRIO
 🤖 All steps done, released as 0.11.0. Details: `decisions.md` (2026-12-22).
 
@@ -59,6 +113,11 @@ Habits page above Projects lists every recurring task. Rhythm picker (daily / ev
 - [ ] 🤖 Figma ideas for the row: habit icon, "strength" score instead of streak (success rate of the last x weeks, only counted from `startDate` on), dots for the last days
 - [ ] 🤖 idea, later: a day simulator in dev settings to jump days back/forward, rollover things are hard to test
 
+### Backlog Bereich:
+- [ ] wochenview
+- [ ] monatsview
+- [ ] 🤖 later: a "later" area for plans with a start ("yoga every day from next year on")
+
 ### 🤖 Habit ideas, sorted — 2026-12-13
 Small but visible as often as possible, so nothing gets lost. Per-day habit data already exists: every finish lands in `history` with its full `recurring` block, even when finished tasks get auto-deleted.
 
@@ -70,7 +129,11 @@ Now (no data-model change):
 	- [ ] think about the "0 min" on backfilled history entries, might not be what we want later (planned time? ask on tick?)
 - [ ] 🤖 mark habits with a full strip special (7/7 successful days, or however many the rhythm asked for)
 - [ ] 🤖 add habits right on the habits page, not only through the task list
-- [ ] 🤖 later: a real "paused" state for habits (on break in general, not just unplanned for today)
+- [ ] 🤖 a real "paused" state for habits (on break in general, not just unplanned for today)
+	- 🤖 built, test in browser: "Pause habit" in the right click menu and the edit modal, "Resume" in the folded Paused section. Own list `paused`, only visible on the habits page; paused days count as rest
+- [x] 🤖 "Retire" with its own folded section and "Bring back"
+	- 🤖 built, test in browser: right click menu, edit modal, and "Retire instead" in the delete dialog
+- [ ] 🤖 later: end goals and end dates ("until end of March") retire a habit by themselves. No archive for now, maybe later
 - [ ] 🤖 emoji per habit (`recurring.emoji` via `patchHabit`), clicking it ticks the habit, replaces the checkbox
 
 Soon (design first, then build):

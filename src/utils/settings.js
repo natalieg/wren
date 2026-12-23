@@ -12,11 +12,19 @@ export const DEFAULT_SETTINGS = {
    nextUpLimit: 0,
    // habits have their own page, the backlog hides them unless switched on
    backlogShowHabits: false,
+   // near days on the backlog read as 'day' (Fri) or 'date' (25.12.)
+   backlogDayStyle: 'day',
    // Next Week tasks come back to Next Up 'days' (in 7 days) or 'monday' (next Monday)
    nextWeekMode: 'days',
    // dated backlog tasks move to Next Up / Next Week this many days before their day
    nextUpAheadDays: 3,
    nextWeekAheadDays: 7,
+   // planned time = sum of the subtasks, can be changed per task
+   syncSubtaskTime: true,
+   // play on a task starts its open subtask, off = time only counts for the task
+   playStartsSubtask: true,
+   // ticking a task with open subtasks: true asks first, false only shows a short hint
+   warnOpenSubtasks: false,
    // off = plan mode: estimates count from the last action, not from now
    liveEstimates: false,
    // breather between tasks, minutes are changed in the add-task row

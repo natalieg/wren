@@ -1,12 +1,13 @@
 import { ACTIVE, BACKLOG, NEXTUP, DONE } from './constants'
 import { secondsToMinutes, minutesToSeconds, effectiveMinutes } from './formatTime'
+import { BLOCK, isBlock } from './blockKind'
+import { onTheirDay } from './dayPlan'
 
-export const BLOCK = 'block'
+export { BLOCK, isBlock }
 export const BLOCK_PREFIX = `${BLOCK}:`
 // planned within ±10m of the duration still counts as a full block
 export const GRACE_MINUTES = 10
 
-export const isBlock = (task) => task?.kind === BLOCK
 export const blockGroupKey = (blockId) => `${BLOCK_PREFIX}${blockId}`
 
 // only an active block holds tasks — a finished or deleted one leaves a stale blockId behind
@@ -35,7 +36,7 @@ const doneOrLiveSeconds = (task, ctx) => task.list === DONE
 
 // header numbers for a block; members include its finished tasks
 export function blockStats(block, taskList, ctx) {
-   const members = membersOf(block.id, taskList)
+   const members = onTheirDay(membersOf(block.id, taskList))
    const durationMinutes = parseInt(block.time) || 0
    const plannedMinutes = members.reduce((sum, t) => sum + (parseInt(t.time) || 0), 0)
    const generalSeconds = liveSeconds(block, ctx)
@@ -57,6 +58,14 @@ export function releaseOpenMembers(taskList, blockId) {
 // a project block refuses only tasks of another project; a block without project takes anything
 export const canJoinBlock = (task, block) =>
    !isBlock(task) && (!block.project || !task.project || task.project === block.project)
+
+// a task that changed its project leaves a block of another project
+export function leaveForeignBlock(taskList, taskId) {
+   const task = taskList.find(t => t.id === taskId)
+   const block = task?.blockId && taskList.find(t => t.id === task.blockId)
+   if (!block || canJoinBlock(task, block)) return taskList
+   return taskList.map(t => t.id === taskId ? { ...t, blockId: undefined } : t)
+}
 
 // the project's loose day tasks (and its next-up ones, if asked) — a block without project has none
 export function fillCandidates(taskList, block, { fromNextUp }) {
@@ -91,21 +100,23 @@ export function adoptIntoBlock(taskList, block, opts) {
 }
 
 // TimeProgress "left": a block counts as its open tasks or its remaining duration, whichever is bigger
+// Time worked on earlier days is off the table for both numbers, see utils/trackedByDay
 export function minutesLeft(openTasks, finishedTasks) {
    const blockIds = activeBlockIds(openTasks)
-   return openTasks.reduce((sum, t) => {
+   const open = onTheirDay(openTasks)
+   return open.reduce((sum, t) => {
       if (blockIdOf(t, blockIds)) return sum
       if (!isBlock(t)) return sum + (parseInt(t.time) || 0)
-      const open = membersOf(t.id, openTasks).reduce((s, m) => s + (parseInt(m.time) || 0), 0)
-      const done = membersOf(t.id, finishedTasks).reduce((s, m) => s + effectiveMinutes(m.trackedTime, parseInt(m.time) || 0), 0)
+      const planned = membersOf(t.id, open).reduce((s, m) => s + (parseInt(m.time) || 0), 0)
+      const done = membersOf(t.id, onTheirDay(finishedTasks)).reduce((s, m) => s + effectiveMinutes(m.trackedTime, parseInt(m.time) || 0), 0)
       const rest = (parseInt(t.time) || 0) - done - secondsToMinutes(t.trackedTime || 0)
-      return sum + Math.max(open, rest, 0)
+      return sum + Math.max(planned, rest, 0)
    }, 0)
 }
 
 // TimeProgress "done": a finished block only counts its real general time, never its duration
 export function minutesDone(finishedTasks) {
-   return finishedTasks.reduce((sum, t) => sum + (isBlock(t)
+   return onTheirDay(finishedTasks).reduce((sum, t) => sum + (isBlock(t)
       ? secondsToMinutes(t.trackedTime || 0)
       : effectiveMinutes(t.trackedTime, parseInt(t.time) || 0) || 0), 0)
 }

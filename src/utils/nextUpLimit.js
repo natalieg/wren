@@ -1,13 +1,16 @@
 import { BACKLOG, NEXTUP } from './constants'
 import { addDays } from './rollover'
 import { isRecurring } from './recurring'
+import { nextSession } from './dayPlan'
+import { minutesOpen } from './trackedByDay'
 
 export const LIMIT_TASKS = 'tasks'
 export const LIMIT_HOURS = 'hours'
 
 export const isNextUp = (t) => t.list === BACKLOG && (t.backlog?.bucket ?? NEXTUP) === NEXTUP
 const dateOf = (t) => t.backlog?.activationDate ?? null
-const minutesOf = (t) => Number(t.time) || 0
+// a spread task takes its next session, a half done one its other half
+const minutesOf = (t) => nextSession(t)?.minutes ?? minutesOpen(t)
 
 // takes from the front of the queue what fits next to the day's dated tasks, never skips ahead
 function takeForDay(queue, dated, mode, limit) {
@@ -101,10 +104,25 @@ export function withActivationDate(taskList, id, date) {
 export const sumMinutes = (tasks) => tasks.reduce((sum, t) => sum + minutesOf(t), 0)
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-// 'Fri' within the next week, '03.01.' further out
-export function dayLabel(dayKey, todayKey) {
-   if (dayKey === addDays(todayKey, 1)) return 'tomorrow'
+export const SHOW_DAY = 'day'
+export const SHOW_DATE = 'date'
+
+// 'Fri' within the next week, 'Sun, 03.01.' further out or with full, only '03.01.' when dates are preferred
+export function dayName(dayKey, todayKey, style = SHOW_DAY, { full = false } = {}) {
    const [y, m, d] = dayKey.split('-')
-   if (dayKey <= addDays(todayKey, 6)) return WEEKDAYS[new Date(y, m - 1, d).getDay()]
-   return `${d}.${m}.`
+   const date = `${d}.${m}.`
+   if (style === SHOW_DATE) return date
+   const weekday = WEEKDAYS[new Date(y, m - 1, d).getDay()]
+   return !full && dayKey <= addDays(todayKey, 6) ? weekday : `${weekday}, ${date}`
+}
+
+export const dayLabel = (dayKey, todayKey, style, opts) =>
+   dayKey === addDays(todayKey, 1) ? 'tomorrow' : dayName(dayKey, todayKey, style, opts)
+
+/** The day a backlog task likely comes up when it has no fixed date: soft date, else the
+ * Next Up forecast. null when nobody knows (Someday, habits). */
+export function estimatedDay(task, taskList, limitSettings, tomorrow) {
+   if (task.list !== BACKLOG || isRecurring(task) || dateOf(task)) return null
+   if (task.backlog?.softDate) return task.backlog.softDate
+   return isNextUp(task) ? planNextUp(taskList, limitSettings, tomorrow).dayOf.get(task.id) ?? null : null
 }

@@ -4,9 +4,9 @@
  * Pure on purpose — no React, so it's testable without rendering a provider tree. */
 // takes both sides' current state + raw actions, returns the coordinated ones
 export function buildActivityActions({ runningTaskId, runningBreakId, taskActions, breakActions, setNewActionTime }) {
-   const startTracking = (id) => {
+   const startTracking = (id, subtaskId) => {
       if (runningBreakId) breakActions.stopBreak()
-      taskActions.startTracking(id)
+      taskActions.startTracking(id, subtaskId)
    }
 
    // stops a running break of a different type too — startBreak doesn't flush on its

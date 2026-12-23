@@ -1,14 +1,20 @@
 import { GlyphBorder } from '../../components/elements/GlyphBorder'
 import Header from '../../components/elements/Header'
-import { formatTime, formatDatePlusName, effectiveMinutes, secondsToMinutes } from '../../utils/formatTime'
+import { formatTime, formatDatePlusName, secondsToMinutes } from '../../utils/formatTime'
 import { breakTimeByType } from '../../utils/breaks'
 import { MultiProgressbar } from '../../assets/Progressbar'
 import { Divider } from '../../components/elements/Divider'
 
 
+// only tasks that took more than one day, or aren't finished, need an explanation
+const dayNote = ({ workedOn, soFar, planned }) =>
+   workedOn ? `worked on · ${formatTime(soFar)}${planned ? ` of ${formatTime(planned)}` : ''}`
+      : soFar ? `finished · ${formatTime(soFar)} in total` : ''
+
+// entry: a day from utils/workdays
 export default function DayEntry({ entry }) {
 
-   const allTime = entry.tasks.reduce((total, task) => total + effectiveMinutes(task.trackedTime, task.time), 0)
+   const allTime = entry.tasks.reduce((total, task) => total + task.minutes, 0)
 
 
    // TODO workaround with the colors, need to normalize old entries in settings to give them colors to use them here 
@@ -40,13 +46,15 @@ export default function DayEntry({ entry }) {
             <p id={'historyEntrySummary_' + entry.date}
                className={`${taskStyle} pb-2`}>
             </p>
-            <Divider label={entry.tasks.length}/>
+            <Divider label={entry.tasks.filter(t => !t.workedOn).length}/>
             {entry.tasks.map(task => (
-               <p key={task.id}
-                  className={taskStyle}>
-                  <span>{task.label} </span>
-                  <span>{formatTime(effectiveMinutes(task.trackedTime, task.time))} </span>
-               </p>
+               <div key={task.id} className={taskStyle}>
+                  <span className={task.workedOn ? 'text-text-secondary' : ''}>
+                     {task.label}
+                     {dayNote(task) && <span className='block text-xs text-text-muted leading-tight'>{dayNote(task)}</span>}
+                  </span>
+                  <span className='whitespace-nowrap'>{formatTime(task.minutes)}</span>
+               </div>
             ))}
          </div>
       </GlyphBorder>
