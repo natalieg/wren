@@ -21,6 +21,10 @@ describe('task age', () => {
       expect(addedText(dated, now)).toBe('Added 22.12.2026 · yesterday')
    })
 
+   it('an unreadable start date does not break loading', () => {
+      for (const startedAt of ['', 'abc']) expect(addedText(withKnownSince({ id: 1, startedAt }, now))).toBe('Added before 23.12.2026')
+   })
+
    it('the next round of a habit keeps its age', () => {
       const createdAt = daysAgo(30).toISOString()
       expect(nextOccurrence({ id: 1, label: 'Yoga', createdAt, recurring: { active: true, id: 'h' } }).createdAt).toBe(createdAt)

@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.12.0 — 2026-12-24
+- ⚠️ **A big one, and what happens at the day change is only tested in theory.** Please export your data first (Settings → Export / Import Data)
+- **New edit modal**: subtasks and notes on the left, timer and all settings on the right. Click a setting to change it. Project, date, rhythm, duplicate, pause and delete are all in there now
+- **Subtasks** are a real list: tick, rename and give them their own time. Type `[] sketch 30m` + Enter in the notes to add one. Old 🟦 notes stay as they are, "Turn x checkboxes into subtasks" converts them
+- **Time per subtask**: every subtask has its own play button, the time counts for the task too. Play on the task starts the subtask you worked on last. Forgot to track? Click the tracked time to change it
+- **Sync time with subtasks**: the planned time is the sum of the subtasks. Switch it off and the old time is back
+- **Done for today**: worked on it, but not finished? The task goes to the top of Next Up, or waits for its next planned day. In the modal and on right click
+- **Spread a task over several days**: maximize the edit modal and plan parts per day. You see how full each day already is, "Suggest days" fills the emptiest ones. A missed part goes back to "without a day", nothing moves on its own
+- **Day list**: a task over several days shows what's left instead of its full time. With 30 min planned for today, only those count for the finish time
+- **History** shows a task on every day you worked on it. Older weeks can look a bit different because of that, your data stays the same
+- **Pause habits** (right click or edit modal), with a "Back on" day if you like. **Retire** habits you're done with, they keep their count. Both wait in their own section on the Habits page, days in between don't count as missed
+- **Task list settings** behind the gear: what play starts, sync subtask times, and a warning before you finish a task with open subtasks (off by default, then you only get a short hint)
+- **Backlog**: the Tomorrow box shows the weekday like the other days, or dates if you prefer (settings). From Next Week on, days always show their date
+- New tasks remember when they were added ("Added … · 3 months ago" in the edit modal). Older ones only say "Added before …"
+- Fix: "Delete habit" really deletes the habit now
+- Fix: finishing a running task lost up to 5 minutes in the history
+- Fix: undoing or removing a finished task no longer deletes days from the history that only have breaks
+- Fix: the timer sound no longer rings when you start a task that's already over its time
+
 ## 0.11.0 — 2026-12-22
 - **Next Up limit** on the Backlog: a **Tomorrow** box shows what comes into the next day. Set the limit right next to it, in tasks or hours (∞ = everything, like before). The rollover only brings what's in the box
 - **Waiting** below the box: every task shows a forecast (`~Fri`) of when it's likely up, and "all through by …" tells you when Next Up is empty. Both change as soon as you turn the limit

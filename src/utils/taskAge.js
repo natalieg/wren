@@ -4,7 +4,9 @@ import { formatDate } from './formatTime'
  * they get knownSince instead: they already existed at that point. */
 export function withKnownSince(task, now = new Date()) {
    if (task.createdAt || task.knownSince) return task
-   return { ...task, knownSince: new Date(task.startedAt ?? now).toISOString() }
+   const started = new Date(task.startedAt ?? now)
+   // runs while loading: one unreadable date must not take the whole list down
+   return { ...task, knownSince: (isNaN(started) ? now : started).toISOString() }
 }
 
 /** The part of a task that says how old it is, for its next habit round. */
