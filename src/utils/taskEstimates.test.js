@@ -17,6 +17,14 @@ const defaults = {
 const run = (taskList, overrides = {}) =>
    calculateEstimates({ ...defaults, taskList, ...overrides })
 
+describe('calculateEstimates — ticked subtasks', () => {
+   it('a task finishes earlier when a subtask is ticked without the timer', () => {
+      const endOf = (done) => run([{ id: 1, label: 'A', time: 20, list: ACTIVE,
+         subtasks: [{ id: 'a', label: 'a', time: 10, done }, { id: 'b', label: 'b', time: 10, done: false }] }]).openTasks[0].estimate.getTime()
+      expect(endOf(false) - endOf(true)).toBe(10 * MINUTE)
+   })
+})
+
 describe('calculateEstimates — time blocks', () => {
    const block = (id, time, extra = {}) => ({ id, kind: 'block', label: 'B', project: 'p', time, list: ACTIVE, ...extra })
    const start = defaults.startedAt.getTime()

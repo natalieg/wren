@@ -5,19 +5,21 @@ import { applyListChange } from '../utils/taskTransitions'
 import { isRecurring, nextOccurrence, hasOpenOccurrence, reviveOrphanedHabits, nextDueDay, rhythmOf, resumeDueHabits } from '../utils/recurring'
 import { logicalDayKey, addDays } from '../utils/rollover'
 import { waitsForSession } from '../utils/dayPlan'
+import { withoutBlocksOnly } from '../utils/blocks'
 import { clearStalePins } from '../utils/pins'
 import { planNextUp, isNextUp } from '../utils/nextUpLimit'
 import { returnSoftDated, advanceDated } from '../utils/softDates'
 
 // Applies day rollover effects to tasks, gated by their own settings
-function useTaskRollover(setTaskList) {
-  // Promote nextUp to active up to the Next Up limit, gated by rolloverActive setting
+function useTaskRollover(setTaskList, blocksOnlyProjects) {
+  // Next Up fills the day list up to the limit, unfinished tasks count too. Gated by rolloverActive setting
   const promoteNextUpTasks = () => {
     const { rolloverActive, rolloverHour, nextUpLimitMode, nextUpLimit } = loadSettings()
     if (!rolloverActive) return
     const today = logicalDayKey(new Date(), rolloverHour)
     setTaskList(currentTaskList => {
-      const { dayOf } = planNextUp(currentTaskList, { mode: nextUpLimitMode, limit: nextUpLimit }, today)
+      // blocks-only project tasks stay in Next Up until a block takes them
+      const { dayOf } = planNextUp(withoutBlocksOnly(currentTaskList, blocksOnlyProjects), { mode: nextUpLimitMode, limit: nextUpLimit }, today, { countLeftover: true })
       // habits parked in Next Up come along outside the limit, dated ones wait for activateDueTasks
       const toPromote = currentTaskList.filter(t => isNextUp(t)
         && (isRecurring(t) ? !t.backlog?.activationDate : dayOf.get(t.id) === today))

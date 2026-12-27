@@ -24,6 +24,10 @@ export function blockIdOf(task, blockIds) {
 export const waitsForBlock = (task, blockIds, blocksOnlyProjects) =>
    !isBlock(task) && task.list === ACTIVE && blocksOnlyProjects.has(task.project) && !blockIdOf(task, blockIds)
 
+// their tasks only come in through time blocks, so the Next Up limit leaves them out
+export const withoutBlocksOnly = (taskList, blocksOnlyProjects) =>
+   taskList.filter(t => isBlock(t) || !blocksOnlyProjects.has(t.project))
+
 export const membersOf =(blockId, taskList) => taskList.filter(t => !isBlock(t) && t.blockId === blockId)
 
 const liveSeconds = (task, { runningTaskId, trackedSeconds }) =>

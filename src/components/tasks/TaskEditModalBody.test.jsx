@@ -4,7 +4,7 @@ import TaskEditModalBody from './TaskEditModalBody'
 import ProjectsContext from '../../context/ProjectsContext'
 import { BLOCK } from '../../utils/blocks'
 import { ACTIVE, BACKLOG, DONE, NEXTUP, NEXTWEEK, PAUSED, RETIRED, SOMEDAY } from '../../utils/constants'
-import { logicalDayKey, logicalDayString } from '../../utils/rollover'
+import { addDays, logicalDayKey, logicalDayString } from '../../utils/rollover'
 
 afterEach(cleanup)
 
@@ -288,6 +288,25 @@ describe('tracked and planned time', () => {
       open({ trackedTime: 300 }, { isRunning: true, trackedSeconds: 5 })
       expect(screen.getByText('5:05')).toBeTruthy()
       expect(screen.getAllByRole('spinbutton')).toHaveLength(1)
+   })
+})
+
+describe('day plan', () => {
+   const dayAfterTomorrow = addDays(logicalDayKey(new Date(), 4), 2)
+   const rows = () => screen.queryAllByLabelText(/^More on /).length
+
+   it('hides the days without a part once everything is planned, and brings them back', () => {
+      const { click } = open({ dayPlan: { [dayAfterTomorrow]: 10 } }, { focusMode: true })
+      expect(rows()).toBe(5)
+      click('Hide other days')
+      expect(rows()).toBe(1)
+      click('+ pick days')
+      expect(rows()).toBe(5)
+   })
+
+   it('offers no hiding while time is left to plan', () => {
+      open({ dayPlan: { [dayAfterTomorrow]: 5 } }, { focusMode: true })
+      expect(screen.queryByText('Hide other days')).toBeNull()
    })
 })
 

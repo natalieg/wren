@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { GENERAL, applySubtasks, countCheckboxes, extractCheckboxes, generalToSubtask, isTimeSynced, parseSubtask, setPlannedTime, setSubtaskTracked, setTimeSync, subtaskAfter, subtaskToStart, takeCheckboxLine, timeSections, trackSubtask, withEmptyBox, withoutEmptyBoxes, withSyncedTime } from './subtasks'
+import { GENERAL, applySubtasks, countCheckboxes, extractCheckboxes, generalToSubtask, isTimeSynced, minutesOpen, parseSubtask, setPlannedTime, setSubtaskTracked, setTimeSync, subtaskAfter, subtaskToStart, takeCheckboxLine, timeSections, trackSubtask, withEmptyBox, withoutEmptyBoxes, withSyncedTime } from './subtasks'
+import { minutesWithoutDay } from './dayPlan'
 import { nextOccurrence } from './recurring'
 import { ACTIVE, DONE } from './constants'
 
@@ -152,6 +153,12 @@ describe('timeSections', () => {
       expect(second.subtasks).toHaveLength(2)
       expect(second.subtasks[1].trackedTime).toBe(900)
       expect(generalToSubtask([second], 1)[0]).toBe(second)
+   })
+
+   it('a subtask ticked without the timer comes off what is left', () => {
+      const task = { time: 20, list: ACTIVE, subtasks: [sub('a', 10, true), sub('b', 10)] }
+      expect(minutesOpen(task)).toBe(10)
+      expect(minutesWithoutDay(task)).toBe(10)
    })
 
    it('general time already covers ticked subtasks, nothing counts twice', () => {

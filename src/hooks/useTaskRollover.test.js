@@ -224,6 +224,33 @@ describe('Next Up limit on rollover', () => {
       expect([1, 2, 3].map(id => listOf(result, id))).toEqual([ACTIVE, ACTIVE, BACKLOG])
    })
 
+   it('counts unfinished tasks, so the day only fills up to the limit', () => {
+      seedSettings({ nextUpLimitMode: 'tasks', nextUpLimit: 3 })
+      const open = (id) => ({ id, label: `T${id}`, time: 30, list: ACTIVE })
+      seedTasks([open(8), open(9), nextUp(1), nextUp(2)])
+      const { result } = rollOver()
+      expect([8, 9, 1, 2].map(id => listOf(result, id))).toEqual([ACTIVE, ACTIVE, ACTIVE, BACKLOG])
+   })
+
+   it('leaves blocks-only projects out: they take no slot and wait for a block', () => {
+      seedSettings({ nextUpLimitMode: 'tasks', nextUpLimit: 1 })
+      seedTasks([{ id: 9, label: 'T9', time: 30, list: ACTIVE, project: 'p1' }, nextUp(1, 30, { project: 'p1' }), nextUp(2)])
+      vi.setSystemTime(new Date('2026-08-11T09:30:00'))
+      seedYesterday()
+      const { result } = renderHook(() => useTasks({ blocksOnlyProjects: new Set(['p1']) }), { wrapper: HistoryProvider })
+      expect([9, 1, 2].map(id => listOf(result, id))).toEqual([ACTIVE, BACKLOG, ACTIVE])
+   })
+
+   it('brings nothing new while old tasks fill the limit, fixed dates still come', () => {
+      seedSettings({ nextUpLimitMode: 'tasks', nextUpLimit: 1 })
+      seedTasks([
+         { id: 9, label: 'T9', time: 30, list: ACTIVE }, nextUp(1),
+         nextUp(2, 30, { backlog: { bucket: NEXTUP, activationDate: '2026-08-11' } }),
+      ])
+      const { result } = rollOver()
+      expect([9, 1, 2].map(id => listOf(result, id))).toEqual([ACTIVE, BACKLOG, ACTIVE])
+   })
+
    it('fills an hour limit and always brings parked habits', () => {
       seedSettings({ nextUpLimitMode: 'hours', nextUpLimit: 1 })
       seedTasks([nextUp(1, 45), nextUp(2, 30), nextUp(3, 15, { recurring: { active: true, id: 'h' } })])

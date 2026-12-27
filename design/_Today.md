@@ -7,14 +7,24 @@ das erste was mir grad auffaellt:
 
 3. [x] 'done for today' sollte immer angezeigt werden sobald man an dem tag zeit auf den task getrackt hat , nicht nur wenn der timer laeuft, vllt kann man hier den 'pause'/'done for today' btn auch etwas optmieren, wenns fuer den platz sinn macht vllt eher mit icon buttons arbeiten als mit text, und dann halt hover information - kanns ein das das auch ein bug ist der mit dem abhaken von subtasks zu tun hat die nicht aktiv getrackt werden. 
 
-4. [ ] UX: beim alten modal war das quick edit von tracked/planned zeit deutlich besser, einfacher.
-- [ ] ich find das absolut absurd das ich da erst draufklicken muss und 2. das dann die position von planned/tracked vertauscht ist. logisch ist immer tracked/planned, so wie es auch ueberall steht, nicht ploetzlich positionswechsel.
+4. [x] UX: beim alten modal war das quick edit von tracked/planned zeit deutlich besser, einfacher.
+- [x] ich find das absolut absurd das ich da erst draufklicken muss und 2. das dann die position von planned/tracked vertauscht ist. logisch ist immer tracked/planned, so wie es auch ueberall steht, nicht ploetzlich positionswechsel.
 
-5. [ ] calc bug: wenn ich ein subtasks abgehakt habe wir die zeit nicht in das planning uebernommen. dort steht weiterhin '20min left' statt 10.  passiert bei subtasks die 'einfach abgehakt' werden ohne aktives time tracking 
+5. [x] calc bug: wenn ich ein subtasks abgehakt habe wir die zeit nicht in das planning uebernommen. dort steht weiterhin '20min left' statt 10.  passiert bei subtasks die 'einfach abgehakt' werden ohne aktives time tracking 
 
 ---
 
 6. [ ] ich glaube das system fuer 'next up' vom backlog funktioniert nicht richtig. ich kanns nicht so einfach beweisen weil das sehr viel damit zu tun hat das der rollover ausgeloest wird. aber ich glaube der nimmt sowohl alles was im auto rollover war PLUS dem was im backlog steht. evtl mischt da sogar rein was ich am tag zurueckgestellt habe. das ist nicht so sinnvoll weil dadruch der wrokload trotzdem immer groesser wird. das muessten wir aber etwas im detail besprechen und testen 
+	- 🤖 confirmed: unfinished tasks didn't count in the limit, so 3 old + limit 5 = 8
+	- [x] 🤖 step 1: Next Up only fills up to the limit, unfinished tasks count. Tomorrow box shows what's open today and what only fits once that's done. "Time Block Only" projects are left out, with a hint
+	- [ ] 🤖 check the morning after: the limit on a real new day
+	- [ ] 🤖 step 2: "Park in Next up" as top (B, like now) and bottom (Shift+B), "Move to top / bottom" for Next Up tasks in the backlog
+	- [ ] 🤖 step 3: waiting tasks say "at the earliest" (`Fri+`) instead of a day that keeps moving
+	- [ ] 🤖 step 4: a hint on the day list when nothing new comes in ("5 tasks left from before, nothing new today")
+	- [ ] 🤖 the day loads in the big edit modal ("Suggest days") still count tasks of "Time Block Only" projects
+
+- [ ] 🤖 think about it: "left" on the day list only drops once a task is finished. Time tracked or ticked off today isn't taken off yet, so it differs from the open time in the backlog (which also leaves habits out)
+- [ ] 🤖 open question: should the moon ("Done for today") also show when only subtasks without minutes were ticked?
 
 7. [ ] kann ich leider nicht replizieren: ich hatte beim input ins task modal im notes bereich mal einen bug gehabt das der string nicht weitergegangen ist sondern am letzten char hing und der immer wieder ueberschrieben wurde, war komisch, keine ahnung was wir da testen koennen. ist nur einmal passiert war aber sonderbar 
 	- 🤖 watch it: seen again on 27.12., only with very fast typing, chars got lost or reset. Not in the Windows editor, gone after a reload
@@ -23,6 +33,7 @@ das erste was mir grad auffaellt:
 ---
 
 8. [ ] habits und 'aufgeschoben' sobald ein habit neu geplant wird, sollte der den 'procrastination counter' verlieren. wir koennen gern ein 'lifetime procrastinated' counter internal machen. aber die idee ist hier das wenn ein user darauf aufmerksam wird das ein habit mehrmals verschoben wurde und er dann neuplant, das das dann quasi ein kleiner 'neuanfang' ist 
+	- 🤖 code is in, not looked at together yet, no tests of its own: a new rhythm or a picked day resets the counter, "Not tomorrow" doesn't. `recurring.postponedTotal` keeps the lifetime count
 
 9. [ ] - im task modal gab es irgendwo ein label das ueber drei zeilen ging. leider finde ich das nicht mehr das muessten wir suchen und gucken wie das besser darzustellen ist
 

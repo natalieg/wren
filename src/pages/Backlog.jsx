@@ -14,6 +14,7 @@ import NextUpSection from './backlog/NextUpSection'
 import DateChip from './backlog/DateChip'
 import DragPreview from './backlog/DragPreview'
 import useNextUpPlan from './backlog/useNextUpPlan'
+import useHiddenProjects from './backlog/useHiddenProjects'
 import BacklogSettings from './backlog/BacklogSettings'
 import { isRecurring } from '../utils/recurring'
 
@@ -25,12 +26,13 @@ import { isRecurring } from '../utils/recurring'
 // TODO add shortcuts eg numbers for buckets
 export default function Backlog() {
   // backlogTasks: flat list of list==='backlog' tasks, no time/estimate calc (not needed here)
-  const { backlogTasks, taskActions } = useContext(TasksContext)
+  const { taskList, backlogTasks: allBacklogTasks, taskActions } = useContext(TasksContext)
+  const { shownTasks, backlogTasks, hiddenProjects } = useHiddenProjects(taskList, allBacklogTasks)
   const { handleAddTask, moveTaskAcrossLists } = taskActions
   const [bucket, setBucket] = useState(NEXTUP)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const taskInputRef = useRef(null)
-  const plan = useNextUpPlan(backlogTasks, taskActions)
+  const plan = useNextUpPlan(shownTasks, backlogTasks, taskActions)
 
   const handleSubmit = (name, time) => {
     handleAddTask(name, time, { list: BACKLOG, bucket })
@@ -84,6 +86,11 @@ export default function Backlog() {
             ${plan.showHabits ? 'border-accent-muted bg-accent-soft/50 text-accent-primary' : 'border-border-soft text-text-muted hover:text-text-secondary'}`}>
           ↻ habits
         </button>
+        {hiddenProjects.length > 0 &&
+          <span className='text-xs text-text-muted cursor-help'
+            data-tip={`Only scheduled through time blocks: ${hiddenProjects.map(p => p.name).join(', ')}`}>
+            ▦ {hiddenProjects.length} {hiddenProjects.length === 1 ? 'project' : 'projects'} not shown
+          </span>}
         {/* a dated task can jump buckets, so it doesn't look like it vanished */}
         <span role='status' className='text-xs font-bold text-accent-primary truncate'>{plan.notice}</span>
       </div>

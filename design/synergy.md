@@ -35,7 +35,9 @@ Rules: `utils/taskTransitions.js`. Changing the list any other way skips them.
 | pin (`fixedStart`, habits: `fixedTime`) | any open task | a time of day, not a day to come back |
 
 - **Affects:** fixed dates take their slot in the Next Up limit first. Dated tasks move to closer buckets on their own.
-- **Affected by:** the limit and the 3/7 day settings. Habits skip the limit.
+- **Affected by:** the limit and the 3/7 day settings. Unfinished tasks on the day list take slots too. Habits skip the limit.
+- **"Blocks only" projects** aren't shown on the Backlog page and take no slots. Their undated tasks stay in Next Up until a block takes them.
+- 💭 Auto time blocks (later) take up time of the day, so the limit will have to count them.
 
 ## ✅ Habits
 A habit has no object of its own, it only exists as its tasks. `recurring.id` is the habit, the task id is one round.
@@ -68,7 +70,7 @@ A block is a task with `kind: 'block'`, its members point to it with `blockId`.
 Runs once when Wren is opened on a new day, not while it stays open. Order (`useTaskRollover.js`):
 
 1. dated tasks move to closer buckets
-2. Next Up fills the day, up to the limit
+2. Next Up fills the day up to the limit, what's left from before counts
 3. tasks and waiting habits whose date has come, then spread tasks without a session today go back to waiting
 4. soft dates return to Next Up
 5. pauses that are over

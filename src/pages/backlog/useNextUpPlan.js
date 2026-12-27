@@ -10,7 +10,7 @@ import useMoveNotice from './useMoveNotice'
 const NEXTUP_GROUP = `${BACKLOG}:${NEXTUP}`
 
 // Next Up plan for the Backlog page: limit settings, tomorrow's split, and how a drop lands
-export default function useNextUpPlan(backlogTasks, taskActions) {
+export default function useNextUpPlan(taskList, backlogTasks, taskActions) {
    const { settings, updateSetting } = useSettingsContext()
    const [notice, setNotice] = useMoveNotice()
    const mode = settings.nextUpLimitMode
@@ -18,7 +18,7 @@ export default function useNextUpPlan(backlogTasks, taskActions) {
    const showHabits = settings.backlogShowHabits
    const today = logicalDayKey(new Date(), settings.rolloverHour)
    const tomorrow = addDays(today, 1)
-   const plan = splitNextUp(backlogTasks, { mode, limit }, tomorrow)
+   const plan = splitNextUp(taskList, { mode, limit }, tomorrow)
 
    // hidden habits still come tomorrow, the box only counts them
    const shown = (t) => showHabits || !isRecurring(t)

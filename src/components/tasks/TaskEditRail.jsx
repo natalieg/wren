@@ -61,7 +61,7 @@ export default function TaskEditRail({ task, taskActions, isRunning, trackedSeco
          {focusMode && canSpread(task) &&
             <DayPlan task={task} taskActions={taskActions} isRunning={isRunning} trackedSeconds={trackedSeconds} />}
          <TaskEditActions task={task} taskActions={taskActions} closeModal={closeModal} />
-         <p className='mt-auto pt-3 text-[11px] text-text-muted'>{addedText(task)}</p>
+         <p className='pt-2 text-[11px] text-text-muted'>{addedText(task)}</p>
       </div>
    )
 }

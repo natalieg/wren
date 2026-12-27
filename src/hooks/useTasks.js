@@ -71,7 +71,7 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
       stopIfRunning,
    } = useTimeTracking(setTaskList)
 
-   const { startedAt, resetStartedAt } = useTaskRollover(setTaskList)
+   const { startedAt, resetStartedAt } = useTaskRollover(setTaskList, blocksOnlyProjects)
    useTimeAlert(taskList, runningTaskId, trackedSeconds)
 
 
@@ -496,7 +496,7 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
    })
 
    return {
-      taskList, openTasks, nextUpTasks, waitingTasks, backlogTasks, finishedTasks, taskActions,
+      taskList, openTasks, nextUpTasks, waitingTasks, backlogTasks, finishedTasks, taskActions, blocksOnlyProjects,
       startedAt, resetStartedAt, updateActionTime, setNewActionTime, runningTaskId, trackedSeconds, editingTaskId,
    }
 }
