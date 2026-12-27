@@ -80,7 +80,7 @@ export default function useNextUpPlan(backlogTasks, taskActions) {
    }
 
    // ↓ on a habit: not tomorrow, it comes back the day after on its own
-   const skipHabit = (id) => taskActions.setActivationDate(id, addDays(tomorrow, 1))
+   const skipHabit = (id) => taskActions.setActivationDate(id, addDays(tomorrow, 1), { skip: true })
 
    // a date from the chip may move the task to a closer bucket, say where it went
    const horizons = { nextUpDays: settings.nextUpAheadDays, nextWeekDays: settings.nextWeekAheadDays }

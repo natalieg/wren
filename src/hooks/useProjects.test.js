@@ -26,6 +26,15 @@ describe('useProjects cross-tab sync', () => {
       expect(saved.map(p => p.name)).toEqual(['from tab A', 'from tab B'])
    })
 
+   it('an older state arriving late does not overwrite what the other tab typed since', () => {
+      renderHook(() => useProjects())
+      const older = JSON.stringify([{ id: 'p1', notes: 'a' }])
+      const newer = JSON.stringify([{ id: 'p1', notes: 'ab' }])
+      localStorage.setItem('projects', newer)
+      act(() => window.dispatchEvent(new StorageEvent('storage', { key: 'projects', newValue: older, storageArea: localStorage })))
+      expect(localStorage.getItem('projects')).toBe(newer)
+   })
+
    it('ignores other keys and cleared storage', () => {
       const { result } = renderHook(() => useProjects())
       act(() => { result.current.addProject('mine') })

@@ -3,7 +3,7 @@ import { ACTIVE, BACKLOG, DONE } from './constants'
 import { sessionsOf } from './dayPlan'
 import { LIMIT_HOURS, planNextUp } from './nextUpLimit'
 import { groupHabits, isResting, nextDueDay, rhythmOf } from './recurring'
-import { minutesOpen } from './trackedByDay'
+import { minutesOpen } from './subtasks'
 
 const FULL_MINUTES = 5 * 60
 // the Next Up hour limit says what a full day is, else 5h

@@ -8,7 +8,8 @@ import { formatTime, secondsToMinutes } from '../../utils/formatTime'
 import { dayName } from '../../utils/nextUpLimit'
 import { addDays, dayKeyToString, logicalDayKey } from '../../utils/rollover'
 import { loadSettings } from '../../utils/settings'
-import { minutesOpen, secondsBefore, secondsOn } from '../../utils/trackedByDay'
+import { minutesOpen } from '../../utils/subtasks'
+import { secondsBefore, secondsOn } from '../../utils/trackedByDay'
 
 const STEP = 15
 const DAYS_AHEAD = 5

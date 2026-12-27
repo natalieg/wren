@@ -94,9 +94,10 @@ export function shiftHabitCount(taskList, habitId, delta) {
    return patchHabit(taskList, habitId, { count: Math.max(0, Math.max(...counts) + delta) })
 }
 
+// a new rhythm is a fresh start, so the postponed count goes back to zero
 export function setHabitRhythm(taskList, habitId, rhythm, today) {
    return taskList.map(t => t.recurring?.id === habitId
-      ? { ...t, recurring: { ...t.recurring, rhythm, startDate: t.recurring.startDate ?? today } }
+      ? { ...t, postponed: undefined, recurring: { ...t.recurring, rhythm, startDate: t.recurring.startDate ?? today } }
       : t)
 }
 

@@ -2,7 +2,7 @@ import { BACKLOG, NEXTUP } from './constants'
 import { addDays } from './rollover'
 import { isRecurring } from './recurring'
 import { nextSession } from './dayPlan'
-import { minutesOpen } from './trackedByDay'
+import { minutesOpen } from './subtasks'
 
 export const LIMIT_TASKS = 'tasks'
 export const LIMIT_HOURS = 'hours'
@@ -94,10 +94,14 @@ export function reorderNextUp(taskList, shownIds, activeId, overId, { before = f
    return taskList.map(t => inOrder.has(t.id) ? byId.get(next[k++]) : t)
 }
 
-// a fixed day for a backlog task, null clears it
-export function withActivationDate(taskList, id, date) {
+/** A fixed day for a backlog task, null clears it. Picking a day for a habit is a fresh start,
+ * its postponed count goes back to zero. skip = only pushed a day further, that isn't one. */
+export function withActivationDate(taskList, id, date, { skip = false } = {}) {
    return taskList.map(t => t.id === id && t.list === BACKLOG
-      ? { ...t, backlog: { ...t.backlog, activationDate: date || null } }
+      ? {
+         ...t, backlog: { ...t.backlog, activationDate: date || null },
+         ...(date && !skip && isRecurring(t) ? { postponed: undefined } : {}),
+      }
       : t)
 }
 

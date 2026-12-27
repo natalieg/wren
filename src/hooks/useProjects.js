@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { newTaskId } from '../utils/taskId'
 import useStorageSync from './useStorageSync'
 
@@ -14,10 +14,7 @@ function useProjects() {
       }
    })
 
-   useEffect(() => {
-      localStorage.setItem('projects', JSON.stringify(projects))
-   }, [projects])
-   useStorageSync('projects', setProjects)
+   useStorageSync('projects', projects, setProjects)
 
    const addProject = (name) => {
       const project = { id: newTaskId(), name, notes: '', createdAt: new Date().toISOString() }

@@ -1,6 +1,7 @@
 import { ACTIVE, BACKLOG, DONE, NEXTUP } from './constants'
 import { minutesToSeconds } from './formatTime'
-import { onTheirDay } from './dayPlan'
+import { onTheirDay, tickedToday } from './dayPlan'
+import { tickedSeconds } from './subtasks'
 import { pinStartToday } from './pins'
 import { isBlock, activeBlockIds, blockIdOf, blockStats } from './blocks'
 
@@ -21,7 +22,8 @@ function estimateFinishTime(task, runningTime, { runningTaskId, trackedSeconds, 
    const isRunning = task.id === runningTaskId
    // only today's part counts, see utils/dayPlan
    const { trackedTime, time } = todayOf.get(task.id) ?? task
-   const trackedOrElapsed = (trackedTime || 0) + (isRunning ? trackedSeconds : 0)
+   const running = isRunning ? trackedSeconds : 0
+   const trackedOrElapsed = (trackedTime || 0) + running + tickedToday(task, running)
    const estimateSeconds = minutesToSeconds(time)
    const isOverEstimate = trackedOrElapsed > estimateSeconds
    // a running task that already blew its budget can only finish now, never in the past
@@ -129,7 +131,7 @@ export default function calculateEstimates({ taskList, startedAt, newActionTime,
    const nextUpTasks = taskList
       .filter(t => t.list === BACKLOG && (t.backlog?.bucket ?? NEXTUP) === NEXTUP)
       .map(task => {
-         const remaining = Math.max(minutesToSeconds(task.time) - (task.trackedTime || 0), 0)
+         const remaining = Math.max(minutesToSeconds(task.time) - (task.trackedTime || 0) - tickedSeconds(task), 0)
          const sourceTime = Math.max(openTasksResult.runningTime, now)
          return { ...task, possibleEstimate: new Date(sourceTime + remaining * 1000) }
       })

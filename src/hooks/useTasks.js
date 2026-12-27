@@ -18,7 +18,7 @@ import { loadSettings } from '../utils/settings'
 import { addTrackedToday } from '../utils/trackedByDay'
 import { withActivationDate, reorderNextUp } from '../utils/nextUpLimit'
 import { withSoftDates, advanceDated } from '../utils/softDates'
-import { applySubtasks, setPlannedTime, setSubtaskTracked, setTimeSync, subtaskToStart, untickAll, withoutTracked } from '../utils/subtasks'
+import { applySubtasks, generalToSubtask, setPlannedTime, setSubtaskTracked, setTimeSync, subtaskToStart, untickAll, withoutTracked } from '../utils/subtasks'
 import { withKnownSince } from '../utils/taskAge'
 import { BLOCK, isBlock, activeBlockIds, releaseOpenMembers, adoptIntoBlock, waitsForBlock, leaveForeignBlock } from '../utils/blocks'
 
@@ -75,16 +75,13 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
    useTimeAlert(taskList, runningTaskId, trackedSeconds)
 
 
-   useEffect(() => {
-      localStorage.setItem('tasks', JSON.stringify(taskList))
-   }, [taskList])
+   useStorageSync('tasks', taskList, setTaskList, parseTasks)
    // one place for bucket dates: dated tasks move closer, undated Next Week ones get a soft date
    useEffect(() => {
       const { rolloverHour, nextWeekMode } = loadSettings()
       const today = logicalDayKey(new Date(), rolloverHour)
       setTaskList(current => withSoftDates(advanceDated(current, today, { nextUpDays, nextWeekDays }), today, nextWeekMode))
    }, [taskList, nextUpDays, nextWeekDays])
-   useStorageSync('tasks', setTaskList, parseTasks)
 
    // moves a task to a different list, applying the transition and cleaning up
    const moveTaskToList = (id, target, opts = {}) => {
@@ -177,8 +174,11 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
    // plan: { 'YYYY-MM-DD': minutes }, see utils/dayPlan. Moves the task to or off today to match
    const setDayPlan = (id, plan) =>
       setTaskList(prev => planTask(prev, id, plan, logicalToday(), { isRunning: id === runningTaskId }))
+   // still in the timer, not on the task yet
+   const secondsRunningOn = (id) => id === runningTaskId ? trackedSeconds : 0
    const setSubtaskTime = (id, subtaskId, seconds) =>
-      setTaskList(prev => setSubtaskTracked(prev, id, subtaskId, seconds, Date.now(), loadSettings().rolloverHour))
+      setTaskList(prev => setSubtaskTracked(prev, id, subtaskId, seconds, Date.now(), loadSettings().rolloverHour, secondsRunningOn(id)))
+   const moveGeneralToSubtask = (id) => setTaskList(prev => generalToSubtask(prev, id, secondsRunningOn(id)))
    // ticks the open subtasks along with the task
    const finishWithSubtasks = (id) => {
       changeSubtasks(id, { update: list => list.map(s => ({ ...s, done: true })) }) // reaches synching copies
@@ -186,7 +186,7 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
    }
 
    // fixed day a backlog task comes into the day list, null clears it
-   const setActivationDate = (id, date) => setTaskList(prev => withActivationDate(prev, id, date))
+   const setActivationDate = (id, date, opts) => setTaskList(prev => withActivationDate(prev, id, date, opts))
    // Next Up drag in the order it's shown on the Backlog page, see utils/nextUpLimit
    const reorderNextUpShown = (shownIds, activeId, overId, opts) =>
       setTaskList(prev => reorderNextUp(prev, shownIds, activeId, overId, opts))
@@ -446,6 +446,7 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
       setSubtaskTimeSync,
       doneForToday,
       setSubtaskTime,
+      moveGeneralToSubtask,
       finishWithSubtasks,
       setDayPlan,
       setActivationDate,

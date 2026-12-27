@@ -276,6 +276,7 @@ Originally: recreate this roadmap as a Wren project object and retire this file.
  - `KeyboardSensor` for mouse-free reordering (moved out of Phase 3, 2026-08-10). Not blocked on code — it claims Space/Enter on a focused row and Space is already start/stop tracking, which stays.
  - `Escape` leaves the add field, since task shortcuts do nothing while the cursor is in it.
  - Ask before deleting a task that already has tracked time ("x minutes tracked, really delete?").
+ - Own input row for subtasks (2026-12-27): "+ add a subtask" opens a second input instead of jumping into the notes, `[]` in the notes stays as the fast way. Waits until it's clearer where subtasks are heading.
  - Bring the new hover info to the other pages, they still use the plain browser `title`.
  - Fill-up progress bar for the running task's own card, not just the modal.
    - Rename `time` → `timeLeft` once the data model needs to distinguish planned time from remaining time.
