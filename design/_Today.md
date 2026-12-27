@@ -1,4 +1,4 @@
-
+- [ ] switch position of 'tracked' und 'est' timeinput in task edit modal
 ### 🤖 Live test: 0.12.0 (`feat/habit-pause`) — 2026-12-24
 Best with real tasks over the day. Something feels off: write it right below the point.
 
