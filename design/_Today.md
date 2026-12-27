@@ -64,61 +64,15 @@ Best with real tasks over the day. Something feels off: write it right below the
 - [ ] 🤖 pause (with and without "Back on"), resume, retire, "Bring back", delete
 - [ ] 🤖 the day after: subtasks of a habit are unticked again
 
-- [x] BUG: 'delete habit' from the dialog doesnt actually delete a habit 
-	- 🤖 built, test in browser: own action `deleteHabit`, ends the habit for good, finished tasks stay as plain ones
 - [ ] DELETE PROJECT
 - [ ] ARCHIVE PROJECT
-
-- [x] ❗duplicate sollte nicht nur bei tasks funktionieren die auf 'active' stehen
-	- 🤖 built, test in browser: works in the backlog too, the copy of a finished task lands on today
-- [x] nachpflegen: tasks zu projekten hinzufuegen im edit window
-	- 🤖 built, test in browser: edit modal now has project, date ("Date" / "Back on"), rhythm, pause/resume, duplicate and delete. Function first, the look comes later
-	- 🤖 new look after design round 3, test in browser: subtasks + notes left, timer and settings as plain text right. A new option is one more `RailItem`
-	- 🤖 real subtasks (`utils/subtasks.js`), `[] sketch 30m` + Enter, "Turn x checkboxes into subtasks", "Sync time", "Done for today" (modal + right click)
-	- 🤖 built, test in browser: play per subtask. One timer, the seconds count for the subtask and the task
-	- 🤖 built, test in browser: the list shows today's time and what's left, the history shows a task on every day it was worked on
-	- 🤖 bug, found on the way: finishing a running task lost its last minutes (up to 5) in the history
-	- 🤖 built, test in browser: big mode with day plan ("spread over several days", "Suggest days", what each day already holds)
-	- [x] 🤖 ticking a task with open subtasks: hint with "Done for today", setting "Warn about open subtasks" asks first, test in browser
-	- [x] 🤖 tracked time of a subtask is editable, progress bar grows without jumping, fully planned tasks leave today on their own
-- [x] 🤖 backlog: Tomorrow box shows the weekday like the other days, "Show days as" in the backlog settings
-- [x] 🤖 `synergy.md`: what affects what, with a checklist for new features
-- [x] 🤖 bug, found on the way: undoing or removing any finished task also deleted every day from the history that only has breaks (`removeFromHistory` in `useHistory.js`)
-
-- [ ] nachdenken: task der laenger als 2h dauert, wie koennen die stunden ueber mehrere tage verteilt dargestellt werden, so dass auch die history die tasks richtig abbildet, und der task auch eine eigene history besitzt
-	- 🤖 design round 3 on the canvas: subtasks, spreading over days, "left" in the list. Decided so far: `synergy.md`
-- [x] 🤖 settings panel on the task list itself (like the backlog): "Play starts" and "Sync subtask times"
-	- 🤖 built, test in browser: play picks an open subtask, "on: …" in the row, progress bar split by subtask, "general" time
-- [x] 🤖 "Added … · 3 months ago" at the bottom of the edit modal. Older tasks only say "Added before …", the date was never stored
-
-### 🤖 Next Up limit: `feat/nextup-limit` — 2026-12-22 · PRIO
-🤖 All steps done, released as 0.11.0. Details: `decisions.md` (2026-12-22).
-
-- [x] 🤖 bug: dragging tasks out of the Tomorrow box doesn't work (fixed dates and habits)
-- [x] 🤖 bug: no visual feedback anymore when a dragged task targets the box (placeholder off since the flicker fix)
-- [x] 🤖 bug: tasks couldn't be dragged into a full box. Dragging in now plans them for tomorrow, even over the limit; ↓ on an overfull box sends one back
-- [x] 🤖 bug: no sorting inside the Tomorrow box
-- [x] 🤖 habits: `↻ habits` filter on the backlog (off by default, box shows "+1 habit"), ↓ "Not tomorrow" on habits in the box
-- [x] 🤖 test drag & drop from Next Week / Someday into Next Up and the box
-- [x] 🤖 known gap: dragging from the day list into Next Up doesn't count as postponed (only `b`, menu and "Clear day" do)
-- [x] 🤖 4. Next Week: soft date in 7 days, back to the end of Next Up; dated tasks move closer (3/7 days); settings panel on the Backlog page
 
 ### 🤖 Best of both: `visuals` branch — 2026-12-21
 Take the sidebar and the input row, keep my own list. One mini step at a time: small diff, look at it together, test, commit, then the next one. `visuals` stays untouched as reference.
 🤖 Steps 1–8 merged as 0.10.0 (PR #16), open leftovers are in the roadmap too.
 
-- [x] 🤖 1. new branch from `main`, bring over only the sidebar commit (`41aad07`)
-- [x] 🤖 2. task input: arrow inside the name field, "min" inside the time field (`TaskInput.jsx`)
-- [x] 🤖 3. block input: same look (`BlockInput.jsx`). Arrow keys keep their 0.5h steps, no 0.1h. Mouse wheel works too (0.5h steps), same as on the task's time field
-- [x] 🤖 4. task/block switch as two buttons + the taller row, in Tailwind, no `tasklist.css` (`DayInput.jsx`)
-- [x] 🤖 5. the add top/bottom arrow keeps its position when switching task ↔ block (state moves up into `DayInput.jsx`)
-	- [x] 🤖 input row and list end at the same edge, clock times got a narrow column (`taskLayout.js`)
-	- [x] 🤖 block input: project dropdown, projects show as a flag, free topics stay text, new projects can be created from there (`ProjectPicker.jsx`)
-- [x] 🤖 6. click on the unit in the time field switches min ↔ h (120 min = 2 h). Tasks always start in min, blocks in h. Only the display changes, minutes stay what gets saved (`DurationInput.jsx`)
-- [x] 🤖 7. real hover info: shows immediately and styled, with the shortcut, instead of the browser's slow `title`. Any element with `data-tip` gets it (`TooltipLayer.jsx`), used on the input row, task rows and block headers
-	- [ ] 🤖 the other pages still use `title`
-- [x] 🤖 8. context menu for tasks: everything the shortcuts can do right now, with the key next to it. Fed by `taskShortcuts.js`, so new shortcuts show up by themselves (`TaskContextMenu.jsx`). Habits: "Not today" and "Delete habit" (asks first)
-	- [ ] later: ask before deleting a task that already has tracked time ("x min tracked, really delete?")
+- [ ] 🤖 the other pages still use `title`
+- [ ] later: ask before deleting a task that already has tracked time ("x min tracked, really delete?")
 - [ ] shortcuts do nothing while the cursor is still in the add field, also right after adding. `Escape` could leave the field
 
 Open, needs thinking first:
@@ -136,12 +90,7 @@ Later, maybe:
 Habits:
 differ between active/inactive habits, maybe put those inactives to the bottom would make more sense
 
--  we need to fix wren so i can open it in two tabs and it doesn't overwrite itself
-	- ✅ 🤖 merged (`useStorageSync`)
-- ✅ 🤖 shortcut `↑` pushes an active task to the top (counterpart to `↓`), merged
 - timeblocks for projects should be duplicatable too; later maybe finetuning like "3x 1h timeblock"
--  'real' update every 5min or something so i can see a real representation of todays plan, right now i do that through starting/ending a break or a task so it 'resets' the current timeframe, but this cannot be the only solution xD
-	- 🤖 built: Settings → "Live estimates" (`feat/live-estimates`, PR via link)
 
 ### 🤖 Habits (v0.9.0, `feat/habits-page`) — 2026-12-09
 Habits page above Projects lists every recurring task. Rhythm picker (daily / every x days / weekdays) works on rollover: not-due copies wait in the backlog with an `activationDate` and come back on their day. "Every x days" counts from the last done day; an undone habit stays. Habits carry their notes (checklist reset to 🟦), "Sync Notes" in the modal switches it per habit.
@@ -160,17 +109,9 @@ Habits page above Projects lists every recurring task. Rhythm picker (daily / ev
 Small but visible as often as possible, so nothing gets lost. Per-day habit data already exists: every finish lands in `history` with its full `recurring` block, even when finished tasks get auto-deleted.
 
 Now (no data-model change):
-- [ ] 🤖 last 7 days strip per habit, read from history. Glyphs instead of bubbles: ✦ done, ✧ due but missed, · rest day (rhythm), today highlighted. Hover shows the date
-	- 🤖 built, test in browser: `utils/habitDays.js` (+8 tests), `pages/habits/HabitStrip.jsx`. Days before the first record count as rest; rhythm changes apply backwards
-- [ ] 🤖 step 2: tick a missed day afterwards (writes a history entry for that day + bumps `count`)
-	- 🤖 built, test in browser: click a glyph = tick/untick that day, today's glyph = checkbox. Backfills are `backfilled: true` history entries (0 min, noon); real finishes can't be unticked from the strip
-	- [ ] think about the "0 min" on backfilled history entries, might not be what we want later (planned time? ask on tick?)
+- [ ] think about the "0 min" on backfilled history entries, might not be what we want later (planned time? ask on tick?)
 - [ ] 🤖 mark habits with a full strip special (7/7 successful days, or however many the rhythm asked for)
 - [ ] 🤖 add habits right on the habits page, not only through the task list
-- [ ] 🤖 a real "paused" state for habits (on break in general, not just unplanned for today)
-	- 🤖 built, test in browser: "Pause habit" in the right click menu and the edit modal, "Resume" in the folded Paused section. Own list `paused`, only visible on the habits page; paused days count as rest
-- [x] 🤖 "Retire" with its own folded section and "Bring back"
-	- 🤖 built, test in browser: right click menu, edit modal, and "Retire instead" in the delete dialog
 - [ ] 🤖 later: end goals and end dates ("until end of March") retire a habit by themselves. No archive for now, maybe later
 - [ ] 🤖 emoji per habit (`recurring.emoji` via `patchHabit`), clicking it ticks the habit, replaces the checkbox
 
@@ -195,8 +136,6 @@ Backlog buckets should be plain places, no logic of their own. Wording + sorting
 - [ ] 🤖 the activation date needs a place in the UI (add row? edit modal?), decide by looking at the screen first
 
 ### 2026-11-06 notes
-- 🟦 take subnotes to recurring tasks (wrote this before, but it keeps being important)
-	- ✅ 🤖 2026-12-09: habits carry notes, checklist resets, "Sync Notes" off = notes only for the day
 - 🟦 marker for "uncheck checked" per recurring: some recurrings carry a todolist that can just be finished, others have subtasks that are recurrings themselves
 	- e.g. recurring "day planning": I take Wren notes in it, they must not get lost if I forget to copy them out → "carry over, don't reset"
 	- e.g. "lesen" with subgoals 5 pages, 10 pages → reset every day
@@ -211,8 +150,6 @@ Backlog buckets should be plain places, no logic of their own. Wording + sorting
 	- 🤖 2026-11-06: agreed to look at it, after vacation is fine. Bridge only, Wren stays the goal
 	- 🤖 start small: one-way import ClickUp → one Wren project, "sync" button, read-only. Pattern exists already: Trello credentials in `utils/trello.js`
 	- 🤖 check first: ClickUp API token in localStorage ok? Does the API allow browser calls (CORS), or do we need a small Vercel function as proxy?
-- only in projects:
-	- maybe there can be a limit to how many tasks wander from 'next up' into 'today' by themselves? eg its very unlikely that i manage more than 5h of tasks in one day
 
 ### 🤖 Tracking belongs to the day it happened (HIGH, look at Wed/Thu)
 "its something that really really messing with my head right now". Tracked time should count for the day/week it happened, not the day a task gets ticked done. Tasks were reset to 0 by hand on 2026-11-03 as a stopgap.
@@ -228,13 +165,6 @@ Backlog buckets should be plain places, no logic of their own. Wording + sorting
 
 ### 🤖 Live estimates (built on `feat/live-estimates`, test in browser)
 - [ ] 🤖 test: Settings → "Live estimates" on, leave the tab for a while without a running task, come back → estimates start from now
-While nothing runs, estimates count from a fixed anchor (`baseTimeOf` in `utils/taskEstimates.js`: day start, last finished task, last action), so after an hour away they sit an hour in the past. Good for plan mode, bad for real days.
-- [ ] 🤖 setting `liveEstimates` (on/off) + checkbox row in Settings; off = today's plan mode
-- [ ] 🤖 when on and nothing runs: every 5 min `setNewActionTime(new Date())`, small effect in `useTasks`
-- [ ] 🤖 also refresh on `visibilitychange` (tab comes back), background tabs throttle timers
-- [ ] 🤖 test with fake timers
-- being ahead needs nothing extra: finishing a task already moves the anchor to its finish time
-- effort: small, ~1h; estimate logic itself stays untouched
 
 ### 🤖 Buffer between tasks (built 2026-11-11 on `feat/live-estimates`, uncommitted)
 Settings → "Buffer between tasks" (off by default). Shows a ☕ chip in the add row (–/+ in 5 min steps, 0–30). Estimates put the buffer after every task. After you finish a task, a breather card with a countdown appears, and "Start now" starts the next task.
@@ -329,8 +259,7 @@ Open questions:
 - [ ] 🤖 Phase 5 — delete legacy fields + adapters once nothing reads them
 	- [ ] 🤖 drop `trackedTime`/`finishedTimestamp`/`breakDurations` key
 
-- [ ] copy button in task modal 
-	- [ ] also 'copy for tomorrow' - automatically in 'next up' (if i want to keep the synch active there, i need to tackle those that are parked as well)
+- [ ] also 'copy for tomorrow' - automatically in 'next up' (if i want to keep the synch active there, i need to tackle those that are parked as well)
 
 - [x] 📌auto copy new 🟦 subtasks into copied task of the same name family (checkbox directly below notes) 
 	- [x] mvp: one directional, better: check state etc, but maybe this is only possible for real subtasks?
@@ -347,7 +276,6 @@ Open questions:
 	- [ ] **w** for **next week**
 	- [ ] **b** for **backlog**
 
-- [ ] contextmenu for tasks (right now we have shortcuts but no communication about what those are)
 - [ ] floating panel parken - **research** wie einfach ist das, die floating panels irgendwo reinsnappen zu lassen um sie zu 'parken' und mehr uebersicht zu schaffen?
 	- [ ] floaters ein [x] geben, die 'gexten' panele koennten sich rechts/links an einer leiste sammeln, dort waeren sie quasi minimiert und man kann sie jederzeit zurueckholen bei bedarf
 ### Project MVP
@@ -390,22 +318,14 @@ Open questions:
 - [ ] [[Time Tracking 260801]] ( MVP) 
 - [ ] [space] should toggle tracking inside the modal too
 	- [ ] 🤖 heads up, not just "add a handler": `useTaskKeyboardShortcuts` bails out when focus is in an INPUT/TEXTAREA (line 22) and needs a hovered `[data-task-id]` element (line 25) — the modal has neither. And space *must* stay a space inside the textarea, so decide the rule first (e.g. only toggle when no field is focused)
-- [ ] 🤖 maximise the modal for a proper focus view — the `□` in the window chrome is still decoration. Details in the roadmap's Future ideas
 ## rest
 
 - [ ] settings: default task time
-- [ ] duplicate task with [d] > bonus: add number to duplication [eg task2 if task was doubled], ideally it can count up numbering or add [1] at the end
 - [ ] "Activate All" for the parking area
 - [ ] [Badge] sum of parked items
-- [ ] DND
-- [ ] #rollover backlog 'next week' items: 
-	- [ ] when a task is set to 'next week' it gets an 'activation date' (default 7 days from now, if the task is created on monday, it will activate next monday)
-	- [ ] activation date can be edited in modal 
-	- [ ] #later user can set in #settings what the default behaviour is 
 - [ ] delete tasks from #history
 - [ ] delete whole entry from #history 
 - [ ] autsplit tasks that had some tracking from the previous day on rollover 
-- [ ] give tasks put on #nextWeek an activation date 7 days from now #later settings: should it automate to 'monday' or '7 days in future'
 
 
 
@@ -530,5 +450,11 @@ i think if i think of tasks as a bigger picture than just 'task' as to-do, timeb
 
 ### Desi Testing
 - active/deactive als toggle
-- notes area mit enter nicht verlassen
 - tooltips xD (vor allem im edit window)
+
+### 🤖 Clean up this doc, part 2
+Look at these when there's time, then they can go:
+- [ ] 🤖 probably outdated: "Tracking belongs to the day it happened" (keep "done yesterday"), "autsplit tasks", "real time log per task"
+- [ ] 🤖 probably outdated: parking notes ("Activate All", badge, sidepanel), new keys t / w / b, showing and editing the activation date
+- [ ] 🤖 already in the roadmap: "Project MVP", "Trello integration"
+- [ ] 🤖 stops mid-sentence: "bar on taskitem or"
