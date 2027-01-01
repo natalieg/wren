@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { renderHook } from '@testing-library/react'
+import { renderHook, act } from '@testing-library/react'
 import useTasks from './useTasks'
 import HistoryProvider from '../context/HistoryProvider'
 import { ACTIVE, BACKLOG, DONE, NEXTUP, NEXTWEEK } from '../utils/constants'
@@ -249,6 +249,33 @@ describe('Next Up limit on rollover', () => {
       ])
       const { result } = rollOver()
       expect([9, 1, 2].map(id => listOf(result, id))).toEqual([ACTIVE, BACKLOG, ACTIVE])
+   })
+
+   it('notes when old tasks filled the limit, until it is closed', () => {
+      seedSettings({ nextUpLimitMode: 'tasks', nextUpLimit: 2 })
+      const open = (id) => ({ id, label: `T${id}`, time: 30, list: ACTIVE })
+      seedTasks([open(8), open(9), nextUp(1)])
+      const { result } = rollOver()
+      expect(result.current.heldBackCount).toBe(2)
+      const reloaded = () => renderHook(() => useTasks(), { wrapper: HistoryProvider }).result.current.heldBackCount
+      expect(reloaded()).toBe(2)
+      act(() => result.current.closeFullDayNote())
+      expect(result.current.heldBackCount).toBe(0)
+      expect(reloaded()).toBe(0)
+   })
+
+   it('has no note when something new came or nothing was waiting', () => {
+      const open = { id: 9, label: 'T9', time: 30, list: ACTIVE }
+      const noteFor = (tasks, limit) => {
+         localStorage.clear()
+         seedSettings({ nextUpLimitMode: 'tasks', nextUpLimit: limit })
+         seedTasks(tasks)
+         return rollOver().result.current.heldBackCount
+      }
+      expect(noteFor([open, nextUp(1)], 2)).toBe(0)
+      expect(noteFor([open], 1)).toBe(0)
+      expect(noteFor([open, nextUp(1)], 0)).toBe(0)
+      expect(noteFor([open, nextUp(1)], 1)).toBe(1)
    })
 
    it('fills an hour limit and always brings parked habits', () => {

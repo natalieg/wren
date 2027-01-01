@@ -7,7 +7,7 @@ import reorderTasks, { groupKey, isGroupKey } from '../utils/reorderTasks'
 import { applyListChange, entersAtEnd, entersAtStart, countDragPostpone, planTask } from '../utils/taskTransitions'
 import calculateEstimates from '../utils/taskEstimates'
 import { newTaskId } from '../utils/taskId'
-import { reviveOrphanedHabits, setHabitRhythm, patchHabit, carriesNotes, shiftHabitCount, endHabit, isResting, pauseHabit, retireHabit, resumeHabit, endPause, setPauseUntil } from '../utils/recurring'
+import { newHabit, reviveOrphanedHabits, setHabitRhythm, patchHabit, carriesNotes, shiftHabitCount, endHabit, isResting, pauseHabit, retireHabit, resumeHabit, endPause, setPauseUntil } from '../utils/recurring'
 import { backfillEntry, habitEntriesOn } from '../utils/habitDays'
 import { logicalDayKey } from '../utils/rollover'
 import { getNextCopyTitle, getPrevCopyIndex, getOpenCopies } from './useTaskCopy'
@@ -71,7 +71,7 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
       stopIfRunning,
    } = useTimeTracking(setTaskList)
 
-   const { startedAt, resetStartedAt } = useTaskRollover(setTaskList, blocksOnlyProjects)
+   const { startedAt, resetStartedAt, heldBackCount, closeFullDayNote } = useTaskRollover(taskList, setTaskList, blocksOnlyProjects)
    useTimeAlert(taskList, runningTaskId, trackedSeconds)
 
 
@@ -213,6 +213,13 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
       if (project) newTask.project = project
       if (blockId && list === ACTIVE) newTask.blockId = blockId
       setTaskList(atTop ? [newTask, ...taskList] : [...taskList, newTask])
+      updateActionTime()
+   }
+
+   const handleAddHabit = (label, time, rhythm) => {
+      if (!label?.trim()) return
+      const habit = newHabit(label, time, rhythm, logicalToday())
+      setTaskList(prev => [...prev, habit])
       updateActionTime()
    }
 
@@ -466,6 +473,7 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
       setPauseUntil: handlePauseUntil,
       handleFieldChange,
       changeHabitRhythm,
+      handleAddHabit,
       toggleHabitNotes,
       toggleHabitDay,
       moveAllTasksToNextUp,
@@ -498,7 +506,7 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
 
    return {
       taskList, openTasks, nextUpTasks, waitingTasks, backlogTasks, finishedTasks, taskActions, blocksOnlyProjects,
-      startedAt, resetStartedAt, updateActionTime, setNewActionTime, runningTaskId, trackedSeconds, editingTaskId,
+      startedAt, resetStartedAt, heldBackCount, closeFullDayNote, updateActionTime, setNewActionTime, runningTaskId, trackedSeconds, editingTaskId,
    }
 }
 

@@ -61,6 +61,16 @@ export function planNextUp(taskList, { mode = LIMIT_TASKS, limit = 0 } = {}, fir
    return { dayOf, over }
 }
 
+/** How many unfinished tasks kept Next Up from bringing anything new that day, 0 when they didn't. */
+export function heldBackBy(taskList, limitSettings, day) {
+   const queue = taskList.filter(t => isNextUp(t) && !isRecurring(t) && !dateOf(t))
+   const brings = (opts) => {
+      const { dayOf } = planNextUp(taskList, limitSettings, day, opts)
+      return queue.some(t => dayOf.get(t.id) === day)
+   }
+   return brings() && !brings({ countLeftover: true }) ? leftoverOn(taskList, day).length : 0
+}
+
 /** Next Up split for the Backlog page: what comes on firstDay, and what waits.
  * ifDone: the part of coming that only fits once today's open tasks are done.
  * Waiting reads as a timeline: by day, fixed dates first within their day, then list order. */

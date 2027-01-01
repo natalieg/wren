@@ -2,6 +2,7 @@
 
 ## Next — in progress
 - **Next Up limit counts unfinished tasks**: the next day only gets filled up to your limit. With a limit of 5 and 3 tasks left from before, 2 new ones come in instead of 5. Habits and tasks with a fixed date still always come
+- When tasks left from before fill the limit, a line on the day list says why nothing new came in
 - **Tomorrow box**: shows how much is still open today, in tasks and time. Tasks that only fit once today's are finished are paler, below their own line
 - **Time Block Only** projects don't take up the limit anymore and aren't listed in the Backlog, a small "projects not shown" says so. ⚠️ Their tasks without a date now stay in Next Up at the day change, **✦ fill** on a block pulls them in
 - **Edit modal**: tracked and planned time are always visible and can be changed right away. "Done for today" is the moon next to Start / Pause, Duplicate and Delete sit at the bottom
@@ -9,6 +10,7 @@
 - **Subtasks**: long names wrap, so you can always read all of it
 - **General time**: time you add by hand waits in "general" until you give it to a subtask, the total stays the same. Click "general" to turn the rest into a subtask "other"
 - **Postponed counter** (`2×`) now means days: putting a task off counts once per day, and bringing it back the same day takes it back. Habits show it on the Habits page too, and start over at 0 when you change the rhythm or pick a new day
+- **+ New habit** on the Habits page: name, time and rhythm in one go, no detour over Home. With weekdays it first shows up on the next of those days
 - **Habits settings** behind the gear: habits left open overnight can count as postponed, and the counter can turn yellow and red from a number of days you pick (both off by default)
 - **Day plan**: "Hide other days" once all the time has a day
 - Fix: subtasks ticked off without tracking now count as done in the time that's left, and "Done for today" shows up for them too

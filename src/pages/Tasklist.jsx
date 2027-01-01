@@ -15,6 +15,7 @@ import { ACTIVE, BACKLOG, DONE, NEXTUP } from '../utils/constants'
 import { isBlock, activeBlockIds, blockIdOf } from '../utils/blocks'
 import ContextMenu from '../components/elements/ContextMenu'
 import Breather from './tasklist/Breather'
+import FullDayHint from './tasklist/FullDayHint'
 import useSettingsContext from '../hooks/useSettingsContext'
 import { activeBufferMinutes, breatherEndsAt } from '../utils/buffer'
 
@@ -30,6 +31,8 @@ export default function Tasklist() {
       runningTaskId,
       trackedSeconds,
       resetStartedAt,
+      heldBackCount,
+      closeFullDayNote,
    } = useContext(TasksContext)
    const { settings } = useSettingsContext()
    const [menu, setMenu] = useState(null)
@@ -91,6 +94,7 @@ export default function Tasklist() {
             <DayInput onAddTask={handleAddTask} onAddBlock={handleAddBlock} />
             {/* Time display + Bar */}
             <TimeProgress openTasks={openTasks} finishedTasks={finishedTasks} startedAt={startedAt} resetStartedAt={resetStartedAt} />
+            <FullDayHint count={heldBackCount} onClose={closeFullDayNote} />
             {/* Running Task Only */}
             {runningTask && (
                <TaskGroup tasks={[runningTask]} {...taskActionBundle} showEstimate={true} />

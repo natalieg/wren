@@ -11,7 +11,7 @@
 	- [x] 🤖 check the day change: tested with "Simulate next rollover" (settings)
 	- [ ] 🤖 step 2: "Park in Next up" as top (B, like now) and bottom (Shift+B), "Move to top / bottom" for Next Up tasks in the backlog
 	- [ ] 🤖 step 3: waiting tasks say "at the earliest" (`Fri+`) instead of a day that keeps moving
-	- [ ] 🤖 step 4: a hint on the day list when nothing new comes in ("5 tasks left from before, nothing new today")
+	- [x] 🤖 step 4: a hint on the day list when nothing new comes in ("5 tasks left from before, nothing new today")
 	- [ ] 🤖 the day loads in the big edit modal ("Suggest days") still count tasks of "Time Block Only" projects
 
 - [ ] 🤖 think about it: "left" on the day list only drops once a task is finished. Time tracked or ticked off today isn't taken off yet, so it differs from the open time in the backlog (which also leaves habits out)
@@ -102,7 +102,7 @@ Small but visible as often as possible, so nothing gets lost. Per-day habit data
 Now (no data-model change):
 - [ ] think about the "0 min" on backfilled history entries, might not be what we want later (planned time? ask on tick?)
 - [ ] 🤖 mark habits with a full strip special (7/7 successful days, or however many the rhythm asked for)
-- [ ] 🤖 add habits right on the habits page, not only through the task list
+- [x] 🤖 add habits right on the habits page, not only through the task list
 - [ ] 🤖 later: end goals and end dates ("until end of March") retire a habit by themselves. No archive for now, maybe later
 - [ ] 🤖 emoji per habit (`recurring.emoji` via `patchHabit`), clicking it ticks the habit, replaces the checkbox
 

@@ -1,4 +1,5 @@
 import useDayActions from './useDayActions'
+import useFullDayNote from './useFullDayNote'
 import { loadSettings } from '../utils/settings'
 import { ACTIVE, BACKLOG, DONE, NEXTUP, NEXTWEEK } from '../utils/constants'
 import { applyListChange, countUnfinishedHabits } from '../utils/taskTransitions'
@@ -11,7 +12,8 @@ import { planNextUp, isNextUp } from '../utils/nextUpLimit'
 import { returnSoftDated, advanceDated } from '../utils/softDates'
 
 // Applies day rollover effects to tasks, gated by their own settings
-function useTaskRollover(setTaskList, blocksOnlyProjects) {
+function useTaskRollover(taskList, setTaskList, blocksOnlyProjects) {
+  const { heldBackCount, noteFullDay, closeFullDayNote } = useFullDayNote()
   // Next Up fills the day list up to the limit, unfinished tasks count too. Gated by rolloverActive setting
   const promoteNextUpTasks = () => {
     const { rolloverActive, rolloverHour, nextUpLimitMode, nextUpLimit } = loadSettings()
@@ -122,12 +124,13 @@ function useTaskRollover(setTaskList, blocksOnlyProjects) {
     setTaskList(currentTaskList => clearStalePins(currentTaskList, Date.now()))
   }
 
-  return useDayActions({
+  const dayActions = useDayActions({
     // Order matters: copy before delete so source tasks exist for copying
     // counting first, so habits that only come in now stay out
     // returning after promoting: a task back from Next Week waits in Next Up for planning first
-    onRollover: () => { countOpenHabits(); advanceDatedTasks(); promoteNextUpTasks(); activateDueTasks(); parkPlannedTasks(); returnSoftDatedTasks(); resumePausedHabits(); copyRecurringTasks(); deleteFinishedTasksOnRollover(); clearExpiredPins(); }
+    onRollover: () => { noteFullDay(taskList, blocksOnlyProjects); countOpenHabits(); advanceDatedTasks(); promoteNextUpTasks(); activateDueTasks(); parkPlannedTasks(); returnSoftDatedTasks(); resumePausedHabits(); copyRecurringTasks(); deleteFinishedTasksOnRollover(); clearExpiredPins(); }
   })
+  return { ...dayActions, heldBackCount, closeFullDayNote }
 }
 
 export default useTaskRollover

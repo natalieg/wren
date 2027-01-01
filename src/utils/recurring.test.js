@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { isRecurring, nextOccurrence, hasOtherOccurrence, hasOpenOccurrence, reviveOrphanedHabits, groupHabits, nextDueDay, rhythmOf, rhythmLabel, setHabitRhythm, patchHabit } from './recurring'
+import { newHabit, isRecurring, nextOccurrence, hasOtherOccurrence, hasOpenOccurrence, reviveOrphanedHabits, groupHabits, nextDueDay, rhythmOf, rhythmLabel, setHabitRhythm, patchHabit } from './recurring'
 import { ACTIVE, BACKLOG, DONE, NEXTUP, SOMEDAY } from './constants'
 
 const habitTask = (overrides = {}) => ({
@@ -171,6 +171,23 @@ describe('rhythmLabel', () => {
       expect(rhythmLabel({ type: 'daily' })).toBe('daily')
       expect(rhythmLabel({ type: 'everyN', n: 3 })).toBe('every 3 days')
       expect(rhythmLabel({ type: 'weekdays', days: [0, 1, 3] })).toBe('Mo We Su')
+   })
+})
+
+describe('newHabit', () => {
+   const today = '2026-08-10' // a Monday
+
+   it('starts today when daily or every x days', () => {
+      const habit = newHabit(' Yoga ', 15, { type: 'everyN', n: 3 }, today)
+      expect(habit).toMatchObject({ label: 'Yoga', time: 15, list: ACTIVE, recurring: { active: true, rhythm: { type: 'everyN', n: 3 }, startDate: today } })
+      expect(habit.recurring.id).toBeTruthy()
+      expect(newHabit('Yoga', 15, { type: 'daily' }, today).list).toBe(ACTIVE)
+   })
+
+   it('with weekdays it waits for the first of them', () => {
+      expect(newHabit('Yoga', 15, { type: 'weekdays', days: [1, 3] }, today).list).toBe(ACTIVE)
+      expect(newHabit('Yoga', 15, { type: 'weekdays', days: [3, 5] }, today))
+         .toMatchObject({ list: BACKLOG, backlog: { activationDate: '2026-08-12' } })
    })
 })
 

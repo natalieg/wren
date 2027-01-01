@@ -58,6 +58,16 @@ export function startRecurring(task, rhythm, today) {
    }
 }
 
+/** A brand new habit. Starts today, with weekdays on the first of them: until then it waits in the backlog. */
+export function newHabit(label, time, rhythm, today) {
+   const task = { id: newTaskId(), label: label.trim(), time, createdAt: new Date().toISOString() }
+   const due = rhythm.type === 'weekdays' ? nextDueDay(rhythm, addDays(today, -1)) : today
+   return {
+      ...task, recurring: startRecurring(task, rhythm, today),
+      ...(due === today ? { list: ACTIVE } : { list: BACKLOG, backlog: { bucket: NEXTWEEK, activationDate: due } }),
+   }
+}
+
 /** First day ('YYYY-MM-DD') the habit is due again after being done on doneDay. */
 export function nextDueDay(rhythm, doneDay) {
    if (rhythm.type === 'everyN') return addDays(doneDay, Math.max(1, rhythm.n || 1))

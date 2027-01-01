@@ -12,7 +12,7 @@ const habit = (id, list, extra = {}) =>
    ({ id, label: id, time: 10, list, recurring: { active: true, id: `h-${id}`, count: 1, ...extra } })
 
 function open(taskList) {
-   const taskActions = { resumeHabit: vi.fn(), setEditingTaskId: vi.fn() }
+   const taskActions = { resumeHabit: vi.fn(), setEditingTaskId: vi.fn(), handleAddHabit: vi.fn() }
    render(<MemoryRouter><HistoryProvider>
       <TasksContext.Provider value={{ taskList, taskActions }}><Habits /></TasksContext.Provider>
    </HistoryProvider></MemoryRouter>)
@@ -30,6 +30,20 @@ describe('Habits', () => {
       open([{ ...habit('Yoga', ACTIVE), postponed: 3 }, { ...habit('Read', ACTIVE), postponed: 1 }])
       expect(screen.getByText('3×').dataset.tip).toBe('Postponed on 3 days')
       expect(screen.queryByText('1×')).toBeNull()
+   })
+
+   it('adds a habit with name, time and rhythm', () => {
+      const actions = open([])
+      expect(screen.queryByPlaceholderText('Name of the habit...')).toBeNull()
+      fireEvent.click(screen.getByText('+ New habit'))
+      const name = screen.getByPlaceholderText('Name of the habit...')
+      fireEvent.change(name, { target: { value: 'Yoga' } })
+      fireEvent.click(screen.getByText('every x days'))
+      fireEvent.click(screen.getByText('Add habit'))
+      expect(actions.handleAddHabit).toHaveBeenCalledWith('Yoga', 20, { type: 'everyN', n: 2 })
+      expect(name.value).toBe('')
+      fireEvent.keyDown(name, { key: 'Escape' })
+      expect(screen.queryByPlaceholderText('Name of the habit...')).toBeNull()
    })
 
    it('rows carry what the right click menu needs', () => {
