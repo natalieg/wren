@@ -12,7 +12,7 @@ import { secondsBefore, secondsOn } from './trackedByDay'
 // habits have their rhythm, blocks belong to one day
 export const canSpread = (task) => !isBlock(task) && !task.recurring?.active && task.list !== DONE
 
-const todayKey = () => logicalDayKey(new Date(), loadSettings().rolloverHour)
+export const todayKey = () => logicalDayKey(new Date(), loadSettings().rolloverHour)
 export const sumSessions = (sessions) => sessions.reduce((sum, s) => sum + s.minutes, 0)
 
 /** Sessions from today on: [{ day, minutes }]. Never more than what's left, so extra

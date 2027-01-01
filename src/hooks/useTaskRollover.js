@@ -1,7 +1,7 @@
 import useDayActions from './useDayActions'
 import { loadSettings } from '../utils/settings'
 import { ACTIVE, BACKLOG, DONE, NEXTUP, NEXTWEEK } from '../utils/constants'
-import { applyListChange } from '../utils/taskTransitions'
+import { applyListChange, countUnfinishedHabits } from '../utils/taskTransitions'
 import { isRecurring, nextOccurrence, hasOpenOccurrence, reviveOrphanedHabits, nextDueDay, rhythmOf, resumeDueHabits } from '../utils/recurring'
 import { logicalDayKey, addDays } from '../utils/rollover'
 import { waitsForSession } from '../utils/dayPlan'
@@ -25,10 +25,15 @@ function useTaskRollover(setTaskList, blocksOnlyProjects) {
         && (isRecurring(t) ? !t.backlog?.activationDate : dayOf.get(t.id) === today))
       if (toPromote.length === 0) return currentTaskList
       const rest = currentTaskList.filter(t => !toPromote.includes(t))
-      const promoted = toPromote.map(t => applyListChange(t, ACTIVE))
+      const promoted = toPromote.map(t => applyListChange(t, ACTIVE, { newDay: true }))
       return [...rest, ...promoted]
     })
   }
+  // Habits still open from before count as postponed, off by default
+  const countOpenHabits = () => {
+    if (loadSettings().countUnfinishedHabits) setTaskList(countUnfinishedHabits)
+  }
+
   // Copy finished habits: due ones go active, the rest wait in the backlog for their day
   const copyRecurringTasks = () => {
     const { rolloverHour } = loadSettings()
@@ -65,7 +70,7 @@ function useTaskRollover(setTaskList, blocksOnlyProjects) {
       const due = currentTaskList.filter(isDue)
       if (due.length === 0) return currentTaskList
       const rest = currentTaskList.filter(t => !isDue(t))
-      return [...rest, ...due.map(t => applyListChange(t, ACTIVE))]
+      return [...rest, ...due.map(t => applyListChange(t, ACTIVE, { newDay: true }))]
     })
   }
 
@@ -119,8 +124,9 @@ function useTaskRollover(setTaskList, blocksOnlyProjects) {
 
   return useDayActions({
     // Order matters: copy before delete so source tasks exist for copying
+    // counting first, so habits that only come in now stay out
     // returning after promoting: a task back from Next Week waits in Next Up for planning first
-    onRollover: () => { advanceDatedTasks(); promoteNextUpTasks(); activateDueTasks(); parkPlannedTasks(); returnSoftDatedTasks(); resumePausedHabits(); copyRecurringTasks(); deleteFinishedTasksOnRollover(); clearExpiredPins(); }
+    onRollover: () => { countOpenHabits(); advanceDatedTasks(); promoteNextUpTasks(); activateDueTasks(); parkPlannedTasks(); returnSoftDatedTasks(); resumePausedHabits(); copyRecurringTasks(); deleteFinishedTasksOnRollover(); clearExpiredPins(); }
   })
 }
 

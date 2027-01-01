@@ -177,6 +177,19 @@ describe('withActivationDate', () => {
       expect(withActivationDate(dated, 1, '')[0].backlog.activationDate).toBeNull()
       expect(withActivationDate(tasks, 2, '2026-12-28')[1]).toBe(tasks[1])
    })
+
+   it('picking a day resets the postponed count of a habit, skipping or clearing does not', () => {
+      const habit = task(1, 30, { postponed: 3, recurring: { active: true, id: 'h', postponedTotal: 5 } })
+      const [planned] = withActivationDate([habit], 1, '2026-12-28')
+      expect(planned.postponed).toBeUndefined()
+      expect(planned.recurring.postponedTotal).toBe(5)
+      expect(withActivationDate([habit], 1, '2026-12-28', { skip: true })[0].postponed).toBe(3)
+      expect(withActivationDate([habit], 1, null)[0].postponed).toBe(3)
+   })
+
+   it('a normal task keeps its postponed count when it gets a day', () => {
+      expect(withActivationDate([task(1, 30, { postponed: 3 })], 1, '2026-12-28')[0].postponed).toBe(3)
+   })
 })
 
 describe('estimatedDay', () => {

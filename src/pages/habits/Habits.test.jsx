@@ -26,6 +26,12 @@ describe('Habits', () => {
       expect(screen.queryByText(/Paused/)).toBeNull()
    })
 
+   it('shows on how many days a habit was postponed, from the 2nd on', () => {
+      open([{ ...habit('Yoga', ACTIVE), postponed: 3 }, { ...habit('Read', ACTIVE), postponed: 1 }])
+      expect(screen.getByText('3×').dataset.tip).toBe('Postponed on 3 days')
+      expect(screen.queryByText('1×')).toBeNull()
+   })
+
    it('rows carry what the right click menu needs', () => {
       open([habit('Yoga', ACTIVE), habit('Read', PAUSED)])
       const rowOf = (label) => screen.getByText(label).closest('[data-task-context="tasks"]')?.dataset.taskId

@@ -190,7 +190,7 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
    // Next Up drag in the order it's shown on the Backlog page, see utils/nextUpLimit
    const reorderNextUpShown = (shownIds, activeId, overId, opts) =>
       setTaskList(prev => reorderNextUp(prev, shownIds, activeId, overId, opts))
-   // end of any drag, see TaskDndArea: day list → backlog counts as postponed
+   // end of any drag, see TaskDndArea: day list → backlog counts as postponed, the way back takes it back
    const finishDrag = (id, fromList) => setTaskList(prev => countDragPostpone(prev, id, fromList))
 
    // starts tracking a task, moving it to active if it was parked.
@@ -251,6 +251,7 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
          runningTaskId: undefined,
          // a copy starts unplanned: no postponed count, no dates
          postponed: undefined,
+         postponedOn: undefined,
          dayPlan: undefined,
          ...(sourceTask.backlog ? { backlog: { ...sourceTask.backlog, activationDate: null, softDate: null, restDay: undefined } } : {}),
          // copying a finished task means doing it again

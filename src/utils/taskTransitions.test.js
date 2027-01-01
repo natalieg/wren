@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { applyListChange, entersAtEnd, entersAtStart, countDragPostpone } from './taskTransitions'
+import { applyListChange, entersAtEnd, entersAtStart, countDragPostpone, countUnfinishedHabits } from './taskTransitions'
 import { ACTIVE, BACKLOG, DONE, NEXTUP, SOMEDAY } from './constants'
 
 const activeTask = { id: 1, label: 'A', time: 10, list: ACTIVE }
@@ -64,6 +64,37 @@ describe('applyListChange', () => {
       it('counts a postpone when the task leaves the day list', () => {
          expect(applyListChange(activeTask, BACKLOG).postponed).toBe(1)
          expect(applyListChange({ ...activeTask, postponed: 2 }, BACKLOG).postponed).toBe(3)
+      })
+
+      it('a habit also counts a lifetime number, older ones start from what they have', () => {
+         const habit = { ...activeTask, postponed: 2, recurring: { active: true, id: 'h' } }
+         expect(applyListChange(habit, BACKLOG)).toMatchObject({ postponed: 3, recurring: { postponedTotal: 3 } })
+         const replanned = { ...habit, postponed: undefined, recurring: { ...habit.recurring, postponedTotal: 5 } }
+         expect(applyListChange(replanned, BACKLOG)).toMatchObject({ postponed: 1, recurring: { postponedTotal: 6 } })
+         expect(applyListChange(activeTask, BACKLOG).recurring?.postponedTotal).toBeUndefined()
+      })
+
+      it('counts once per day, coming back the same day takes it back', () => {
+         const away = applyListChange({ ...activeTask, postponed: 1 }, BACKLOG)
+         expect(away.postponed).toBe(2)
+         const back = applyListChange(away, ACTIVE)
+         expect(back.postponed).toBe(1)
+         expect(applyListChange(back, BACKLOG).postponed).toBe(2)
+         expect(applyListChange(applyListChange(activeTask, BACKLOG), ACTIVE).postponed).toBeUndefined()
+      })
+
+      it('keeps the count when the next day brings the task back', () => {
+         const away = applyListChange(activeTask, BACKLOG)
+         expect(applyListChange({ ...away, postponedOn: '2020-01-01' }, ACTIVE).postponed).toBe(1)
+         const next = applyListChange(away, ACTIVE, { newDay: true })
+         expect(next.postponed).toBe(1)
+         expect(applyListChange(next, BACKLOG).postponed).toBe(2)
+      })
+
+      it('takes the lifetime number of a habit back too', () => {
+         const habit = { ...activeTask, postponed: 1, recurring: { active: true, id: 'h', postponedTotal: 5 } }
+         const back = applyListChange(applyListChange(habit, BACKLOG), ACTIVE)
+         expect(back).toMatchObject({ postponed: 1, recurring: { postponedTotal: 5 } })
       })
 
       it('does not count un-finishing back into the backlog as a postpone', () => {
@@ -136,10 +167,21 @@ describe('countDragPostpone', () => {
       expect(countDragPostpone([parked], 1, ACTIVE)[0].postponed).toBe(1)
    })
 
+   it('dragging it back the same day takes it back', () => {
+      const [away] = countDragPostpone([parked], 1, ACTIVE)
+      expect(countDragPostpone([{ ...away, list: ACTIVE }], 1, BACKLOG)[0].postponed).toBeUndefined()
+   })
+
    it('ignores drags that started elsewhere or ended on the day list', () => {
       expect(countDragPostpone([parked], 1, BACKLOG)[0].postponed).toBeUndefined()
       expect(countDragPostpone([activeTask], 1, ACTIVE)[0].postponed).toBeUndefined()
    })
+})
+
+it('countUnfinishedHabits counts only habits still open on the day list', () => {
+   const recurring = { active: true, id: 'h' }
+   const list = [{ ...activeTask, recurring }, activeTask, { ...backlogTask, recurring }, { ...activeTask, list: DONE, recurring }]
+   expect(countUnfinishedHabits(list).map(t => t.postponed)).toEqual([1, undefined, undefined, undefined])
 })
 
 describe('entersAtStart', () => {

@@ -3,6 +3,7 @@ import Checkbox from '../../components/elements/Checkbox'
 import { BACKLOG, DONE } from '../../utils/constants'
 import { rhythmOf, rhythmLabel, WEEKDAYS } from '../../utils/recurring'
 import { weekdayOf } from '../../utils/rollover'
+import PostponedBadge from '../../components/tasks/PostponedBadge'
 import RhythmPicker from '../../components/tasks/RhythmPicker'
 import HabitStrip from './HabitStrip'
 
@@ -22,7 +23,7 @@ export default function HabitRow({ habit, doneDays, today, onEdit, toggleDone, t
             <div className='flex items-center'>
                <Checkbox id={task.id} onToggle={toggleDone} checked={task.list === DONE} />
                <div className='flex flex-col pl-2'>
-                  <span className='flex-1 pl-1 font-medium'>{task.label}</span>
+                  <span className='flex-1 pl-1 font-medium'>{task.label}<PostponedBadge task={task} /></span>
                   <div>
                      <button type='button' title='Change rhythm'
                         onClick={e => { e.stopPropagation(); setPickerOpen(open => !open) }}

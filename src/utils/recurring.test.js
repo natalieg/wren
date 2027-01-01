@@ -185,6 +185,19 @@ describe('setHabitRhythm', () => {
       expect(nb.recurring).toMatchObject({ rhythm, startDate: '2026-08-10' })
       expect(no).toBe(other)
    })
+
+   it('resets the postponed count, the lifetime number stays', () => {
+      const habit = habitTask({ list: ACTIVE, postponed: 3, recurring: { active: true, id: 'habit-1', postponedTotal: 5 } })
+      const [next] = setHabitRhythm([habit], 'habit-1', { type: 'everyN', n: 2 }, '2026-08-10')
+      expect(next.postponed).toBeUndefined()
+      expect(next.recurring.postponedTotal).toBe(5)
+   })
+})
+
+it('the next round of a habit starts without a postponed count, the lifetime number moves along', () => {
+   const next = nextOccurrence(habitTask({ postponed: 3, recurring: { active: true, id: 'habit-1', postponedTotal: 5 } }))
+   expect(next.postponed).toBeUndefined()
+   expect(next.recurring.postponedTotal).toBe(5)
 })
 
 describe('habit notes on the next occurrence', () => {

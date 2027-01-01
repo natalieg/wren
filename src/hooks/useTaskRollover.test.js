@@ -258,6 +258,20 @@ describe('Next Up limit on rollover', () => {
       expect([1, 2, 3].map(id => listOf(result, id))).toEqual([ACTIVE, BACKLOG, ACTIVE])
    })
 
+   it('counts habits left open as postponed only when switched on', () => {
+      const habit = { id: 1, label: 'Yoga', time: 15, list: ACTIVE, recurring: { active: true, id: 'h' } }
+      const parked = nextUp(2, 15, { postponed: 1, recurring: { active: true, id: 'h2' } })
+      const postponed = (countUnfinishedHabits) => {
+         localStorage.clear()
+         seedSettings({ countUnfinishedHabits })
+         seedTasks([habit, parked])
+         const { result } = rollOver()
+         return [1, 2].map(id => result.current.taskList.find(t => t.id === id).postponed)
+      }
+      expect(postponed(false)).toEqual([undefined, 1])
+      expect(postponed(true)).toEqual([1, 1])
+   })
+
    it('lets a skipped habit wait for its date', () => {
       seedSettings({ nextUpLimitMode: 'tasks', nextUpLimit: 2 })
       const habit = { recurring: { active: true, id: 'h' } }

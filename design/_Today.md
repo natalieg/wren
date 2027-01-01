@@ -1,23 +1,14 @@
-hey ich hab mehrere kleine/grosse themen, wenn ich viel auf einmal schreiben lass trotzdem versuchen in kleinen steps durchzugehen
 
-das erste was mir grad auffaellt:
-1. [x] die neue art wie subtasks angezeigt werden ist nicht optimal, text wird nicht vollstaendig angezeigt. der sollte zu jedem zeitpunkt vollstaendig lesbar sein
+#### 01.01.2027
+- [ ] Habits in der Habit view ein besseres 'not today' optisch geben, ausgegraut oder sowas
 
-2. [x] evtl fuers backlog: optimieren wie subtasks eingetragen werden. es ist ok das es die loesung ueber das inputfeld gibt fuer fast input, aber eine 2. inputleiste die sich aufmacht wenn man 'add subtask' drueckt waere sicher sinnvoll
 
-3. [x] 'done for today' sollte immer angezeigt werden sobald man an dem tag zeit auf den task getrackt hat , nicht nur wenn der timer laeuft, vllt kann man hier den 'pause'/'done for today' btn auch etwas optmieren, wenns fuer den platz sinn macht vllt eher mit icon buttons arbeiten als mit text, und dann halt hover information - kanns ein das das auch ein bug ist der mit dem abhaken von subtasks zu tun hat die nicht aktiv getrackt werden. 
 
-4. [x] UX: beim alten modal war das quick edit von tracked/planned zeit deutlich besser, einfacher.
-- [x] ich find das absolut absurd das ich da erst draufklicken muss und 2. das dann die position von planned/tracked vertauscht ist. logisch ist immer tracked/planned, so wie es auch ueberall steht, nicht ploetzlich positionswechsel.
-
-5. [x] calc bug: wenn ich ein subtasks abgehakt habe wir die zeit nicht in das planning uebernommen. dort steht weiterhin '20min left' statt 10.  passiert bei subtasks die 'einfach abgehakt' werden ohne aktives time tracking 
-
----
-
+### 2026
 6. [ ] ich glaube das system fuer 'next up' vom backlog funktioniert nicht richtig. ich kanns nicht so einfach beweisen weil das sehr viel damit zu tun hat das der rollover ausgeloest wird. aber ich glaube der nimmt sowohl alles was im auto rollover war PLUS dem was im backlog steht. evtl mischt da sogar rein was ich am tag zurueckgestellt habe. das ist nicht so sinnvoll weil dadruch der wrokload trotzdem immer groesser wird. das muessten wir aber etwas im detail besprechen und testen 
 	- 🤖 confirmed: unfinished tasks didn't count in the limit, so 3 old + limit 5 = 8
 	- [x] 🤖 step 1: Next Up only fills up to the limit, unfinished tasks count. Tomorrow box shows what's open today and what only fits once that's done. "Time Block Only" projects are left out, with a hint
-	- [ ] 🤖 check the morning after: the limit on a real new day
+	- [x] 🤖 check the day change: tested with "Simulate next rollover" (settings)
 	- [ ] 🤖 step 2: "Park in Next up" as top (B, like now) and bottom (Shift+B), "Move to top / bottom" for Next Up tasks in the backlog
 	- [ ] 🤖 step 3: waiting tasks say "at the earliest" (`Fri+`) instead of a day that keeps moving
 	- [ ] 🤖 step 4: a hint on the day list when nothing new comes in ("5 tasks left from before, nothing new today")
@@ -32,10 +23,10 @@ das erste was mir grad auffaellt:
 
 ---
 
-8. [ ] habits und 'aufgeschoben' sobald ein habit neu geplant wird, sollte der den 'procrastination counter' verlieren. wir koennen gern ein 'lifetime procrastinated' counter internal machen. aber die idee ist hier das wenn ein user darauf aufmerksam wird das ein habit mehrmals verschoben wurde und er dann neuplant, das das dann quasi ein kleiner 'neuanfang' ist 
-	- 🤖 code is in, not looked at together yet, no tests of its own: a new rhythm or a picked day resets the counter, "Not tomorrow" doesn't. `recurring.postponedTotal` keeps the lifetime count
+8. [x] habits und 'aufgeschoben' sobald ein habit neu geplant wird, sollte der den 'procrastination counter' verlieren. wir koennen gern ein 'lifetime procrastinated' counter internal machen. aber die idee ist hier das wenn ein user darauf aufmerksam wird das ein habit mehrmals verschoben wurde und er dann neuplant, das das dann quasi ein kleiner 'neuanfang' ist 
+	- 🤖 built: counts days, not clicks (once per day, back the same day takes it back). Shown on the habits page, setting "Left open overnight" (off by default), setting "Counter colors" (off by default)
 
-9. [ ] - im task modal gab es irgendwo ein label das ueber drei zeilen ging. leider finde ich das nicht mehr das muessten wir suchen und gucken wie das besser darzustellen ist
+9. [x] - im task modal gab es irgendwo ein label das ueber drei zeilen ging. leider finde ich das nicht mehr das muessten wir suchen und gucken wie das besser darzustellen ist
 
 ### 🤖 Live test: 0.12.0 (`feat/habit-pause`) — 2026-12-24
 Best with real tasks over the day. Something feels off: write it right below the point.

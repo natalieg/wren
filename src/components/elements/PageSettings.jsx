@@ -32,7 +32,7 @@ export function Choice({ options, value, onChange }) {
 }
 
 // hints stay out of the way until asked for
-function InfoTip({ text }) {
+export function InfoTip({ text }) {
    return (
       <span tabIndex={0} data-tip={text} aria-label={text}
          className='size-4 grid place-items-center rounded-full border-(length:--border-w) border-border-soft text-[10px] font-bold italic text-text-muted cursor-help hover:text-text-secondary'>

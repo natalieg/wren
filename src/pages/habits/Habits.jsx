@@ -1,8 +1,10 @@
-import { useContext } from 'react'
+import { useContext, useState } from 'react'
 import DocWrapper from '../../components/DocWrapper'
 import TasksContext from '../../context/TasksContext'
 import { groupHabits, isResting } from '../../utils/recurring'
+import SettingsGear from '../../components/elements/SettingsGear'
 import HabitRow from './HabitRow'
+import HabitsSettings from './HabitsSettings'
 import RestingHabitRow from './RestingHabitRow'
 import CollapsableDiv from '../../components/CollapsableDiv'
 import { BACKLOG, PAUSED, RETIRED } from '../../utils/constants'
@@ -17,6 +19,7 @@ const NO_DAYS = new Set()
 export default function Habits() {
    const { taskList, taskActions } = useContext(TasksContext)
    const { history } = useHistoryContext()
+   const [settingsOpen, setSettingsOpen] = useState(false)
    const { rolloverHour } = loadSettings()
    const today = logicalDayKey(new Date(), rolloverHour)
    const doneByHabit = doneDaysByHabit(history, rolloverHour)
@@ -52,6 +55,10 @@ export default function Habits() {
 
    return (
       <DocWrapper header='Habits' className='w-full lg:w-1/2 xl:w-[40%] min-w-150 mx-auto'>
+         <div className='flex w-full justify-end mb-1'>
+            <SettingsGear label='Habits settings' open={settingsOpen} onToggle={() => setSettingsOpen(open => !open)} />
+         </div>
+         {settingsOpen && <HabitsSettings />}
          {habits.length === 0
             ? <p className='text-sm text-text-muted'>No habits yet. Mark a task as recurring (↻) in its edit view.</p>
             : <div className='flex flex-col gap-2 w-full'>
