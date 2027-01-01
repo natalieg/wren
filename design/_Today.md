@@ -1,6 +1,7 @@
 
 #### 01.01.2027
 - [ ] Habits in der Habit view ein besseres 'not today' optisch geben, ausgegraut oder sowas
+- [x] Habit auto reihenfolge: noch nicht gemacht, heute dran, nicht gemacht, heute otpional, gemacht, heute aufgeschoben 
 
 
 
@@ -25,7 +26,7 @@
 
 8. [x] habits und 'aufgeschoben' sobald ein habit neu geplant wird, sollte der den 'procrastination counter' verlieren. wir koennen gern ein 'lifetime procrastinated' counter internal machen. aber die idee ist hier das wenn ein user darauf aufmerksam wird das ein habit mehrmals verschoben wurde und er dann neuplant, das das dann quasi ein kleiner 'neuanfang' ist 
 	- 🤖 built: counts days, not clicks (once per day, back the same day takes it back). Shown on the habits page, setting "Left open overnight" (off by default), setting "Counter colors" (off by default)
-	- [ ] 🤖 habits setting "Reset postponed counter": [on done] [on replan] [manually], each can be switched on or off. Right now: done and replan, no manual one. Ticking a past day afterwards doesn't reset yet, should follow "on done"
+	- [x] 🤖 habits setting "Reset counter": [on done] [on replan] [manually], each can be switched on or off
 
 9. [x] - im task modal gab es irgendwo ein label das ueber drei zeilen ging. leider finde ich das nicht mehr das muessten wir suchen und gucken wie das besser darzustellen ist
 

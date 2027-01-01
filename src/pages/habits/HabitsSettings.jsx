@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import useSettingsContext from '../../hooks/useSettingsContext'
-import { Choice, PageSetting, PageSettings } from '../../components/elements/PageSettings'
+import { Choice, PageSetting, PageSettings, Pill } from '../../components/elements/PageSettings'
 
 const OPTIONS = [
    { value: false, label: "don't count" },
@@ -12,6 +12,13 @@ const COLOR_OPTIONS = [
    { value: true, label: 'on' },
 ]
 
+// each one on or off by itself
+const RESETS = [
+   { key: 'postponedResetOnDone', label: 'on done', tip: 'When you tick the habit, also for a past day' },
+   { key: 'postponedResetOnReplan', label: 'on replan', tip: 'When you change the rhythm or pick a new day' },
+   { key: 'postponedResetManually', label: 'manually', tip: 'Adds "Reset postponed counter" to the right click menu' },
+]
+
 // settings that only concern habits, right on the habits page
 export default function HabitsSettings() {
    const { settings, updateSetting } = useSettingsContext()
@@ -19,6 +26,10 @@ export default function HabitsSettings() {
       <PageSettings>
          <PageSetting label='Left open overnight' info='A habit still open when the next day starts goes up by one, like with "Not today".'>
             <Choice options={OPTIONS} value={settings.countUnfinishedHabits} onChange={v => updateSetting('countUnfinishedHabits', v)} />
+         </PageSetting>
+         <PageSetting label='Reset counter' info='What sets the postponed counter (2×) back to zero. Pick as many as you like, with none it just keeps counting.'>
+            {RESETS.map(({ key, label, tip }) =>
+               <Pill key={key} label={label} tip={tip} on={settings[key]} onClick={() => updateSetting(key, !settings[key])} />)}
          </PageSetting>
          <PageSetting label='Counter colors' info='The postponed counter (2×) changes color from that many days on.'>
             <Choice options={COLOR_OPTIONS} value={settings.postponedColors} onChange={v => updateSetting('postponedColors', v)} />

@@ -4,6 +4,7 @@ import { isRecurring } from './recurring'
 import { isBlock } from './blockKind'
 import { nextSession, sessionsOf, waitsForSession } from './dayPlan'
 import { minutesOpen } from './subtasks'
+import { loadSettings } from './settings'
 
 export const LIMIT_TASKS = 'tasks'
 export const LIMIT_HOURS = 'hours'
@@ -129,11 +130,11 @@ export function reorderNextUp(taskList, shownIds, activeId, overId, { before = f
 
 /** A fixed day for a backlog task, null clears it. Picking a day for a habit is a fresh start,
  * its postponed count goes back to zero. skip = only pushed a day further, that isn't one. */
-export function withActivationDate(taskList, id, date, { skip = false } = {}) {
+export function withActivationDate(taskList, id, date, { skip = false, resetCount = loadSettings().postponedResetOnReplan } = {}) {
    return taskList.map(t => t.id === id && t.list === BACKLOG
       ? {
          ...t, backlog: { ...t.backlog, activationDate: date || null },
-         ...(date && !skip && isRecurring(t) ? { postponed: undefined } : {}),
+         ...(date && !skip && resetCount && isRecurring(t) ? { postponed: undefined } : {}),
       }
       : t)
 }

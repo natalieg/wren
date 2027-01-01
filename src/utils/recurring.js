@@ -5,6 +5,7 @@ import { addDays, logicalDayKey, weekdayOf } from './rollover'
 import { applyListChange } from './taskTransitions'
 import { untickAll } from './subtasks'
 import { ageOf } from './taskAge'
+import { loadSettings } from './settings'
 
 /** Habit exists only as its tasks. `recurring.id` is the habit id; losing the last task loses recurrence settings. */
 
@@ -13,7 +14,7 @@ export function isRecurring(task) {
 }
 
 /** Next occurrence of a habit: new task with only the habit's core properties, excluding time tracking and previous state. */
-export function nextOccurrence(task, { list = ACTIVE, bucket = NEXTUP, activationDate = null } = {}) {
+export function nextOccurrence(task, { list = ACTIVE, bucket = NEXTUP, activationDate = null, resetCount = loadSettings().postponedResetOnDone } = {}) {
    const next = {
       id: newTaskId(),
       label: task.label,
@@ -24,6 +25,7 @@ export function nextOccurrence(task, { list = ACTIVE, bucket = NEXTUP, activatio
       ...ageOf(task),
    }
    if (task.project) next.project = task.project
+   if (!resetCount && task.postponed) next.postponed = task.postponed
    // notes carry over by default, checklists start fresh each day
    if (carriesNotes(task.recurring)) {
       if (task.notes) next.notes = task.notes.replaceAll(CHECKED, UNCHECKED)
@@ -104,10 +106,10 @@ export function shiftHabitCount(taskList, habitId, delta) {
    return patchHabit(taskList, habitId, { count: Math.max(0, Math.max(...counts) + delta) })
 }
 
-// a new rhythm is a fresh start, so the postponed count goes back to zero
-export function setHabitRhythm(taskList, habitId, rhythm, today) {
+// a new rhythm is a fresh start, so the postponed count goes back to zero (habits settings)
+export function setHabitRhythm(taskList, habitId, rhythm, today, { resetCount = loadSettings().postponedResetOnReplan } = {}) {
    return taskList.map(t => t.recurring?.id === habitId
-      ? { ...t, postponed: undefined, recurring: { ...t.recurring, rhythm, startDate: t.recurring.startDate ?? today } }
+      ? { ...t, ...(resetCount ? { postponed: undefined } : {}), recurring: { ...t.recurring, rhythm, startDate: t.recurring.startDate ?? today } }
       : t)
 }
 
@@ -227,6 +229,15 @@ export function groupHabits(taskList) {
       const count = Math.max(...tasks.map(t => t.recurring.count ?? 0))
       return { id, task, count }
    })
+}
+
+/** "Not today" was picked today, unlike a habit that simply isn't due. */
+export const isPutOff = (task, today) => task.list === BACKLOG && task.postponedOn === today
+
+/** Running habits as the day needs them: open today, not due today, done, put off today. */
+export function sortHabits(habits, today) {
+   const rank = ({ task }) => task.list === DONE ? 2 : isPutOff(task, today) ? 3 : task.list === BACKLOG ? 1 : 0
+   return habits.filter(h => !isResting(h.task)).sort((a, b) => rank(a) - rank(b))
 }
 
 /** Ends a habit: open tasks go, finished ones stay as plain tasks so nothing grows back. */

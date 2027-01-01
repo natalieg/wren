@@ -1,14 +1,14 @@
 import { useContext, useState } from 'react'
 import DocWrapper from '../../components/DocWrapper'
 import TasksContext from '../../context/TasksContext'
-import { groupHabits, isResting } from '../../utils/recurring'
+import { groupHabits, sortHabits } from '../../utils/recurring'
 import SettingsGear from '../../components/elements/SettingsGear'
 import HabitRow from './HabitRow'
 import HabitsSettings from './HabitsSettings'
 import NewHabit from './NewHabit'
 import RestingHabitRow from './RestingHabitRow'
 import CollapsableDiv from '../../components/CollapsableDiv'
-import { BACKLOG, PAUSED, RETIRED } from '../../utils/constants'
+import { PAUSED, RETIRED } from '../../utils/constants'
 import useHistoryContext from '../../hooks/useHistoryContext'
 import { doneDaysByHabit } from '../../utils/habitDays'
 import { logicalDayKey } from '../../utils/rollover'
@@ -27,11 +27,7 @@ export default function Habits() {
    const doneByHabit = doneDaysByHabit(history, rolloverHour)
 
    const habits = groupHabits(taskList)
-   // today's habits first, then the ones waiting for their day
-   const runningHabits = [
-      ...habits.filter(habit => habit.task.list !== BACKLOG && !isResting(habit.task)),
-      ...habits.filter(habit => habit.task.list === BACKLOG),
-   ]
+   const runningHabits = sortHabits(habits, today)
 
    const renderRow = habit => (
       <HabitRow key={habit.id} habit={habit} today={today}

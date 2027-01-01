@@ -9,13 +9,15 @@ export function dayTitle(day) {
    return `${name} ${date}.${month}.`
 }
 
-/** History entry for a habit ticked afterwards: no tracked time, finished at noon of that day. */
-export function backfillEntry(task, day, id) {
+/** History entry for a habit ticked afterwards: no tracked time, finished at noon of that day.
+ * resetCount = the postponed count this tick set to zero, unticking brings it back. */
+export function backfillEntry(task, day, id, resetCount) {
    return {
       id, label: task.label, time: task.time, list: DONE, trackedTime: 0,
       recurring: { ...task.recurring },
       finishedTimestamp: new Date(`${day}T12:00:00`).toISOString(),
       backfilled: true,
+      ...(resetCount ? { resetCount } : {}),
    }
 }
 

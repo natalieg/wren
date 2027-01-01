@@ -19,16 +19,19 @@ export function PageSetting({ label, info, children }) {
 
 // one of a few options, as pills
 export function Choice({ options, value, onChange }) {
-   return options.map(option => {
-      const on = option.value === value
-      return (
-         <button key={option.label} type='button' aria-pressed={on} onClick={() => onChange(option.value)}
-            className={`rounded-full border-(length:--border-w) px-3 py-0.5 text-xs font-bold
-               ${on ? 'border-accent-muted bg-accent-soft/50 text-accent-primary' : 'border-border-soft text-text-secondary hover:text-text-primary'}`}>
-            {option.label}
-         </button>
-      )
-   })
+   return options.map(option =>
+      <Pill key={option.label} label={option.label} on={option.value === value} onClick={() => onChange(option.value)} />)
+}
+
+// a single pill, switched on or off by itself
+export function Pill({ label, on, onClick, tip }) {
+   return (
+      <button type='button' aria-pressed={on} onClick={onClick} data-tip={tip}
+         className={`rounded-full border-(length:--border-w) px-3 py-0.5 text-xs font-bold
+            ${on ? 'border-accent-muted bg-accent-soft/50 text-accent-primary' : 'border-border-soft text-text-secondary hover:text-text-primary'}`}>
+         {label}
+      </button>
+   )
 }
 
 // hints stay out of the way until asked for

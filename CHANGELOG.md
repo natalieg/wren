@@ -11,9 +11,9 @@
 - **General time**: time you add by hand waits in "general" until you give it to a subtask, the total stays the same. Click "general" to turn the rest into a subtask "other"
 - **Postponed counter** (`2×`) now means days: putting a task off counts once per day, and bringing it back the same day takes it back. Habits show it on the Habits page too, and start over at 0 when you change the rhythm or pick a new day
 - **+ New habit** on the Habits page: name, time and rhythm in one go, no detour over Home. With weekdays it first shows up on the next of those days
-- **Habits not on today** sit below the others: a bit paler when they're not due, greyed out when you put them off. Days you put a habit off show as ▷ in its last 7 days
+- **Habits sort themselves** on the Habits page: open today, not due today (a bit paler), done, put off today (greyed out). Days you put a habit off show as ▷ in its last 7 days
 - Ticking a habit for a past day now also moves its next day: "every 2 days" ticked for yesterday is off today and comes back tomorrow
-- **Habits settings** behind the gear: habits left open overnight can count as postponed, and the counter can turn yellow and red from a number of days you pick (both off by default)
+- **Habits settings** behind the gear: habits left open overnight can count as postponed, and the counter can turn yellow and red from a number of days you pick (both off by default). You also choose what sets the counter back to 0: finishing the habit, replanning it, or doing it yourself with a right click
 - **Day plan**: "Hide other days" once all the time has a day
 - Fix: subtasks ticked off without tracking now count as done in the time that's left, and "Done for today" shows up for them too
 - Fix: with Wren open in two tabs, the second one could overwrite newer text with an older version
