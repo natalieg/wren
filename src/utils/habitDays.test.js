@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { doneDaysByHabit, habitStrip, backfillEntry, habitEntriesOn } from './habitDays'
-import { shiftHabitCount } from './recurring'
+import { rescheduleHabit, shiftHabitCount } from './recurring'
+import { ACTIVE, BACKLOG } from './constants'
 
 const states = strip => strip.map(d => d.state)
 const TODAY = '2026-12-13' // a Sunday
@@ -62,6 +63,12 @@ describe('habitStrip', () => {
       expect(habitStrip(new Set(['2026-12-07']), { type: 'daily' }, TODAY, { pauses: [{ from: TODAY }] }).at(-1).state).toBe('rest')
    })
 
+   it('a postponed day has its own state, done still wins', () => {
+      const postponedDays = ['2026-12-11', '2026-12-12', TODAY]
+      expect(states(habitStrip(new Set(['2026-12-10', '2026-12-11']), { type: 'daily' }, TODAY, { postponedDays })))
+         .toEqual(['rest', 'rest', 'rest', 'done', 'done', 'postponed', 'postponed'])
+   })
+
    it('done today wins over open', () => {
       expect(habitStrip(new Set([TODAY]), { type: 'daily' }, TODAY).at(-1).state).toBe('done')
    })
@@ -97,5 +104,37 @@ describe('shiftHabitCount', () => {
       const next = shiftHabitCount(list, 'h1', 1)
       expect(next.map(t => t.recurring.count)).toEqual([5, 5, 9])
       expect(shiftHabitCount([{ id: 1, recurring: { id: 'h1', count: 0 } }], 'h1', -1)[0].recurring.count).toBe(0)
+   })
+})
+
+describe('rescheduleHabit', () => {
+   const habit = (rhythm, extra = {}) => ({ id: 1, list: ACTIVE, recurring: { active: true, id: 'h1', rhythm }, ...extra })
+   const every2 = { type: 'everyN', n: 2 }
+   const YESTERDAY = '2026-12-12'
+   const tick = (task, before = []) => rescheduleHabit([task], 'h1', before, [...before, YESTERDAY], TODAY)[0]
+
+   it('ticked yesterday with every 2 days: waits for tomorrow, not postponed', () => {
+      const task = tick(habit(every2))
+      expect(task.list).toBe(BACKLOG)
+      expect(task.backlog.activationDate).toBe('2026-12-14')
+      expect(task.postponed).toBeUndefined()
+   })
+
+   it('unticking brings it back to today', () => {
+      const waiting = tick(habit(every2))
+      expect(rescheduleHabit([waiting], 'h1', [YESTERDAY], [], TODAY)[0].list).toBe(ACTIVE)
+   })
+
+   it('stays when it is still due today', () => {
+      expect(tick(habit({ type: 'daily' })).list).toBe(ACTIVE)
+      expect(tick(habit({ type: 'weekdays', days: [0] })).list).toBe(ACTIVE)
+      // an older day than the last done one changes nothing
+      expect(rescheduleHabit([habit(every2)], 'h1', [YESTERDAY], [YESTERDAY, '2026-12-09'], TODAY)[0].list).toBe(ACTIVE)
+   })
+
+   it('leaves tracked tasks and days picked by hand alone', () => {
+      expect(tick(habit(every2, { trackedTime: 60 })).list).toBe(ACTIVE)
+      const picked = habit(every2, { list: BACKLOG, backlog: { activationDate: '2026-12-20' } })
+      expect(tick(picked)).toBe(picked)
    })
 })

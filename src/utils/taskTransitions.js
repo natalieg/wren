@@ -16,12 +16,17 @@ function shiftPostponed(task, delta) {
       ...(recurring?.active ? { recurring: { ...recurring, postponedTotal: shift(recurring.postponedTotal ?? postponed) } } : {}),
    }
 }
+// habits keep the days too, for the strip on the habits page
+const withPostponedDays = (task, change) => task.recurring?.active
+   ? { ...task, recurring: { ...task.recurring, postponedDays: change(task.recurring.postponedDays ?? []) } }
+   : task
 // once per day, postponedOn remembers which one
-const countPostponed = (task, today = todayKey()) =>
-   task.postponedOn === today ? task : { ...shiftPostponed(task, 1), postponedOn: today }
+const countPostponed = (task, today = todayKey()) => task.postponedOn === today ? task
+   : { ...withPostponedDays(shiftPostponed(task, 1), days => [...days.filter(d => d !== today), today]), postponedOn: today }
 // back on the same day: it wasn't put off after all
-const takeBackPostponed = (task, today = todayKey()) =>
-   task.postponedOn === today ? { ...shiftPostponed(task, -1), postponedOn: undefined } : task
+const takeBackPostponed = (task, today = todayKey()) => task.postponedOn === today
+   ? { ...withPostponedDays(shiftPostponed(task, -1), days => days.filter(d => d !== today)), postponedOn: undefined }
+   : task
 
 /** Day change: habits that are still open count as postponed, see the habits settings. */
 export const countUnfinishedHabits = (taskList) =>

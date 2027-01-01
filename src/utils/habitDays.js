@@ -42,13 +42,14 @@ export function doneDaysByHabit(history, rolloverHour) {
 
 const inPause = (day, pauses) => pauses.some(p => day >= p.from && (!p.to || day < p.to))
 
-/** Last `length` days up to today, each done / missed / rest (not due or paused) / open (today, due). */
-export function habitStrip(doneDays, rhythm, today, { length = 7, startDate, pauses = [] } = {}) {
+/** Last `length` days up to today, each done / postponed ("Not today") / missed / rest (not due or paused) / open (today, due). */
+export function habitStrip(doneDays, rhythm, today, { length = 7, startDate, pauses = [], postponedDays = [] } = {}) {
    const sortedDone = [...doneDays].sort()
    return Array.from({ length }, (_, i) => {
       const day = addDays(today, i - length + 1)
       const isToday = day === today
       if (doneDays.has(day)) return { day, isToday, state: 'done' }
+      if (postponedDays.includes(day)) return { day, isToday, state: 'postponed' }
       const due = !inPause(day, pauses) && isDue(rhythm, day, sortedDone, startDate)
       return { day, isToday, state: due ? (isToday ? 'open' : 'missed') : 'rest' }
    })

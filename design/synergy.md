@@ -46,8 +46,9 @@ A habit has no object of its own, it only exists as its tasks. `recurring.id` is
 - **Affected by:** rollover, rhythm, pause, retire. Goals and end dates could retire a habit on their own later.
 - **Next round keeps:** name, time, project, rhythm, count, notes (checklist reset). Everything else starts fresh.
 - **Losing the last task** would end the habit, so deleting or clearing brings a new one to Next Up. Only "Delete habit" really ends it.
-- **Postponed counter** (tasks too): on how many days it was put off. Once per day, coming back the same day takes it back. A new rhythm, a picked day or finishing resets it for habits, `recurring.postponedTotal` keeps the lifetime number. Habits left open overnight only count when switched on (habits settings).
+- **Postponed counter** (tasks too): on how many days it was put off. Once per day, coming back the same day takes it back. A new rhythm, a picked day or finishing resets it for habits, `recurring.postponedTotal` keeps the lifetime number, `recurring.postponedDays` the days (▷ in the 7-day strip). Habits left open overnight only count when switched on (habits settings).
 - **Paused and retired days** count as rest, not as missed. Both are saved in `recurring.pauses`.
+- **Ticking a past day** moves the open task to its next due day (and back when unticked). It stays when it was worked on or its day was picked by hand.
 
 ## ✅ Time blocks
 A block is a task with `kind: 'block'`, its members point to it with `blockId`.

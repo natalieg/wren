@@ -7,8 +7,8 @@ import reorderTasks, { groupKey, isGroupKey } from '../utils/reorderTasks'
 import { applyListChange, entersAtEnd, entersAtStart, countDragPostpone, planTask } from '../utils/taskTransitions'
 import calculateEstimates from '../utils/taskEstimates'
 import { newTaskId } from '../utils/taskId'
-import { newHabit, reviveOrphanedHabits, setHabitRhythm, patchHabit, carriesNotes, shiftHabitCount, endHabit, isResting, pauseHabit, retireHabit, resumeHabit, endPause, setPauseUntil } from '../utils/recurring'
-import { backfillEntry, habitEntriesOn } from '../utils/habitDays'
+import { newHabit, reviveOrphanedHabits, setHabitRhythm, patchHabit, carriesNotes, shiftHabitCount, endHabit, isResting, pauseHabit, retireHabit, resumeHabit, rescheduleHabit, endPause, setPauseUntil } from '../utils/recurring'
+import { backfillEntry, doneDaysByHabit, habitEntriesOn } from '../utils/habitDays'
 import { logicalDayKey } from '../utils/rollover'
 import { getNextCopyTitle, getPrevCopyIndex, getOpenCopies } from './useTaskCopy'
 import useTimeAlert from './useTimeAlert'
@@ -302,7 +302,8 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
 
    // ticks a past day afterwards, or unticks it again (only days ticked this way)
    const toggleHabitDay = (habitId, day) => {
-      const existing = habitEntriesOn(history, habitId, day, loadSettings().rolloverHour)
+      const { rolloverHour } = loadSettings()
+      const existing = habitEntriesOn(history, habitId, day, rolloverHour)
       if (existing.some(t => !t.backfilled)) return // real finishes stay
       if (existing.length > 0) {
          existing.forEach(t => removeFromHistory(t.id))
@@ -311,7 +312,14 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
          if (!task) return
          addToHistory(backfillEntry(task, day, newTaskId()))
       }
-      setTaskList(prev => shiftHabitCount(prev, habitId, existing.length > 0 ? -1 : 1))
+      const before = [...(doneDaysByHabit(history, rolloverHour).get(habitId) ?? [])]
+      const after = existing.length > 0 ? before.filter(d => d !== day) : [...before, day]
+      const isRunning = taskList.some(t => t.id === runningTaskId && t.recurring?.id === habitId)
+      setTaskList(prev => {
+         const counted = shiftHabitCount(prev, habitId, existing.length > 0 ? -1 : 1)
+         return isRunning ? counted : rescheduleHabit(counted, habitId, before, after, logicalToday())
+      })
+      updateActionTime()
    }
 
    const handleFieldChange = (id, field, value) => {

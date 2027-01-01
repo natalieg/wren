@@ -192,6 +192,26 @@ export function resumeHabit(taskList, habitId, today, rolloverHour) {
    return endPause(resumed, habitId, today)
 }
 
+const dueAfter = (rhythm, doneDays) => doneDays.length > 0 ? nextDueDay(rhythm, [...doneDays].sort().at(-1)) : null
+
+/** A past day got ticked or unticked: the open task moves to the day it's due now. Days picked by hand stay. */
+export function rescheduleHabit(taskList, habitId, daysBefore, daysAfter, today) {
+   return taskList.map(t => {
+      if (!isRecurring(t) || t.recurring.id !== habitId) return t
+      const rhythm = rhythmOf(t.recurring)
+      const before = dueAfter(rhythm, daysBefore)
+      const due = dueAfter(rhythm, daysAfter)
+      if (before === due) return t
+      const isLater = due !== null && due > today
+      // already worked on today: it stays
+      const canWait = t.list === ACTIVE && !t.trackedTime
+      const wasWaiting = t.list === BACKLOG && before !== null && t.backlog?.activationDate === before && t.postponedOn !== today
+      if (wasWaiting && !isLater) return applyListChange(t, ACTIVE)
+      if (!(isLater && (canWait || wasWaiting))) return t
+      return { ...applyListChange(t, BACKLOG, { planned: true }), backlog: { bucket: NEXTWEEK, activationDate: due } }
+   })
+}
+
 /** One entry per active habit; a paused or retired task stands for it, else the open one, else the last finished one. */
 export function groupHabits(taskList) {
    const byId = new Map()

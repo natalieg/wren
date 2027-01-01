@@ -91,6 +91,15 @@ describe('applyListChange', () => {
          expect(applyListChange(next, BACKLOG).postponed).toBe(2)
       })
 
+      it('a habit remembers the day it was postponed, unless it comes back', () => {
+         const habit = { ...activeTask, recurring: { active: true, id: 'h', postponedDays: ['2020-01-01'] } }
+         const away = applyListChange(habit, BACKLOG)
+         expect(away.recurring.postponedDays).toEqual(['2020-01-01', away.postponedOn])
+         expect(applyListChange(away, ACTIVE).recurring.postponedDays).toEqual(['2020-01-01'])
+         expect(applyListChange(away, ACTIVE, { newDay: true }).recurring.postponedDays).toHaveLength(2)
+         expect(applyListChange(activeTask, BACKLOG).recurring).toBeUndefined()
+      })
+
       it('takes the lifetime number of a habit back too', () => {
          const habit = { ...activeTask, postponed: 1, recurring: { active: true, id: 'h', postponedTotal: 5 } }
          const back = applyListChange(applyListChange(habit, BACKLOG), ACTIVE)
