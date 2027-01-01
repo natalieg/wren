@@ -3,7 +3,8 @@
 - [ ] Habits in der Habit view ein besseres 'not today' optisch geben, ausgegraut oder sowas
 - [x] Habit auto reihenfolge: noch nicht gemacht, heute dran, nicht gemacht, heute otpional, gemacht, heute aufgeschoben 
 
-
+- [ ] meta visual element for habit page, shows how many  habits were done today vs procrastinated etc. 
+- [ ] something similiar to the heatmap of github for all habits for this month? 
 
 ### 2026
 6. [ ] ich glaube das system fuer 'next up' vom backlog funktioniert nicht richtig. ich kanns nicht so einfach beweisen weil das sehr viel damit zu tun hat das der rollover ausgeloest wird. aber ich glaube der nimmt sowohl alles was im auto rollover war PLUS dem was im backlog steht. evtl mischt da sogar rein was ich am tag zurueckgestellt habe. das ist nicht so sinnvoll weil dadruch der wrokload trotzdem immer groesser wird. das muessten wir aber etwas im detail besprechen und testen 
@@ -114,7 +115,7 @@ Soon (design first, then build):
 - [ ] 🤖 statistics + weekly balance: as much info at once as possible, not hidden per habit. Sketch: planned vs finished curve ("evaluate current rhythm"), area grid with % ("consider rebalance"). Artifact with variants before building
 	- 🤖 success rate per habit ("awareness wie die failrate so ist"): ballet planned daily, in 30 days 10× done and 20× put off → suggest "every 3 days"
 	- 🤖 count from the days, not from the `2×` counter, so a reset never changes the statistics. Done days are in the history, put off days in `recurring.postponedDays` (since 2027-01-01)
-	- 🤖 missing so far: rhythm changes aren't saved, old days get judged by today's rhythm. Needs a small list "this rhythm since this day"
+	- 🤖 rhythm changes are saved since 2027-01-01 (`recurring.rhythmLog`, "this rhythm since this day"). The 7-day strip doesn't read it yet, it still judges old days by today's rhythm. Not saved: the time a habit was switched off ("once")
 - [ ] 🤖 activity heatmap (GitHub style) for history/statistics
 - [ ] 🤖 pixel images (https://claude.ai/artifact/CqztFqumYtEuCykCB3gEdp), after statistics
 

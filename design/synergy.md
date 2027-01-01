@@ -48,6 +48,7 @@ A habit has no object of its own, it only exists as its tasks. `recurring.id` is
 - **Losing the last task** would end the habit, so deleting or clearing brings a new one to Next Up. Only "Delete habit" really ends it.
 - **Postponed counter** (tasks too): on how many days it was put off. Once per day, coming back the same day takes it back. For habits, finishing (also a past day), a new rhythm or a picked day resets it, each can be switched off in the habits settings; `recurring.postponedTotal` keeps the lifetime number, `recurring.postponedDays` the days (▷ in the 7-day strip). Habits left open overnight only count when switched on (habits settings).
 - **Paused and retired days** count as rest, not as missed. Both are saved in `recurring.pauses`.
+- **Rhythm changes** are logged in `recurring.rhythmLog` (`[{ from, rhythm }]`, no log = never changed), for the statistics later.
 - **Ticking a past day** moves the open task to its next due day (and back when unticked). It stays when it was worked on or its day was picked by hand.
 
 ## ✅ Time blocks

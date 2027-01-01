@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { newHabit, isRecurring, nextOccurrence, hasOtherOccurrence, hasOpenOccurrence, reviveOrphanedHabits, groupHabits, nextDueDay, rhythmOf, rhythmLabel, setHabitRhythm, patchHabit } from './recurring'
+import { newHabit, startRecurring, isRecurring, nextOccurrence, hasOtherOccurrence, hasOpenOccurrence, reviveOrphanedHabits, groupHabits, nextDueDay, rhythmOf, rhythmLabel, setHabitRhythm, patchHabit } from './recurring'
 import { ACTIVE, BACKLOG, DONE, NEXTUP, SOMEDAY } from './constants'
 
 const habitTask = (overrides = {}) => ({
@@ -208,6 +208,38 @@ describe('setHabitRhythm', () => {
       const [next] = setHabitRhythm([habit], 'habit-1', { type: 'everyN', n: 2 }, '2026-08-10')
       expect(next.postponed).toBeUndefined()
       expect(next.recurring.postponedTotal).toBe(5)
+   })
+})
+
+describe('rhythm log', () => {
+   const daily = { type: 'daily' }
+   const every = (n) => ({ type: 'everyN', n })
+   const start = (extra) => [habitTask({ recurring: { active: true, id: 'habit-1', startDate: '2026-08-01', rhythm: daily, ...extra } })]
+   const change = (list, rhythm, day) => setHabitRhythm(list, 'habit-1', rhythm, day)
+   const logOf = ([task]) => task.recurring.rhythmLog
+
+   it('remembers since when each rhythm counts, and the next round keeps it', () => {
+      const list = change(change(start(), every(3), '2026-08-10'), every(2), '2026-08-20')
+      const log = [{ from: '2026-08-01', rhythm: daily }, { from: '2026-08-10', rhythm: every(3) }, { from: '2026-08-20', rhythm: every(2) }]
+      expect(logOf(list)).toEqual(log)
+      expect(nextOccurrence(list[0]).recurring.rhythmLog).toEqual(log)
+   })
+
+   it('only keeps the last change of a day, trying around and going back leaves no trace', () => {
+      const tried = change(change(start(), every(2), '2026-08-10'), every(5), '2026-08-10')
+      expect(logOf(tried)).toHaveLength(2)
+      expect(logOf(tried)[1].rhythm).toEqual(every(5))
+      expect(logOf(change(tried, daily, '2026-08-10'))).toEqual([{ from: '2026-08-01', rhythm: daily }])
+   })
+
+   it('an old habit without a start date counts since ever', () => {
+      expect(logOf(change(start({ startDate: undefined, rhythm: undefined }), every(2), '2026-08-10'))[0]).toEqual({ from: null, rhythm: daily })
+   })
+
+   it('a habit switched off and on again with another rhythm is logged too', () => {
+      const [off] = start({ active: false })
+      expect(startRecurring(off, every(2), '2026-08-10').rhythmLog).toHaveLength(2)
+      expect(startRecurring({ label: 'new' }, every(2), '2026-08-10').rhythmLog).toBeUndefined()
    })
 })
 

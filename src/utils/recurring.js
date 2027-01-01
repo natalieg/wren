@@ -48,11 +48,23 @@ export const carriesNotes = (recurring) => recurring?.carryNotes !== false
 // legacy habits have no rhythm and were always daily
 export const rhythmOf = (recurring) => recurring?.rhythm ?? { type: 'daily' }
 
+const sameRhythm = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+
+/** Sets a rhythm and logs since when it counts: rhythmLog = [{ from, rhythm }], oldest first.
+ * from: null = since ever, no log = never changed. Only the last change of a day stays. */
+function withRhythm(recurring, rhythm, today) {
+   const log = recurring.rhythmLog ?? [{ from: recurring.startDate ?? null, rhythm: rhythmOf(recurring) }]
+   const earlier = log.filter(entry => entry.from !== today)
+   const isBack = earlier.length > 0 && sameRhythm(earlier.at(-1).rhythm, rhythm)
+   const rhythmLog = isBack ? earlier : [...earlier, { from: today, rhythm }]
+   return { ...recurring, rhythm, rhythmLog }
+}
+
 /** The recurring block after picking a rhythm for a plain task. An old habit gets its id, count and pauses back. */
 export function startRecurring(task, rhythm, today) {
    const old = task.recurring
    return {
-      ...old, active: true, interval: 1, unit: 'day', rhythm,
+      ...(old?.id ? withRhythm(old, rhythm, today) : { ...old, rhythm }), active: true, interval: 1, unit: 'day',
       id: old?.id || crypto.randomUUID(),
       startDate: old?.startDate ?? today,
       // a pin set before becomes the habit's daily time
@@ -109,7 +121,7 @@ export function shiftHabitCount(taskList, habitId, delta) {
 // a new rhythm is a fresh start, so the postponed count goes back to zero (habits settings)
 export function setHabitRhythm(taskList, habitId, rhythm, today, { resetCount = loadSettings().postponedResetOnReplan } = {}) {
    return taskList.map(t => t.recurring?.id === habitId
-      ? { ...t, ...(resetCount ? { postponed: undefined } : {}), recurring: { ...t.recurring, rhythm, startDate: t.recurring.startDate ?? today } }
+      ? { ...t, ...(resetCount ? { postponed: undefined } : {}), recurring: { ...withRhythm(t.recurring, rhythm, today), startDate: t.recurring.startDate ?? today } }
       : t)
 }
 
