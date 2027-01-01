@@ -26,6 +26,17 @@ describe('Habits', () => {
       expect(screen.queryByText(/Paused/)).toBeNull()
    })
 
+   it('leaves a gap below the habits still open today, only when there is something on both sides', () => {
+      const waiting = { ...habit('Read', BACKLOG), backlog: { bucket: NEXTWEEK, activationDate: '2026-12-28' } }
+      open([waiting, habit('Yoga', ACTIVE)])
+      const gap = screen.getByTestId('habit-gap')
+      expect(gap.previousSibling.textContent).toContain('Yoga')
+      expect(gap.nextSibling.textContent).toContain('Read')
+      cleanup()
+      open([habit('Yoga', ACTIVE)])
+      expect(screen.queryByTestId('habit-gap')).toBeNull()
+   })
+
    it('shows on how many days a habit was postponed, from the 2nd on', () => {
       open([{ ...habit('Yoga', ACTIVE), postponed: 3 }, { ...habit('Read', ACTIVE), postponed: 1 }])
       expect(screen.getByText('3×').dataset.tip).toBe('Postponed on 3 days')

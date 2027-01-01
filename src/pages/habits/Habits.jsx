@@ -8,7 +8,7 @@ import HabitsSettings from './HabitsSettings'
 import NewHabit from './NewHabit'
 import RestingHabitRow from './RestingHabitRow'
 import CollapsableDiv from '../../components/CollapsableDiv'
-import { PAUSED, RETIRED } from '../../utils/constants'
+import { ACTIVE, PAUSED, RETIRED } from '../../utils/constants'
 import useHistoryContext from '../../hooks/useHistoryContext'
 import { doneDaysByHabit } from '../../utils/habitDays'
 import { logicalDayKey } from '../../utils/rollover'
@@ -28,6 +28,8 @@ export default function Habits() {
 
    const habits = groupHabits(taskList)
    const runningHabits = sortHabits(habits, today)
+   const openToday = runningHabits.filter(habit => habit.task.list === ACTIVE)
+   const others = runningHabits.filter(habit => habit.task.list !== ACTIVE)
 
    const renderRow = habit => (
       <HabitRow key={habit.id} habit={habit} today={today}
@@ -66,7 +68,10 @@ export default function Habits() {
          {habits.length === 0
             ? <p className='text-sm text-text-muted'>No habits yet. Add your first one with “+ New habit”, or let a task repeat (↻) in its edit view.</p>
             : <div className='flex flex-col gap-2 w-full'>
-               {runningHabits.map(renderRow)}
+               {openToday.map(renderRow)}
+               {/* a bit of air instead of a line */}
+               {openToday.length > 0 && others.length > 0 && <div data-testid='habit-gap' className='h-3' />}
+               {others.map(renderRow)}
                {renderResting('Paused', PAUSED)}
                {renderResting('Retired', RETIRED)}
             </div>}
