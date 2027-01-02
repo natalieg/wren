@@ -1,4 +1,3 @@
-import { secondsToMinutes } from './formatTime'
 import { logicalDayString } from './rollover'
 
 /** trackedTime split by day, keyed like history days: { 'Mon Oct 20 2026': seconds }.
@@ -20,6 +19,3 @@ export function secondsBefore(task, day) {
    const sum = Object.entries(task.trackedByDay || {}).reduce((total, [d, s]) => new Date(d) < start ? total + s : total, 0)
    return Math.min(sum, task.trackedTime || 0)
 }
-
-// planned minutes that aren't worked off yet
-export const minutesOpen = (task) => Math.max((Number(task.time) || 0) - secondsToMinutes(task.trackedTime || 0), 0)

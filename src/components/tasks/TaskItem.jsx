@@ -9,6 +9,7 @@ import SimpleTag from '../elements/SimpleTag'
 import { formatClockTime } from '../../utils/formatTime'
 import PlayBtn from '../elements/PlayBtn'
 import TaskTime from './TaskTime'
+import PostponedBadge from './PostponedBadge'
 import { DONE } from '../../utils/constants'
 import { CompactCheckboxCount } from '../CheckboxCount'
 import useProjectsContext from '../../hooks/useProjectsContext'
@@ -88,12 +89,7 @@ export default function TaskItem({ index, task, toggleDone, onDelete, deleteHabi
                <span className={done ? 'line-through text-text-muted' : 'text-text-primary'}>
                   {label}
                </span>
-               {/* postponed counter, quiet and only from the 2nd time on */}
-               {!done && task.postponed >= 2 &&
-                  <span className='ml-2 rounded-full bg-accent-soft/40 px-1.5 text-xs font-bold text-text-secondary'
-                     data-tip={`Postponed ${task.postponed} times`}>
-                     {task.postponed}×
-                  </span>}
+               <PostponedBadge task={task} />
                {/* project name */}
                {showProjectName && project &&
                   <div className='text-[10px] text-text-muted/90 leading-none'>

@@ -1,32 +1,41 @@
 import useDayActions from './useDayActions'
+import useFullDayNote from './useFullDayNote'
 import { loadSettings } from '../utils/settings'
 import { ACTIVE, BACKLOG, DONE, NEXTUP, NEXTWEEK } from '../utils/constants'
-import { applyListChange } from '../utils/taskTransitions'
+import { applyListChange, countUnfinishedHabits } from '../utils/taskTransitions'
 import { isRecurring, nextOccurrence, hasOpenOccurrence, reviveOrphanedHabits, nextDueDay, rhythmOf, resumeDueHabits } from '../utils/recurring'
 import { logicalDayKey, addDays } from '../utils/rollover'
 import { waitsForSession } from '../utils/dayPlan'
+import { withoutBlocksOnly } from '../utils/blocks'
 import { clearStalePins } from '../utils/pins'
 import { planNextUp, isNextUp } from '../utils/nextUpLimit'
 import { returnSoftDated, advanceDated } from '../utils/softDates'
 
 // Applies day rollover effects to tasks, gated by their own settings
-function useTaskRollover(setTaskList) {
-  // Promote nextUp to active up to the Next Up limit, gated by rolloverActive setting
+function useTaskRollover(taskList, setTaskList, blocksOnlyProjects) {
+  const { heldBackCount, noteFullDay, closeFullDayNote } = useFullDayNote()
+  // Next Up fills the day list up to the limit, unfinished tasks count too. Gated by rolloverActive setting
   const promoteNextUpTasks = () => {
     const { rolloverActive, rolloverHour, nextUpLimitMode, nextUpLimit } = loadSettings()
     if (!rolloverActive) return
     const today = logicalDayKey(new Date(), rolloverHour)
     setTaskList(currentTaskList => {
-      const { dayOf } = planNextUp(currentTaskList, { mode: nextUpLimitMode, limit: nextUpLimit }, today)
+      // blocks-only project tasks stay in Next Up until a block takes them
+      const { dayOf } = planNextUp(withoutBlocksOnly(currentTaskList, blocksOnlyProjects), { mode: nextUpLimitMode, limit: nextUpLimit }, today, { countLeftover: true })
       // habits parked in Next Up come along outside the limit, dated ones wait for activateDueTasks
       const toPromote = currentTaskList.filter(t => isNextUp(t)
         && (isRecurring(t) ? !t.backlog?.activationDate : dayOf.get(t.id) === today))
       if (toPromote.length === 0) return currentTaskList
       const rest = currentTaskList.filter(t => !toPromote.includes(t))
-      const promoted = toPromote.map(t => applyListChange(t, ACTIVE))
+      const promoted = toPromote.map(t => applyListChange(t, ACTIVE, { newDay: true }))
       return [...rest, ...promoted]
     })
   }
+  // Habits still open from before count as postponed, off by default
+  const countOpenHabits = () => {
+    if (loadSettings().countUnfinishedHabits) setTaskList(countUnfinishedHabits)
+  }
+
   // Copy finished habits: due ones go active, the rest wait in the backlog for their day
   const copyRecurringTasks = () => {
     const { rolloverHour } = loadSettings()
@@ -63,7 +72,7 @@ function useTaskRollover(setTaskList) {
       const due = currentTaskList.filter(isDue)
       if (due.length === 0) return currentTaskList
       const rest = currentTaskList.filter(t => !isDue(t))
-      return [...rest, ...due.map(t => applyListChange(t, ACTIVE))]
+      return [...rest, ...due.map(t => applyListChange(t, ACTIVE, { newDay: true }))]
     })
   }
 
@@ -115,11 +124,13 @@ function useTaskRollover(setTaskList) {
     setTaskList(currentTaskList => clearStalePins(currentTaskList, Date.now()))
   }
 
-  return useDayActions({
+  const dayActions = useDayActions({
     // Order matters: copy before delete so source tasks exist for copying
+    // counting first, so habits that only come in now stay out
     // returning after promoting: a task back from Next Week waits in Next Up for planning first
-    onRollover: () => { advanceDatedTasks(); promoteNextUpTasks(); activateDueTasks(); parkPlannedTasks(); returnSoftDatedTasks(); resumePausedHabits(); copyRecurringTasks(); deleteFinishedTasksOnRollover(); clearExpiredPins(); }
+    onRollover: () => { noteFullDay(taskList, blocksOnlyProjects); countOpenHabits(); advanceDatedTasks(); promoteNextUpTasks(); activateDueTasks(); parkPlannedTasks(); returnSoftDatedTasks(); resumePausedHabits(); copyRecurringTasks(); deleteFinishedTasksOnRollover(); clearExpiredPins(); }
   })
+  return { ...dayActions, heldBackCount, closeFullDayNote }
 }
 
 export default useTaskRollover

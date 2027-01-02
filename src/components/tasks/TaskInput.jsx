@@ -5,7 +5,7 @@ import PlacementButton from '../elements/PlacementButton'
 
 // atTop belongs to the parent, the arrow only shows when onAtTopChange is passed
 const TaskInput = forwardRef(function TaskInput({
-    id, width, onSubmit, atTop = false, onAtTopChange }, ref) {
+    id, width, placeholder = 'Add a new task...', autoFocus, onSubmit, atTop = false, onAtTopChange }, ref) {
     const [taskTime, setTaskTime] = useState(20)
     const [taskName, setTaskName] = useState('')
     const [addedCount, setAddedCount] = useState(0)
@@ -33,7 +33,8 @@ const TaskInput = forwardRef(function TaskInput({
             <div className={`relative ${width ?? 'w-full'}`}>
                 <Input
                     ref={taskNameInputRef}
-                    placeholder="Add a new task..."
+                    placeholder={placeholder}
+                    autoFocus={autoFocus}
                     className={onAtTopChange ? 'pr-11' : ''}
                     value={taskName}
                     onChange={(e) => setTaskName(e.target.value)}

@@ -11,10 +11,11 @@ export default function TaskEditModalBody({ task, closeModal, isRunning, tracked
    const { id, label } = task
    const { handleFieldChange, toggleDone } = taskActions
 
+   // Enter only leaves the field, Escape closes the modal
    const handleKeyDown = (e) => {
       if (e.key === 'Enter' && !e.shiftKey) {
          e.preventDefault()  //prevents \n in label
-         closeModal()
+         e.currentTarget.blur()
       }
    }
 
@@ -32,7 +33,7 @@ export default function TaskEditModalBody({ task, closeModal, isRunning, tracked
                   onKeyDown={handleKeyDown} />
             </div>
             {!isBlock(task) && <SubtaskList task={task} taskActions={taskActions} isRunning={isRunning} trackedSeconds={trackedSeconds} />}
-            <TaskEditNotes task={task} taskActions={taskActions} hasCopies={hasCopies} notesOutOfSync={notesOutOfSync} onKeyDown={handleKeyDown} />
+            <TaskEditNotes task={task} taskActions={taskActions} hasCopies={hasCopies} notesOutOfSync={notesOutOfSync} />
          </div>
          <TaskEditRail task={task} taskActions={taskActions} isRunning={isRunning} trackedSeconds={trackedSeconds}
             closeModal={closeModal} onKeyDown={handleKeyDown} focusMode={focusMode} />

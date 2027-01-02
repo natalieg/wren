@@ -8,9 +8,14 @@ function parseTracked(text) {
    return match && Number(match[1]) * 60 + Number(match[2] ?? 0)
 }
 
-// tracked time of a subtask, a click makes it editable. Read-only while its timer runs
-export default function SubtaskTracked({ label, seconds, isRunning, onChange }) {
-   const [draft, setDraft] = useState(null)
+/** Tracked time of a subtask, a click makes it editable. Read-only while its timer runs.
+ * onChange(seconds) saves when leaving the field, onDraft tells what's typed until then (null = nothing). */
+export default function SubtaskTracked({ label, seconds, isRunning, onChange, onDraft }) {
+   const [draft, setDraftText] = useState(null)
+   const setDraft = (text) => {
+      setDraftText(text)
+      onDraft?.(text?.trim() === '' ? 0 : text && parseTracked(text))
+   }
    const text = formatTimeWithSeconds(seconds)
    if (isRunning) return <span className='text-xs text-text-secondary tnum'>{text} ▴</span>
 

@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.12.1 — 2027-01-02
+- ⚠️ **What comes into a new day works differently now.** Please export your data first (Settings → Export / Import Data)
+- **Next Up limit counts unfinished tasks**: the next day only gets filled up to your limit. With a limit of 5 and 3 tasks left from before, 2 new ones come in instead of 5. Habits and tasks with a fixed date still always come
+- When tasks left from before fill the limit, a line on the day list says why nothing new came in
+- **Tomorrow box**: shows how much is still open today, in tasks and time. Tasks that only fit once today's are finished are paler, below their own line
+- **Time Block Only** projects don't take up the limit anymore and aren't listed in the Backlog, a small "projects not shown" says so. ⚠️ Their tasks without a date now stay in Next Up at the day change, **✦ fill** on a block pulls them in
+- **Edit modal**: tracked and planned time are always visible and can be changed right away. "Done for today" is the moon next to Start / Pause, Duplicate and Delete sit at the bottom
+- **Enter** no longer closes the edit modal, in the notes it makes a new line. Esc, ✕ or a click outside close it
+- **Subtasks**: long names wrap, so you can always read all of it
+- **General time**: time you add by hand waits in "general" until you give it to a subtask, the total stays the same. Click "general" to turn the rest into a subtask "other"
+- **Postponed counter** (`2×`) now means days: putting a task off counts once per day, and bringing it back the same day takes it back. Habits show it on the Habits page too, and start over at 0 when you change the rhythm or pick a new day
+- **+ New habit** on the Habits page: name, time and rhythm in one go, no detour over Home. With weekdays it first shows up on the next of those days
+- **Habits sort themselves** on the Habits page: open today, not due today (a bit paler), done, put off today (greyed out). Days you put a habit off show as ▷ in its last 7 days
+- Ticking a habit for a past day now also moves its next day: "every 2 days" ticked for yesterday is off today and comes back tomorrow
+- **Habits settings** behind the gear: habits left open overnight can count as postponed, and the counter can turn yellow and red from a number of days you pick (both off by default). You also choose what sets the counter back to 0: finishing the habit, replanning it, or doing it yourself with a right click
+- **Day plan**: "Hide other days" once all the time has a day
+- Fix: subtasks ticked off without tracking now count as done in the time that's left, and "Done for today" shows up for them too
+- Fix: with Wren open in two tabs, the second one could overwrite newer text with an older version
+
 ## 0.12.0 — 2026-12-24
 - ⚠️ **A big one, and what happens at the day change is only tested in theory.** Please export your data first (Settings → Export / Import Data)
 - **New edit modal**: subtasks and notes on the left, timer and all settings on the right. Click a setting to change it. Project, date, rhythm, duplicate, pause and delete are all in there now

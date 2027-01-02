@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { SETTINGS_STORAGE_KEY, DEFAULT_SETTINGS, loadSettings } from '../utils/settings'
 import useStorageSync from './useStorageSync'
 
@@ -7,10 +7,7 @@ const parseSettings = (raw) => ({ ...DEFAULT_SETTINGS, ...JSON.parse(raw) })
 function useSettings() {
     const [settings, setSettings] = useState(loadSettings)
 
-    useEffect(() => {
-        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings))
-    }, [settings])
-    useStorageSync(SETTINGS_STORAGE_KEY, setSettings, parseSettings)
+    useStorageSync(SETTINGS_STORAGE_KEY, settings, setSettings, parseSettings)
 
     const updateSetting = (key, value) => {
         setSettings(current => ({ ...current, [key]: value }))

@@ -35,7 +35,9 @@ Rules: `utils/taskTransitions.js`. Changing the list any other way skips them.
 | pin (`fixedStart`, habits: `fixedTime`) | any open task | a time of day, not a day to come back |
 
 - **Affects:** fixed dates take their slot in the Next Up limit first. Dated tasks move to closer buckets on their own.
-- **Affected by:** the limit and the 3/7 day settings. Habits skip the limit.
+- **Affected by:** the limit and the 3/7 day settings. Unfinished tasks on the day list take slots too. Habits skip the limit.
+- **"Blocks only" projects** aren't shown on the Backlog page and take no slots. Their undated tasks stay in Next Up until a block takes them.
+- 💭 Auto time blocks (later) take up time of the day, so the limit will have to count them.
 
 ## ✅ Habits
 A habit has no object of its own, it only exists as its tasks. `recurring.id` is the habit, the task id is one round.
@@ -44,7 +46,10 @@ A habit has no object of its own, it only exists as its tasks. `recurring.id` is
 - **Affected by:** rollover, rhythm, pause, retire. Goals and end dates could retire a habit on their own later.
 - **Next round keeps:** name, time, project, rhythm, count, notes (checklist reset). Everything else starts fresh.
 - **Losing the last task** would end the habit, so deleting or clearing brings a new one to Next Up. Only "Delete habit" really ends it.
+- **Postponed counter** (tasks too): on how many days it was put off. Once per day, coming back the same day takes it back. For habits, finishing (also a past day), a new rhythm or a picked day resets it, each can be switched off in the habits settings; `recurring.postponedTotal` keeps the lifetime number, `recurring.postponedDays` the days (▷ in the 7-day strip). Habits left open overnight only count when switched on (habits settings).
 - **Paused and retired days** count as rest, not as missed. Both are saved in `recurring.pauses`.
+- **Rhythm changes** are logged in `recurring.rhythmLog` (`[{ from, rhythm }]`, no log = never changed), for the statistics later.
+- **Ticking a past day** moves the open task to its next due day (and back when unticked). It stays when it was worked on or its day was picked by hand.
 
 ## ✅ Time blocks
 A block is a task with `kind: 'block'`, its members point to it with `blockId`.
@@ -68,7 +73,7 @@ A block is a task with `kind: 'block'`, its members point to it with `blockId`.
 Runs once when Wren is opened on a new day, not while it stays open. Order (`useTaskRollover.js`):
 
 1. dated tasks move to closer buckets
-2. Next Up fills the day, up to the limit
+2. Next Up fills the day up to the limit, what's left from before counts
 3. tasks and waiting habits whose date has come, then spread tasks without a session today go back to waiting
 4. soft dates return to Next Up
 5. pauses that are over

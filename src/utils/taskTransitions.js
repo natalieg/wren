@@ -1,10 +1,36 @@
 import { DONE, ACTIVE, BACKLOG, PAUSED, RETIRED, NEXTUP } from './constants'
-import { minutesWithoutDay, nextSession, sessionsOf, waitsForSession, withDayPlan } from './dayPlan'
+import { minutesWithoutDay, nextSession, sessionsOf, todayKey, waitsForSession, withDayPlan } from './dayPlan'
 import { dayKeyToString } from './rollover'
 import { secondsOn } from './trackedByDay'
 
 // a paused or retired habit leaves everything that plans it
 const rest = (t) => ({ ...t, blockId: undefined, backlog: undefined })
+
+/** postponed = on how many days a task was put off. A habit also keeps a lifetime number,
+ * replanning it only resets the visible one. */
+function shiftPostponed(task, delta) {
+   const { postponed = 0, recurring } = task
+   const shift = (n) => Math.max(n + delta, 0)
+   return {
+      ...task, postponed: shift(postponed) || undefined,
+      ...(recurring?.active ? { recurring: { ...recurring, postponedTotal: shift(recurring.postponedTotal ?? postponed) } } : {}),
+   }
+}
+// habits keep the days too, for the strip on the habits page
+const withPostponedDays = (task, change) => task.recurring?.active
+   ? { ...task, recurring: { ...task.recurring, postponedDays: change(task.recurring.postponedDays ?? []) } }
+   : task
+// once per day, postponedOn remembers which one
+const countPostponed = (task, today = todayKey()) => task.postponedOn === today ? task
+   : { ...withPostponedDays(shiftPostponed(task, 1), days => [...days.filter(d => d !== today), today]), postponedOn: today }
+// back on the same day: it wasn't put off after all
+const takeBackPostponed = (task, today = todayKey()) => task.postponedOn === today
+   ? { ...withPostponedDays(shiftPostponed(task, -1), days => days.filter(d => d !== today)), postponedOn: undefined }
+   : task
+
+/** Day change: habits that are still open count as postponed, see the habits settings. */
+export const countUnfinishedHabits = (taskList) =>
+   taskList.map(t => t.list === ACTIVE && t.recurring?.active ? shiftPostponed(t, 1) : t)
 
 // List transition rules: enter/leave callbacks transform the task.
 // position: 'end' moves task to end of list. recurring.count tracks completions.
@@ -25,15 +51,15 @@ export const listRules = {
    },
    [ACTIVE]: {
       // ACTIVE clears the bucket
-      enter: (t) => ({ ...t, backlog: undefined }),
+      // newDay: the rollover brought it back, so yesterday's postpone stays counted
+      enter: (t, from, { newDay } = {}) => ({ ...(newDay ? { ...t, postponedOn: undefined } : takeBackPostponed(t)), backlog: undefined }),
       position: 'end',
    },
    [BACKLOG]: {
       // parking takes a task out of its time block; leaving the day list counts as postponed
       enter: (t, from, opts = {}) => ({
-         ...t,
          // done for today (restDay) or waiting for its next session (planned) isn't postponed
-         ...(from === ACTIVE && !opts.restDay && !opts.planned ? { postponed: (t.postponed ?? 0) + 1 } : {}),
+         ...(from === ACTIVE && !opts.restDay && !opts.planned ? countPostponed(t) : t),
          blockId: undefined,
          backlog: {
             bucket: opts.bucket ?? t.backlog?.bucket ?? NEXTUP,
@@ -80,10 +106,13 @@ export function entersAtEnd(target) {
    return listRules[target]?.position === 'end'
 }
 
-// a drag that started on the day list and ended in the backlog counts as postponed, once
+// a drag from the day list into the backlog counts as postponed, one back onto it takes that back
 export function countDragPostpone(taskList, id, fromList) {
-   if (fromList !== ACTIVE) return taskList
-   return taskList.map(t => t.id === id && t.list === BACKLOG ? { ...t, postponed: (t.postponed ?? 0) + 1 } : t)
+   return taskList.map(t => {
+      if (t.id !== id || t.list === fromList) return t
+      if (fromList === ACTIVE && t.list === BACKLOG) return countPostponed(t)
+      return fromList === BACKLOG && t.list === ACTIVE ? takeBackPostponed(t) : t
+   })
 }
 
 // Check if a task coming from `from` goes to the front of target

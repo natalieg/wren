@@ -3,7 +3,8 @@ import { ACTIVE, BACKLOG, DONE } from './constants'
 import { minutesToSeconds, secondsToMinutes } from './formatTime'
 import { dayKeyToString, logicalDayKey, logicalDayString } from './rollover'
 import { loadSettings } from './settings'
-import { minutesOpen, secondsBefore, secondsOn } from './trackedByDay'
+import { minutesOpen, tickedSeconds } from './subtasks'
+import { secondsBefore, secondsOn } from './trackedByDay'
 
 /** task.dayPlan: { 'YYYY-MM-DD': minutes }, a long task spread over days.
  * Past days don't count anymore: a missed session is simply time without a day again. */
@@ -11,7 +12,7 @@ import { minutesOpen, secondsBefore, secondsOn } from './trackedByDay'
 // habits have their rhythm, blocks belong to one day
 export const canSpread = (task) => !isBlock(task) && !task.recurring?.active && task.list !== DONE
 
-const todayKey = () => logicalDayKey(new Date(), loadSettings().rolloverHour)
+export const todayKey = () => logicalDayKey(new Date(), loadSettings().rolloverHour)
 export const sumSessions = (sessions) => sessions.reduce((sum, s) => sum + s.minutes, 0)
 
 /** Sessions from today on: [{ day, minutes }]. Never more than what's left, so extra
@@ -34,6 +35,10 @@ export function sessionsOf(task, today = todayKey()) {
 const workedOn = (task, dayKey) => secondsToMinutes(secondsOn(task, dayKeyToString(dayKey)))
 
 export const nextSession = (task, today = todayKey()) => sessionsOf(task, today).find(s => s.day > today)
+
+/** Ticked subtask time still to take off today's part. A session planned for today is already shorter by it. */
+export const tickedToday = (task, runningSeconds, today = todayKey()) =>
+   sessionsOf(task, today)[0]?.day === today ? 0 : tickedSeconds(task, runningSeconds)
 
 /** Minutes left that have no day yet. */
 export function minutesWithoutDay(task, today = todayKey()) {

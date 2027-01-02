@@ -17,7 +17,7 @@ export default function TaskEditActions({ task, taskActions, closeModal }) {
    const andClose = (action) => () => { action(); closeModal() }
 
    return (
-      <div className='flex flex-wrap gap-x-4 mt-2 pt-1 border-t border-border-soft text-text-secondary'>
+      <div className='flex flex-wrap gap-x-4 mt-auto pt-1 border-t border-border-soft text-text-secondary'>
          {isHabit && (isResting(task)
             ? button(isRetired ? 'Bring back' : 'Resume habit', andClose(() => resumeHabit(habitId)))
             // stays open for the "back on" date; a finished task isn't the paused one, so that closes

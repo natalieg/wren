@@ -7,8 +7,9 @@ import reorderTasks, { groupKey, isGroupKey } from '../utils/reorderTasks'
 import { applyListChange, entersAtEnd, entersAtStart, countDragPostpone, planTask } from '../utils/taskTransitions'
 import calculateEstimates from '../utils/taskEstimates'
 import { newTaskId } from '../utils/taskId'
-import { reviveOrphanedHabits, setHabitRhythm, patchHabit, carriesNotes, shiftHabitCount, endHabit, isResting, pauseHabit, retireHabit, resumeHabit, endPause, setPauseUntil } from '../utils/recurring'
-import { backfillEntry, habitEntriesOn } from '../utils/habitDays'
+import { newHabit, reviveOrphanedHabits, setHabitRhythm, patchHabit, carriesNotes, shiftHabitCount, endHabit, isResting, pauseHabit, retireHabit, resumeHabit, rescheduleHabit, endPause, setPauseUntil } from '../utils/recurring'
+import { backfillEntry, doneDaysByHabit, habitEntriesOn } from '../utils/habitDays'
+import { resetPostponed, restorePostponed } from '../utils/postponed'
 import { logicalDayKey } from '../utils/rollover'
 import { getNextCopyTitle, getPrevCopyIndex, getOpenCopies } from './useTaskCopy'
 import useTimeAlert from './useTimeAlert'
@@ -18,7 +19,7 @@ import { loadSettings } from '../utils/settings'
 import { addTrackedToday } from '../utils/trackedByDay'
 import { withActivationDate, reorderNextUp } from '../utils/nextUpLimit'
 import { withSoftDates, advanceDated } from '../utils/softDates'
-import { applySubtasks, setPlannedTime, setSubtaskTracked, setTimeSync, subtaskToStart, untickAll, withoutTracked } from '../utils/subtasks'
+import { applySubtasks, generalToSubtask, setPlannedTime, setSubtaskTracked, setTimeSync, subtaskToStart, untickAll, withoutTracked } from '../utils/subtasks'
 import { withKnownSince } from '../utils/taskAge'
 import { BLOCK, isBlock, activeBlockIds, releaseOpenMembers, adoptIntoBlock, waitsForBlock, leaveForeignBlock } from '../utils/blocks'
 
@@ -71,20 +72,17 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
       stopIfRunning,
    } = useTimeTracking(setTaskList)
 
-   const { startedAt, resetStartedAt } = useTaskRollover(setTaskList)
+   const { startedAt, resetStartedAt, heldBackCount, closeFullDayNote } = useTaskRollover(taskList, setTaskList, blocksOnlyProjects)
    useTimeAlert(taskList, runningTaskId, trackedSeconds)
 
 
-   useEffect(() => {
-      localStorage.setItem('tasks', JSON.stringify(taskList))
-   }, [taskList])
+   useStorageSync('tasks', taskList, setTaskList, parseTasks)
    // one place for bucket dates: dated tasks move closer, undated Next Week ones get a soft date
    useEffect(() => {
       const { rolloverHour, nextWeekMode } = loadSettings()
       const today = logicalDayKey(new Date(), rolloverHour)
       setTaskList(current => withSoftDates(advanceDated(current, today, { nextUpDays, nextWeekDays }), today, nextWeekMode))
    }, [taskList, nextUpDays, nextWeekDays])
-   useStorageSync('tasks', setTaskList, parseTasks)
 
    // moves a task to a different list, applying the transition and cleaning up
    const moveTaskToList = (id, target, opts = {}) => {
@@ -177,8 +175,11 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
    // plan: { 'YYYY-MM-DD': minutes }, see utils/dayPlan. Moves the task to or off today to match
    const setDayPlan = (id, plan) =>
       setTaskList(prev => planTask(prev, id, plan, logicalToday(), { isRunning: id === runningTaskId }))
+   // still in the timer, not on the task yet
+   const secondsRunningOn = (id) => id === runningTaskId ? trackedSeconds : 0
    const setSubtaskTime = (id, subtaskId, seconds) =>
-      setTaskList(prev => setSubtaskTracked(prev, id, subtaskId, seconds, Date.now(), loadSettings().rolloverHour))
+      setTaskList(prev => setSubtaskTracked(prev, id, subtaskId, seconds, Date.now(), loadSettings().rolloverHour, secondsRunningOn(id)))
+   const moveGeneralToSubtask = (id) => setTaskList(prev => generalToSubtask(prev, id, secondsRunningOn(id)))
    // ticks the open subtasks along with the task
    const finishWithSubtasks = (id) => {
       changeSubtasks(id, { update: list => list.map(s => ({ ...s, done: true })) }) // reaches synching copies
@@ -186,11 +187,11 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
    }
 
    // fixed day a backlog task comes into the day list, null clears it
-   const setActivationDate = (id, date) => setTaskList(prev => withActivationDate(prev, id, date))
+   const setActivationDate = (id, date, opts) => setTaskList(prev => withActivationDate(prev, id, date, opts))
    // Next Up drag in the order it's shown on the Backlog page, see utils/nextUpLimit
    const reorderNextUpShown = (shownIds, activeId, overId, opts) =>
       setTaskList(prev => reorderNextUp(prev, shownIds, activeId, overId, opts))
-   // end of any drag, see TaskDndArea: day list → backlog counts as postponed
+   // end of any drag, see TaskDndArea: day list → backlog counts as postponed, the way back takes it back
    const finishDrag = (id, fromList) => setTaskList(prev => countDragPostpone(prev, id, fromList))
 
    // starts tracking a task, moving it to active if it was parked.
@@ -213,6 +214,13 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
       if (project) newTask.project = project
       if (blockId && list === ACTIVE) newTask.blockId = blockId
       setTaskList(atTop ? [newTask, ...taskList] : [...taskList, newTask])
+      updateActionTime()
+   }
+
+   const handleAddHabit = (label, time, rhythm) => {
+      if (!label?.trim()) return
+      const habit = newHabit(label, time, rhythm, logicalToday())
+      setTaskList(prev => [...prev, habit])
       updateActionTime()
    }
 
@@ -251,6 +259,7 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
          runningTaskId: undefined,
          // a copy starts unplanned: no postponed count, no dates
          postponed: undefined,
+         postponedOn: undefined,
          dayPlan: undefined,
          ...(sourceTask.backlog ? { backlog: { ...sourceTask.backlog, activationDate: null, softDate: null, restDay: undefined } } : {}),
          // copying a finished task means doing it again
@@ -269,6 +278,8 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
    const changeHabitRhythm = (habitId, rhythm) => {
       setTaskList(prev => setHabitRhythm(prev, habitId, rhythm, logicalToday()))
    }
+
+   const resetHabitPostponed = (habitId) => setTaskList(prev => resetPostponed(prev, habitId))
 
    // rest: pauseHabit or retireHabit
    const putToRest = (rest) => (habitId) => {
@@ -294,16 +305,29 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
 
    // ticks a past day afterwards, or unticks it again (only days ticked this way)
    const toggleHabitDay = (habitId, day) => {
-      const existing = habitEntriesOn(history, habitId, day, loadSettings().rolloverHour)
+      const { rolloverHour, postponedResetOnDone } = loadSettings()
+      const existing = habitEntriesOn(history, habitId, day, rolloverHour)
       if (existing.some(t => !t.backfilled)) return // real finishes stay
+      const before = [...(doneDaysByHabit(history, rolloverHour).get(habitId) ?? [])]
+      // an older day than the last done one doesn't start anything over
+      const resets = existing.length === 0 && postponedResetOnDone && before.every(d => d < day)
       if (existing.length > 0) {
          existing.forEach(t => removeFromHistory(t.id))
       } else {
-         const task = taskList.find(t => t.recurring?.id === habitId)
+         const tasks = taskList.filter(t => t.recurring?.id === habitId)
+         const task = tasks.find(t => t.list !== DONE) ?? tasks[0]
          if (!task) return
-         addToHistory(backfillEntry(task, day, newTaskId()))
+         addToHistory(backfillEntry(task, day, newTaskId(), resets && task.list !== DONE ? task.postponed : undefined))
       }
-      setTaskList(prev => shiftHabitCount(prev, habitId, existing.length > 0 ? -1 : 1))
+      const after = existing.length > 0 ? before.filter(d => d !== day) : [...before, day]
+      const isRunning = taskList.some(t => t.id === runningTaskId && t.recurring?.id === habitId)
+      setTaskList(prev => {
+         const shifted = shiftHabitCount(prev, habitId, existing.length > 0 ? -1 : 1)
+         const counted = resets ? resetPostponed(shifted, habitId)
+            : restorePostponed(shifted, habitId, existing[0]?.resetCount)
+         return isRunning ? counted : rescheduleHabit(counted, habitId, before, after, logicalToday())
+      })
+      updateActionTime()
    }
 
    const handleFieldChange = (id, field, value) => {
@@ -446,6 +470,7 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
       setSubtaskTimeSync,
       doneForToday,
       setSubtaskTime,
+      moveGeneralToSubtask,
       finishWithSubtasks,
       setDayPlan,
       setActivationDate,
@@ -464,6 +489,8 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
       setPauseUntil: handlePauseUntil,
       handleFieldChange,
       changeHabitRhythm,
+      resetHabitPostponed,
+      handleAddHabit,
       toggleHabitNotes,
       toggleHabitDay,
       moveAllTasksToNextUp,
@@ -495,8 +522,8 @@ function useTasks({ blocksOnlyProjects = NO_PROJECTS, bufferMinutes = 0, nextUpD
    })
 
    return {
-      taskList, openTasks, nextUpTasks, waitingTasks, backlogTasks, finishedTasks, taskActions,
-      startedAt, resetStartedAt, updateActionTime, setNewActionTime, runningTaskId, trackedSeconds, editingTaskId,
+      taskList, openTasks, nextUpTasks, waitingTasks, backlogTasks, finishedTasks, taskActions, blocksOnlyProjects,
+      startedAt, resetStartedAt, heldBackCount, closeFullDayNote, updateActionTime, setNewActionTime, runningTaskId, trackedSeconds, editingTaskId,
    }
 }
 

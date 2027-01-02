@@ -1,5 +1,6 @@
 import { getOpenCopies } from '../hooks/useTaskCopy'
 import { CHECKED, UNCHECKED } from './constants'
+import { secondsToMinutes } from './formatTime'
 import { newTaskId } from './taskId'
 import { addTrackedToday } from './trackedByDay'
 
@@ -103,6 +104,14 @@ export function timeSections(task, runningSeconds = 0) {
       .filter(s => s.id === GENERAL ? s.seconds >= 60 : s.seconds > 0)
 }
 
+/** Planned time of subtasks that were ticked without the timer, it counts as worked off. */
+export const tickedSeconds = (task, runningSeconds = 0) =>
+   timeSections(task, runningSeconds).reduce((sum, s) => sum + (s.estimated ? s.seconds : 0), 0)
+
+// planned minutes that aren't worked off yet
+export const minutesOpen = (task) =>
+   Math.max((Number(task.time) || 0) - secondsToMinutes((task.trackedTime || 0) + tickedSeconds(task)), 0)
+
 export const withoutTracked = (subtasks) => subtasks?.map(s => ({ ...s, trackedTime: undefined }))
 // a new round: no ticks, no tracked time
 export const untickAll = (subtasks) => withoutTracked(subtasks)?.map(s => ({ ...s, done: false }))
@@ -143,20 +152,42 @@ export function trackSubtask(taskList, taskId, seconds) {
    return taskList.map(t => t.id === taskId || copyIds.has(t.id) ? { ...t, subtasks } : t)
 }
 
-/** Sets a subtask's tracked seconds by hand, the difference counts for the task too (booked on today). */
-export function setSubtaskTracked(taskList, taskId, subtaskId, seconds, now, rolloverHour) {
+/** General time: tracked for the task but on no subtask yet. */
+export function generalSeconds({ subtasks = [], trackedTime = 0, runningSubtaskId }, runningSeconds) {
+   const running = subtasks.some(s => s.id === runningSubtaskId) ? 0 : runningSeconds
+   return Math.max(trackedTime + running - subtasks.reduce((sum, s) => sum + (s.trackedTime || 0), 0), 0)
+}
+
+/** Sets a subtask's tracked seconds by hand. More comes out of the general time first, only what's missing
+ * there counts for the task (booked on today). Less goes back to general. */
+export function setSubtaskTracked(taskList, taskId, subtaskId, seconds, now, rolloverHour, runningSeconds = 0) {
    const task = taskList.find(t => t.id === taskId)
    const subtask = task?.subtasks?.find(s => s.id === subtaskId)
    if (!subtask) return taskList
-   const delta = seconds - (subtask.trackedTime || 0)
+   const delta = Math.max(seconds - (subtask.trackedTime || 0) - generalSeconds(task, runningSeconds), 0)
    const subtasks = task.subtasks.map(s => s.id === subtaskId ? { ...s, trackedTime: seconds } : s)
    const copyIds = synchingCopyIds(task, taskList)
    return taskList.map(t => {
       if (t.id === taskId) {
-         return addTrackedToday({ ...t, subtasks, trackedTime: Math.max((t.trackedTime || 0) + delta, 0) }, delta, now, rolloverHour)
+         return addTrackedToday({ ...t, subtasks, trackedTime: (t.trackedTime || 0) + delta }, delta, now, rolloverHour)
       }
       return copyIds.has(t.id) ? { ...t, subtasks } : t
    })
+}
+
+const OTHER = 'other'
+/** Puts the general time on a ticked subtask "other", or adds it to the one that's there. */
+export function generalToSubtask(taskList, taskId, runningSeconds = 0) {
+   const task = taskList.find(t => t.id === taskId)
+   const seconds = task ? generalSeconds(task, runningSeconds) : 0
+   if (!seconds) return taskList
+   const { subtasks = [] } = task
+   const other = subtasks.find(s => s.label === OTHER)
+   const next = other
+      ? subtasks.map(s => s === other ? { ...s, trackedTime: (s.trackedTime || 0) + seconds } : s)
+      : [...subtasks, { id: newTaskId(), label: OTHER, time: null, done: true, trackedTime: seconds }]
+   const copyIds = synchingCopyIds(task, taskList)
+   return taskList.map(t => t.id === taskId || copyIds.has(t.id) ? { ...t, subtasks: next } : t)
 }
 
 export const openSubtasks = (task) => (task?.subtasks ?? []).filter(s => !s.done)

@@ -134,6 +134,7 @@ Inbetween Broswerstorage and real Database, there is a need to save the json and
 - ✅ 2026-08-10: task ids are `crypto.randomUUID()`. `Math.max + 1` reused the ids of deleted tasks while history keeps them forever, so a new task could inherit an old one's archive — which daily habit copies would have made routine.
 - ✅ 2026-12-13 (0.9.1): 7-day glyph strip per habit on the habits page (✦ done, ✧ missed, · rest day), read from history. Clicking a past day ticks it afterwards as a `backfilled` history entry; today's glyph works like the checkbox.
 - ✅ 2026-12-24 (0.12.0): real pause (with an optional "Back on" day), retire and delete for habits. Only paused habits show as paused, a parked one stays with the others.
+- ✅ 2027-01-02 (0.12.1): add habits on the habits page, habits sort themselves, put off days show in the strip. Postponed counter counts days, with own habits settings (overnight, reset, colors). Rhythm changes are logged for the statistics later.
 - Only `frame: 'day'` is handled — `week`/`month` drop into the same field when this phase proper gets built.
 - 🔷 MVP 2 of the day-planning trio (2026-11-03): recurrence patterns (weekdays, every x days/weeks) plus an optional fixed time via `fixedStart`, so appointments are just recurrings marked as such, no new data type. Test set: Bootcamp Mon/Sat/Sun 23:00, Tue 12:30, Roland Wed 16:00, Benni bi-weekly 20:00 (flexible), client Fri 11:00.
 - Set Tasks to Recurring [maybe stikc to the name 'habits' for clarity]
@@ -159,6 +160,7 @@ The smallest possible slice of `design/wren-idle-konzept.md`, deliberately scope
 ### Phase 9 — Subtasks, Tasks extendet
 - ✅ 2026-12-24 (0.12.0): subtasks as a real list in the new edit modal, with own times, own play and "Sync time with subtasks". Typed as `[] sketch 30m` in the notes
 - ✅ 2026-12-24 (0.12.0): spread a long task over several days, with "Done for today", time left in the day list and history by day worked. Rules: `synergy.md`
+- ✅ 2027-01-02 (0.12.1): edit modal polish — times editable right away, "general" time can become a subtask, moon for "Done for today", Enter no longer closes it.
 - evaluate: own input fields for adding subtasks, or keep typing them in the notes? Until then "+ add a subtask" puts a `[]` box into the notes
 - tasks can hold subtasks with own est time, this will overwrite the task est time and acc the subtask leftTime instead 
 - task can be split if user can only handle x subtasks for the day into a new bundle for tomorrow or parking  
@@ -216,6 +218,7 @@ Check if there are more features in  [[day-planning]]
 - ✅ 2026-12-21 (0.10.0): new input row — task/block switch, ↑/↓ arrow for the position, time field with a min/h toggle and mouse wheel steps. It lines up with the task list, which got a narrow fixed time column.
 - ✅ 2026-12-21 (0.10.0): right-click menu for tasks and hover info with the matching shortcut. Menu and keys share one config (`config/taskShortcuts.js`) and only offer what is possible for that task.
 - ✅ 2026-12-22 (0.11.0): Next Up limit — only x tasks / x hours move into the next day, with a Tomorrow box, a forecast for waiting tasks, fixed and soft dates and buckets as date horizons. Settings live on the Backlog page. Details: `decisions.md` (2026-12-22), prototype: https://claude.ai/artifact/U1ft859wAwndztGe3wKwTv
+- ✅ 2027-01-02 (0.12.1): unfinished tasks count in the Next Up limit, the Tomorrow box shows what only fits once today is done. "Time Block Only" projects stay out of the backlog.
 - 🔷 Open: move the parked-tasks panel from above the active list to beside it (collapsible sidebar) — the original ask, deferred since the MVP works without it.
 - 🔷 Open: how the "today" area above the list should look (small panel, wide bar or something in between).
 - 🔷 Quick-add icon (+) on Next Up items — one click moves the task straight to Active, no modal or drag needed.
@@ -276,6 +279,7 @@ Originally: recreate this roadmap as a Wren project object and retire this file.
  - `KeyboardSensor` for mouse-free reordering (moved out of Phase 3, 2026-08-10). Not blocked on code — it claims Space/Enter on a focused row and Space is already start/stop tracking, which stays.
  - `Escape` leaves the add field, since task shortcuts do nothing while the cursor is in it.
  - Ask before deleting a task that already has tracked time ("x minutes tracked, really delete?").
+ - Own input row for subtasks (2026-12-27): "+ add a subtask" opens a second input instead of jumping into the notes, `[]` in the notes stays as the fast way. Waits until it's clearer where subtasks are heading.
  - Bring the new hover info to the other pages, they still use the plain browser `title`.
  - Fill-up progress bar for the running task's own card, not just the modal.
    - Rename `time` → `timeLeft` once the data model needs to distinguish planned time from remaining time.

@@ -4,7 +4,7 @@ import { countCheckboxes, extractCheckboxes, takeCheckboxLine, withoutEmptyBoxes
 import CheckboxWithLabel from '../elements/CheckboxWithLabel'
 import Textarea from '../elements/Textarea'
 
-export default function TaskEditNotes({ task, taskActions, hasCopies, notesOutOfSync, onKeyDown }) {
+export default function TaskEditNotes({ task, taskActions, hasCopies, notesOutOfSync }) {
    const { id, notes = '', noteSynch } = task
    const { handleFieldChange, changeSubtasks, toggleNoteSynch, toggleHabitNotes } = taskActions
    // a block has tasks, not subtasks
@@ -44,7 +44,7 @@ export default function TaskEditNotes({ task, taskActions, hasCopies, notesOutOf
          </div>
          <Textarea id={`notes_${id}`} placeholder='Notes' value={notes} className='min-h-32'
             onChange={(e) => handleFieldChange(id, 'notes', e.target.value)} onBlur={dropEmptyBoxes}
-            onTakeLine={canConvert ? takeLine : undefined} onKeyDown={onKeyDown} />
+            onTakeLine={canConvert ? takeLine : undefined} />
          {canConvert &&
             <div className='flex flex-wrap items-center justify-between gap-2 min-h-7'>
                <span className='text-xs text-text-secondary'>[] sketch 30m + Enter makes a subtask</span>

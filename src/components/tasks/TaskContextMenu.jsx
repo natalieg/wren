@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import taskShortcuts from '../../config/taskShortcuts'
 import { PAUSED, RETIRED } from '../../utils/constants'
 import { isRecurring } from '../../utils/recurring'
+import { canResetPostponed } from '../../utils/postponed'
 import { matchesTaskId } from '../../utils/taskId'
 import ContextMenu from '../elements/ContextMenu'
 import DeleteHabitModal from './DeleteHabitModal'
@@ -29,6 +30,7 @@ function habitItems(task, actions, askDeleteHabit) {
    }[task.list] ?? { label: 'Pause habit', onClick: () => actions.pauseHabit(habitId) }
    return [
       { ...first, divider: task.list !== RETIRED }, // nothing above it there
+      ...(canResetPostponed(task) ? [{ label: 'Reset postponed counter', onClick: () => actions.resetHabitPostponed(habitId) }] : []),
       ...(task.list === RETIRED ? [] : [{ label: 'Retire habit', onClick: () => actions.retireHabit(habitId) }]),
       { label: 'Delete habit', divider: true, danger: true, onClick: () => askDeleteHabit(task.id) },
    ]

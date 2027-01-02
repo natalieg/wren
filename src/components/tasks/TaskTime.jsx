@@ -2,7 +2,7 @@ import { isBlock } from '../../utils/blocks'
 import { DONE } from '../../utils/constants'
 import { goalToday, sessionsOf } from '../../utils/dayPlan'
 import { formatTime, secondsToMinutes } from '../../utils/formatTime'
-import { minutesOpen } from '../../utils/trackedByDay'
+import { minutesOpen } from '../../utils/subtasks'
 import TimeFlag from '../elements/TimeFlag'
 
 // time of a task row: open tasks show today and what was left this morning, finished ones their total

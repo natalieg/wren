@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { renderHook } from '@testing-library/react'
+import { renderHook, act } from '@testing-library/react'
 import useTasks from './useTasks'
 import HistoryProvider from '../context/HistoryProvider'
 import { ACTIVE, BACKLOG, DONE, NEXTUP, NEXTWEEK } from '../utils/constants'
@@ -224,11 +224,79 @@ describe('Next Up limit on rollover', () => {
       expect([1, 2, 3].map(id => listOf(result, id))).toEqual([ACTIVE, ACTIVE, BACKLOG])
    })
 
+   it('counts unfinished tasks, so the day only fills up to the limit', () => {
+      seedSettings({ nextUpLimitMode: 'tasks', nextUpLimit: 3 })
+      const open = (id) => ({ id, label: `T${id}`, time: 30, list: ACTIVE })
+      seedTasks([open(8), open(9), nextUp(1), nextUp(2)])
+      const { result } = rollOver()
+      expect([8, 9, 1, 2].map(id => listOf(result, id))).toEqual([ACTIVE, ACTIVE, ACTIVE, BACKLOG])
+   })
+
+   it('leaves blocks-only projects out: they take no slot and wait for a block', () => {
+      seedSettings({ nextUpLimitMode: 'tasks', nextUpLimit: 1 })
+      seedTasks([{ id: 9, label: 'T9', time: 30, list: ACTIVE, project: 'p1' }, nextUp(1, 30, { project: 'p1' }), nextUp(2)])
+      vi.setSystemTime(new Date('2026-08-11T09:30:00'))
+      seedYesterday()
+      const { result } = renderHook(() => useTasks({ blocksOnlyProjects: new Set(['p1']) }), { wrapper: HistoryProvider })
+      expect([9, 1, 2].map(id => listOf(result, id))).toEqual([ACTIVE, BACKLOG, ACTIVE])
+   })
+
+   it('brings nothing new while old tasks fill the limit, fixed dates still come', () => {
+      seedSettings({ nextUpLimitMode: 'tasks', nextUpLimit: 1 })
+      seedTasks([
+         { id: 9, label: 'T9', time: 30, list: ACTIVE }, nextUp(1),
+         nextUp(2, 30, { backlog: { bucket: NEXTUP, activationDate: '2026-08-11' } }),
+      ])
+      const { result } = rollOver()
+      expect([9, 1, 2].map(id => listOf(result, id))).toEqual([ACTIVE, BACKLOG, ACTIVE])
+   })
+
+   it('notes when old tasks filled the limit, until it is closed', () => {
+      seedSettings({ nextUpLimitMode: 'tasks', nextUpLimit: 2 })
+      const open = (id) => ({ id, label: `T${id}`, time: 30, list: ACTIVE })
+      seedTasks([open(8), open(9), nextUp(1)])
+      const { result } = rollOver()
+      expect(result.current.heldBackCount).toBe(2)
+      const reloaded = () => renderHook(() => useTasks(), { wrapper: HistoryProvider }).result.current.heldBackCount
+      expect(reloaded()).toBe(2)
+      act(() => result.current.closeFullDayNote())
+      expect(result.current.heldBackCount).toBe(0)
+      expect(reloaded()).toBe(0)
+   })
+
+   it('has no note when something new came or nothing was waiting', () => {
+      const open = { id: 9, label: 'T9', time: 30, list: ACTIVE }
+      const noteFor = (tasks, limit) => {
+         localStorage.clear()
+         seedSettings({ nextUpLimitMode: 'tasks', nextUpLimit: limit })
+         seedTasks(tasks)
+         return rollOver().result.current.heldBackCount
+      }
+      expect(noteFor([open, nextUp(1)], 2)).toBe(0)
+      expect(noteFor([open], 1)).toBe(0)
+      expect(noteFor([open, nextUp(1)], 0)).toBe(0)
+      expect(noteFor([open, nextUp(1)], 1)).toBe(1)
+   })
+
    it('fills an hour limit and always brings parked habits', () => {
       seedSettings({ nextUpLimitMode: 'hours', nextUpLimit: 1 })
       seedTasks([nextUp(1, 45), nextUp(2, 30), nextUp(3, 15, { recurring: { active: true, id: 'h' } })])
       const { result } = rollOver()
       expect([1, 2, 3].map(id => listOf(result, id))).toEqual([ACTIVE, BACKLOG, ACTIVE])
+   })
+
+   it('counts habits left open as postponed only when switched on', () => {
+      const habit = { id: 1, label: 'Yoga', time: 15, list: ACTIVE, recurring: { active: true, id: 'h' } }
+      const parked = nextUp(2, 15, { postponed: 1, recurring: { active: true, id: 'h2' } })
+      const postponed = (countUnfinishedHabits) => {
+         localStorage.clear()
+         seedSettings({ countUnfinishedHabits })
+         seedTasks([habit, parked])
+         const { result } = rollOver()
+         return [1, 2].map(id => result.current.taskList.find(t => t.id === id).postponed)
+      }
+      expect(postponed(false)).toEqual([undefined, 1])
+      expect(postponed(true)).toEqual([1, 1])
    })
 
    it('lets a skipped habit wait for its date', () => {

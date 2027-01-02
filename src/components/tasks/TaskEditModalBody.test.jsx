@@ -4,7 +4,7 @@ import TaskEditModalBody from './TaskEditModalBody'
 import ProjectsContext from '../../context/ProjectsContext'
 import { BLOCK } from '../../utils/blocks'
 import { ACTIVE, BACKLOG, DONE, NEXTUP, NEXTWEEK, PAUSED, RETIRED, SOMEDAY } from '../../utils/constants'
-import { logicalDayKey, logicalDayString } from '../../utils/rollover'
+import { addDays, logicalDayKey, logicalDayString } from '../../utils/rollover'
 
 afterEach(cleanup)
 
@@ -14,7 +14,7 @@ const habit = { active: true, id: 'h', count: 3 }
 function open(extra = {}, { item, ...props } = {}) {
    const names = ['handleFieldChange', 'toggleDone', 'toggleNoteSynch', 'toggleHabitNotes', 'startTracking', 'stopTracking',
       'changeHabitRhythm', 'pauseHabit', 'retireHabit', 'resumeHabit', 'handleCopyTask', 'onDelete', 'deleteHabit', 'moveTaskToList',
-      'setActivationDate', 'setPauseUntil', 'changeSubtasks', 'setSubtaskTimeSync', 'doneForToday']
+      'setActivationDate', 'setPauseUntil', 'changeSubtasks', 'setSubtaskTimeSync', 'doneForToday', 'moveGeneralToSubtask', 'setSubtaskTime']
    const actions = Object.fromEntries(names.map(name => [name, vi.fn()]))
    const closeModal = vi.fn()
    const addProject = vi.fn(() => 'new')
@@ -193,6 +193,29 @@ describe('subtasks in the edit modal', () => {
       expect(actions.startTracking).toHaveBeenCalledWith(1, 's2')
    })
 
+   it('general shows live what is left while a subtask time is typed, saved only when leaving the field', () => {
+      const { actions } = open({ subtasks: [sub], trackedTime: 600 })
+      const general = () => screen.getByText('general').textContent
+      fireEvent.click(screen.getByLabelText('Edit tracked time for refs'))
+      const field = screen.getByLabelText('Tracked time for refs')
+      fireEvent.change(field, { target: { value: '4' } })
+      expect(general()).toContain('6:00')
+      fireEvent.keyDown(field, { key: 'ArrowUp' })
+      expect(general()).toContain('5:00')
+      // all used up or more: the row stays while typing
+      fireEvent.change(field, { target: { value: '12' } })
+      expect(general()).toContain('0:00')
+      expect(actions.setSubtaskTime).not.toHaveBeenCalled()
+      fireEvent.blur(field)
+      expect(actions.setSubtaskTime).toHaveBeenCalledWith(1, 's1', 720)
+   })
+
+   it('a click on the general time puts it on its own subtask', () => {
+      const { actions, click } = open({ subtasks: [sub], trackedTime: 600 })
+      click('→ other')
+      expect(actions.moveGeneralToSubtask).toHaveBeenCalledWith(1)
+   })
+
    it('shows how old the task is', () => {
       open({ createdAt: new Date().toISOString() })
       expect(screen.getByText(/^Added .* · today$/)).toBeTruthy()
@@ -236,19 +259,76 @@ describe('subtasks in the edit modal', () => {
    })
 })
 
+describe('Enter', () => {
+   it('never closes the modal: leaves the title or a time field, makes a new line in the notes', () => {
+      const { closeModal } = open({ notes: 'a' })
+      for (const field of [screen.getByPlaceholderText('Task description'), screen.getByLabelText('Planned')]) {
+         field.focus()
+         fireEvent.keyDown(field, { key: 'Enter' })
+         expect(document.activeElement).toBe(document.body)
+      }
+      // true = the browser may add the line
+      expect(fireEvent.keyDown(screen.getByPlaceholderText('Notes'), { key: 'Enter' })).toBe(true)
+      expect(closeModal).not.toHaveBeenCalled()
+   })
+})
+
+describe('tracked and planned time', () => {
+   it('both are editable right away, tracked first', () => {
+      const { actions } = open({ trackedTime: 300 })
+      const [tracked, planned] = screen.getAllByRole('spinbutton')
+      expect([tracked.value, planned.value]).toEqual(['5', '10'])
+      type('Tracked', '7')
+      expect(actions.handleFieldChange).toHaveBeenCalledWith(1, 'trackedTime', 420)
+      type('Planned', '30')
+      expect(actions.handleFieldChange).toHaveBeenCalledWith(1, 'time', 30)
+   })
+
+   it('tracked is read-only while the timer runs', () => {
+      open({ trackedTime: 300 }, { isRunning: true, trackedSeconds: 5 })
+      expect(screen.getByText('5:05')).toBeTruthy()
+      expect(screen.getAllByRole('spinbutton')).toHaveLength(1)
+   })
+})
+
+describe('day plan', () => {
+   const dayAfterTomorrow = addDays(logicalDayKey(new Date(), 4), 2)
+   const rows = () => screen.queryAllByLabelText(/^More on /).length
+
+   it('hides the days without a part once everything is planned, and brings them back', () => {
+      const { click } = open({ dayPlan: { [dayAfterTomorrow]: 10 } }, { focusMode: true })
+      expect(rows()).toBe(5)
+      click('Hide other days')
+      expect(rows()).toBe(1)
+      click('+ pick days')
+      expect(rows()).toBe(5)
+   })
+
+   it('offers no hiding while time is left to plan', () => {
+      open({ dayPlan: { [dayAfterTomorrow]: 5 } }, { focusMode: true })
+      expect(screen.queryByText('Hide other days')).toBeNull()
+   })
+})
+
 describe('done for today', () => {
    const workedToday = { trackedTime: 600, trackedByDay: { [logicalDayString(new Date(), 4)]: 600 } }
 
    it('only shows once the task was worked on today', () => {
       open()
-      expect(screen.queryByText('Done for today')).toBeNull()
+      expect(screen.queryByLabelText('Done for today')).toBeNull()
       cleanup()
-      const { actions, click } = open(workedToday)
-      click('Done for today')
+      const { actions } = open(workedToday)
+      fireEvent.click(screen.getByLabelText('Done for today'))
       expect(actions.doneForToday).toHaveBeenCalledWith(1)
       cleanup()
       open({ ...workedToday, recurring: habit })
-      expect(screen.queryByText('Done for today')).toBeNull()
+      expect(screen.queryByLabelText('Done for today')).toBeNull()
+   })
+
+   it('also shows when a subtask was only ticked, without the timer', () => {
+      const subtasks = [{ id: 'a', label: 'a', time: 5, done: true }, { id: 'b', label: 'b', time: 5, done: false }]
+      open({ subtasks })
+      expect(screen.getByLabelText('Done for today')).toBeTruthy()
    })
 
    it('says where the task waits and can be undone', () => {

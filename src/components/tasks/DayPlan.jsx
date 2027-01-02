@@ -8,7 +8,8 @@ import { formatTime, secondsToMinutes } from '../../utils/formatTime'
 import { dayName } from '../../utils/nextUpLimit'
 import { addDays, dayKeyToString, logicalDayKey } from '../../utils/rollover'
 import { loadSettings } from '../../utils/settings'
-import { minutesOpen, secondsBefore, secondsOn } from '../../utils/trackedByDay'
+import { minutesOpen } from '../../utils/subtasks'
+import { secondsBefore, secondsOn } from '../../utils/trackedByDay'
 
 const STEP = 15
 const DAYS_AHEAD = 5
@@ -94,6 +95,9 @@ export default function DayPlan({ task, taskActions, isRunning, trackedSeconds }
             <button type='button' className={quietButton} data-tip='Puts what is left on your emptiest days'
                onClick={() => { save(suggestPlan(task, suggestable, loads, today)); setAllDays(false) }}>Suggest days</button>
             {!allDays && <button type='button' className={quietButton} onClick={() => setAllDays(true)}>+ pick days</button>}
+            {/* everything is planned, the empty days aren't needed anymore */}
+            {allDays && sessions.length > 0 && undated === 0 &&
+               <button type='button' className={quietButton} onClick={() => setAllDays(false)}>Hide other days</button>}
             {sessions.length > 0 &&
                <button type='button' className='px-2 text-sm font-medium text-text-secondary cursor-pointer hover:underline'
                   onClick={() => { save({}); setAllDays(false) }}>Clear plan</button>}

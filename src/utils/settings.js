@@ -12,6 +12,16 @@ export const DEFAULT_SETTINGS = {
    nextUpLimit: 0,
    // habits have their own page, the backlog hides them unless switched on
    backlogShowHabits: false,
+   // habits still open at the day change count as postponed
+   countUnfinishedHabits: false,
+   // colors for the postponed counter of habits, from that many days on
+   postponedColors: false,
+   postponedYellow: 10,
+   postponedRed: 20,
+   // what sets a habit's postponed counter back to zero, manually = entry in the right click menu
+   postponedResetOnDone: true,
+   postponedResetOnReplan: true,
+   postponedResetManually: false,
    // near days on the backlog read as 'day' (Fri) or 'date' (25.12.)
    backlogDayStyle: 'day',
    // Next Week tasks come back to Next Up 'days' (in 7 days) or 'monday' (next Monday)

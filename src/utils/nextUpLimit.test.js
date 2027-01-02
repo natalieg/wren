@@ -89,6 +89,50 @@ describe('splitNextUp', () => {
    })
 })
 
+describe('leftover tasks', () => {
+   const open = (id, time = 30, extra = {}) => ({ id, label: `T${id}`, time, list: ACTIVE, ...extra })
+   const limit = { mode: LIMIT_TASKS, limit: 3 }
+   const ids = (list) => list.map(t => t.id)
+
+   it('take slots on the first day only when they count', () => {
+      const tasks = [open(8), open(9), task(1), task(2), task(3)]
+      const { dayOf } = planNextUp(tasks, limit, DAY, { countLeftover: true })
+      expect([1, 2, 3].map(id => dayOf.get(id))).toEqual([DAY, '2026-12-24', '2026-12-24'])
+   })
+
+   it('take their open time from an hour limit', () => {
+      const tasks = [open(9, 90), task(1, 30), task(2, 30)]
+      const { dayOf } = planNextUp(tasks, { mode: LIMIT_HOURS, limit: 2 }, DAY, { countLeftover: true })
+      expect([1, 2].map(id => dayOf.get(id))).toEqual([DAY, '2026-12-24'])
+   })
+
+   it('leave out habits, blocks and spread tasks that wait for a later day', () => {
+      const tasks = [
+         open(7, 30, { recurring: { active: true, id: 'h' } }), open(8, 60, { kind: 'block' }),
+         open(9, 60, { dayPlan: { '2026-12-28': 60 } }), task(1), task(2), task(3),
+      ]
+      const { ifDone } = splitNextUp(tasks, limit, DAY)
+      expect(ifDone).toEqual([])
+   })
+
+   it('split the box in sure ones and those that come once today is done', () => {
+      const tasks = [open(8), open(9), task(1), task(2), task(3), task(4)]
+      const { coming, ifDone, openToday, openMinutes, waiting } = splitNextUp(tasks, limit, DAY)
+      expect(openMinutes).toBe(60)
+      expect(ids(coming)).toEqual([1, 2, 3])
+      expect(ids(ifDone)).toEqual([2, 3])
+      expect(openToday).toBe(2)
+      expect(ids(waiting)).toEqual([4])
+   })
+
+   it('never hold back a fixed date', () => {
+      const tasks = [open(7), open(8), open(9), task(1), dated(2, DAY)]
+      const { ifDone, over } = splitNextUp(tasks, limit, DAY)
+      expect(ids(ifDone)).toEqual([1])
+      expect(over).toBe(false)
+   })
+})
+
 describe('reorderNextUp', () => {
    const ids = (list) => list.map(t => t.id)
    // shown: 1, D(dated), 2, 3 — stored with D last
@@ -132,6 +176,19 @@ describe('withActivationDate', () => {
       expect(dated[0].backlog).toEqual({ bucket: NEXTUP, activationDate: '2026-12-28' })
       expect(withActivationDate(dated, 1, '')[0].backlog.activationDate).toBeNull()
       expect(withActivationDate(tasks, 2, '2026-12-28')[1]).toBe(tasks[1])
+   })
+
+   it('picking a day resets the postponed count of a habit, skipping or clearing does not', () => {
+      const habit = task(1, 30, { postponed: 3, recurring: { active: true, id: 'h', postponedTotal: 5 } })
+      const [planned] = withActivationDate([habit], 1, '2026-12-28')
+      expect(planned.postponed).toBeUndefined()
+      expect(planned.recurring.postponedTotal).toBe(5)
+      expect(withActivationDate([habit], 1, '2026-12-28', { skip: true })[0].postponed).toBe(3)
+      expect(withActivationDate([habit], 1, null)[0].postponed).toBe(3)
+   })
+
+   it('a normal task keeps its postponed count when it gets a day', () => {
+      expect(withActivationDate([task(1, 30, { postponed: 3 })], 1, '2026-12-28')[0].postponed).toBe(3)
    })
 })
 

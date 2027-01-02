@@ -9,13 +9,15 @@ export function dayTitle(day) {
    return `${name} ${date}.${month}.`
 }
 
-/** History entry for a habit ticked afterwards: no tracked time, finished at noon of that day. */
-export function backfillEntry(task, day, id) {
+/** History entry for a habit ticked afterwards: no tracked time, finished at noon of that day.
+ * resetCount = the postponed count this tick set to zero, unticking brings it back. */
+export function backfillEntry(task, day, id, resetCount) {
    return {
       id, label: task.label, time: task.time, list: DONE, trackedTime: 0,
       recurring: { ...task.recurring },
       finishedTimestamp: new Date(`${day}T12:00:00`).toISOString(),
       backfilled: true,
+      ...(resetCount ? { resetCount } : {}),
    }
 }
 
@@ -42,13 +44,14 @@ export function doneDaysByHabit(history, rolloverHour) {
 
 const inPause = (day, pauses) => pauses.some(p => day >= p.from && (!p.to || day < p.to))
 
-/** Last `length` days up to today, each done / missed / rest (not due or paused) / open (today, due). */
-export function habitStrip(doneDays, rhythm, today, { length = 7, startDate, pauses = [] } = {}) {
+/** Last `length` days up to today, each done / postponed ("Not today") / missed / rest (not due or paused) / open (today, due). */
+export function habitStrip(doneDays, rhythm, today, { length = 7, startDate, pauses = [], postponedDays = [] } = {}) {
    const sortedDone = [...doneDays].sort()
    return Array.from({ length }, (_, i) => {
       const day = addDays(today, i - length + 1)
       const isToday = day === today
       if (doneDays.has(day)) return { day, isToday, state: 'done' }
+      if (postponedDays.includes(day)) return { day, isToday, state: 'postponed' }
       const due = !inPause(day, pauses) && isDue(rhythm, day, sortedDone, startDate)
       return { day, isToday, state: due ? (isToday ? 'open' : 'missed') : 'rest' }
    })

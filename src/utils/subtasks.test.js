@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { GENERAL, applySubtasks, countCheckboxes, extractCheckboxes, isTimeSynced, parseSubtask, setPlannedTime, setSubtaskTracked, setTimeSync, subtaskAfter, subtaskToStart, takeCheckboxLine, timeSections, trackSubtask, withEmptyBox, withoutEmptyBoxes, withSyncedTime } from './subtasks'
+import { GENERAL, applySubtasks, countCheckboxes, extractCheckboxes, generalToSubtask, isTimeSynced, minutesOpen, parseSubtask, setPlannedTime, setSubtaskTracked, setTimeSync, subtaskAfter, subtaskToStart, takeCheckboxLine, timeSections, trackSubtask, withEmptyBox, withoutEmptyBoxes, withSyncedTime } from './subtasks'
+import { minutesWithoutDay } from './dayPlan'
 import { nextOccurrence } from './recurring'
 import { ACTIVE, DONE } from './constants'
 
@@ -128,13 +129,36 @@ describe('timeSections', () => {
       expect(parts({ trackedTime: 69, subtasks: subtasks.slice(0, 2) })).toEqual([['a', 60, false]])
    })
 
-   it('time typed by hand counts for the task and today too', () => {
+   it('time typed by hand comes out of the general time first, the rest counts for the task and today', () => {
       const now = new Date(2026, 11, 23, 12).getTime()
-      const list = [{ id: 1, label: 'A', list: ACTIVE, trackedTime: 100, subtasks: [{ ...sub('a'), trackedTime: 60 }, sub('b')] }]
-      const [more] = setSubtaskTracked(list, 1, 'b', 600, now, 4)
-      expect(more).toMatchObject({ trackedTime: 700, subtasks: [{ trackedTime: 60 }, { trackedTime: 600 }], trackedByDay: { 'Wed Dec 23 2026': 600 } })
+      const list = [{ id: 1, label: 'A', list: ACTIVE, trackedTime: 2400, subtasks: [{ ...sub('a'), trackedTime: 60 }, sub('b')] }]
+      const [covered] = setSubtaskTracked(list, 1, 'b', 600, now, 4)
+      expect(covered).toMatchObject({ trackedTime: 2400, subtasks: [{ trackedTime: 60 }, { trackedTime: 600 }] })
+      expect(covered.trackedByDay).toBeUndefined()
+      // 2340 were left for b, 60 more are new
+      const [more] = setSubtaskTracked([covered], 1, 'b', 2400, now, 4)
+      expect(more).toMatchObject({ trackedTime: 2460, trackedByDay: { 'Wed Dec 23 2026': 60 } })
+      // less goes back to general, the task keeps its time
       const [less] = setSubtaskTracked([more], 1, 'b', 0, now, 4)
-      expect(less).toMatchObject({ trackedTime: 100, trackedByDay: { 'Wed Dec 23 2026': 0 } })
+      expect(less).toMatchObject({ trackedTime: 2460, trackedByDay: { 'Wed Dec 23 2026': 60 } })
+      // seconds still in a general timer are part of the pot, those of a running subtask aren't
+      expect(setSubtaskTracked([{ ...list[0], trackedTime: 60 }], 1, 'b', 90, now, 4, 90)[0].trackedTime).toBe(60)
+      expect(setSubtaskTracked([{ ...list[0], trackedTime: 60, runningSubtaskId: 'a' }], 1, 'b', 90, now, 4, 90)[0].trackedTime).toBe(150)
+   })
+
+   it('general time becomes a ticked subtask "other", a second time adds to it', () => {
+      const [first] = generalToSubtask([{ id: 1, label: 'A', list: ACTIVE, time: 20, trackedTime: 600, subtasks: [sub('a', 20)] }], 1)
+      expect(first).toMatchObject({ time: 20, trackedTime: 600, subtasks: [{ label: 'a' }, { label: 'other', time: null, done: true, trackedTime: 600 }] })
+      const [second] = generalToSubtask([{ ...first, trackedTime: 900 }], 1)
+      expect(second.subtasks).toHaveLength(2)
+      expect(second.subtasks[1].trackedTime).toBe(900)
+      expect(generalToSubtask([second], 1)[0]).toBe(second)
+   })
+
+   it('a subtask ticked without the timer comes off what is left', () => {
+      const task = { time: 20, list: ACTIVE, subtasks: [sub('a', 10, true), sub('b', 10)] }
+      expect(minutesOpen(task)).toBe(10)
+      expect(minutesWithoutDay(task)).toBe(10)
    })
 
    it('general time already covers ticked subtasks, nothing counts twice', () => {

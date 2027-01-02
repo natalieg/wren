@@ -1,5 +1,6 @@
 import { useContext } from 'react'
 import TasksContext from '../../context/TasksContext'
+import { withoutBlocksOnly } from '../../utils/blocks'
 import { bucketOptions } from '../../utils/buckets'
 import { ACTIVE, BACKLOG, DONE, NEXTUP, PAUSED, RETIRED } from '../../utils/constants'
 import { dayName, estimatedDay } from '../../utils/nextUpLimit'
@@ -15,7 +16,7 @@ const RESTING = { [DONE]: 'Done', [PAUSED]: 'Paused', [RETIRED]: 'Retired' }
 
 // where the task is and which day it comes, a click changes both
 export default function TaskEditWhen({ task, taskActions, isOpen, onToggle }) {
-   const { taskList = [] } = useContext(TasksContext)
+   const { taskList = [], blocksOnlyProjects = new Set() } = useContext(TasksContext)
    const { handleFieldChange, moveTaskToList } = taskActions
    const { rolloverHour, nextUpLimitMode, nextUpLimit } = loadSettings()
    const today = logicalDayKey(new Date(), rolloverHour)
@@ -29,7 +30,7 @@ export default function TaskEditWhen({ task, taskActions, isOpen, onToggle }) {
 
    // only shown, never saved until it's picked
    const fixed = task.list === PAUSED ? openPause(task)?.until : task.backlog?.activationDate
-   const estimate = fixed ? null : estimatedDay(task, taskList, { mode: nextUpLimitMode, limit: nextUpLimit }, addDays(today, 1))
+   const estimate = fixed ? null : estimatedDay(task, withoutBlocksOnly(taskList, blocksOnlyProjects), { mode: nextUpLimitMode, limit: nextUpLimit }, addDays(today, 1))
    const fullDay = (day) => dayName(day, today, undefined, { full: true })
    const hint = task.list === ACTIVE ? fullDay(today)
       : fixed ? `${task.list === PAUSED ? 'back ' : ''}${fullDay(fixed)}`

@@ -12,7 +12,7 @@ const groupId = `${BACKLOG}:${NEXTUP}`
 // Next Up as "Tomorrow" box plus the waiting rest. Both are one list in the data,
 // so dragging across the box edge just reorders and decides what comes tomorrow.
 export default function NextUpSection({ plan, taskActions, renderChip }) {
-   const { coming, waiting, over, lastDay, mode, limit, setLimit, dayStyle, today, tomorrow, bumpToWaiting, skipHabit, hiddenHabits } = plan
+   const { coming, ifDone, openToday, openMinutes, waiting, over, lastDay, mode, limit, setLimit, dayStyle, today, tomorrow, bumpToWaiting, skipHabit, hiddenHabits } = plan
    const overfull = over && !!limit
 
    const arrowBtn = (label, onClick, hoverOnly) => (
@@ -51,7 +51,17 @@ export default function NextUpSection({ plan, taskActions, renderChip }) {
                </div>
                <LimitControl mode={mode} limit={limit} onChange={setLimit} />
             </div>
-            <TaskGroup tasks={coming} groupId={groupId} {...taskActions} showEstimate={false} renderExtra={renderBoxExtra} placeholder={false} />
+            {openToday > 0 && <p className='px-1 text-xs text-text-secondary'>{openToday} still open today · {formatTime(openMinutes)}</p>}
+            <TaskGroup tasks={coming.filter(t => !ifDone.includes(t))} groupId={groupId} {...taskActions} showEstimate={false} renderExtra={renderBoxExtra} placeholder={false} />
+            {ifDone.length > 0 && <>
+               <div className='flex items-center gap-2 px-1 text-xs text-text-secondary'>
+                  Finish today&apos;s tasks to schedule these for tomorrow
+                  <span className='flex-1 border-t border-dashed border-accent-muted' />
+               </div>
+               <div className='opacity-60'>
+                  <TaskGroup tasks={ifDone} groupId={groupId} {...taskActions} showEstimate={false} renderExtra={renderBoxExtra} placeholder={false} />
+               </div>
+            </>}
             {coming.length === 0 &&
                <p className='text-sm text-text-secondary text-center py-1'>Nothing from the backlog tomorrow.</p>}
             {overfull &&

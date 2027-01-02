@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { logicalDayString } from '../utils/rollover'
 import { loadSettings } from '../utils/settings'
 import useStorageSync from './useStorageSync'
@@ -29,10 +29,7 @@ function useHistory() {
     }
   })
 
-  useEffect(() => {
-    localStorage.setItem('history', JSON.stringify(history))
-  }, [history])
-  useStorageSync('history', setHistory, parseHistory)
+  useStorageSync('history', history, setHistory, parseHistory)
 
   const addToHistory = (task) => {
     const settings = loadSettings()
