@@ -1,6 +1,7 @@
 # Changelog
 
-## Next — in progress
+## 0.12.1 — 2027-01-02
+- ⚠️ **What comes into a new day works differently now.** Please export your data first (Settings → Export / Import Data)
 - **Next Up limit counts unfinished tasks**: the next day only gets filled up to your limit. With a limit of 5 and 3 tasks left from before, 2 new ones come in instead of 5. Habits and tasks with a fixed date still always come
 - When tasks left from before fill the limit, a line on the day list says why nothing new came in
 - **Tomorrow box**: shows how much is still open today, in tasks and time. Tasks that only fit once today's are finished are paler, below their own line

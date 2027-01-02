@@ -1,6 +1,6 @@
 
 #### 01.01.2027
-- [ ] Habits in der Habit view ein besseres 'not today' optisch geben, ausgegraut oder sowas
+- [x] Habits in der Habit view ein besseres 'not today' optisch geben, ausgegraut oder sowas
 - [x] Habit auto reihenfolge: noch nicht gemacht, heute dran, nicht gemacht, heute otpional, gemacht, heute aufgeschoben 
 
 - [ ] meta visual element for habit page, shows how many  habits were done today vs procrastinated etc. 
@@ -30,6 +30,12 @@
 	- [x] 🤖 habits setting "Reset counter": [on done] [on replan] [manually], each can be switched on or off
 
 9. [x] - im task modal gab es irgendwo ein label das ueber drei zeilen ging. leider finde ich das nicht mehr das muessten wir suchen und gucken wie das besser darzustellen ist
+
+### 🤖 Live test: 0.12.1 (`fix/task-modal`) — 2027-01-02
+- [ ] 🤖 morning: only as much new comes in as fits the limit, the hint shows when nothing does
+- [ ] 🤖 habits come back on the right day, also after "Not today" and after ticking a past day
+- [ ] 🤖 the postponed counter fits the habits settings
+- [ ] 🤖 tasks of "Time Block Only" projects wait in Next Up until ✦ fill takes them
 
 ### 🤖 Live test: 0.12.0 (`feat/habit-pause`) — 2026-12-24
 Best with real tasks over the day. Something feels off: write it right below the point.
